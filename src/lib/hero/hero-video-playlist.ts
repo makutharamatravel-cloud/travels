@@ -1,5 +1,7 @@
 import { type HeroVideoClip, defaultHeroVideoPlaylist } from "@/lib/hero-media";
 
+export type { HeroVideoClip };
+
 export const HERO_VIDEO_SETTINGS_KEY = "hero_video_playlist";
 
 function slugId(label: string, index: number): string {

@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props) {
 }
 
 function categoryLabel(
-  categories: { slug: string; label: string }[],
+  categories: readonly { slug: string; label: string }[],
   slug: string,
 ): string {
   return categories.find((c) => c.slug === slug)?.label ?? slug;

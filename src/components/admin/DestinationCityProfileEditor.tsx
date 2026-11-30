@@ -235,7 +235,7 @@ function WeatherTipsEditor({
 function syncGeo(
   profileEn: DestinationCityProfile,
   profileId: DestinationCityProfile,
-  patch: Pick<DestinationCityProfile, "latitude" | "longitude" | "timezone" | "mapsQuery">,
+  patch: Partial<Pick<DestinationCityProfile, "latitude" | "longitude" | "timezone" | "mapsQuery">>,
 ) {
   return {
     en: patchEn(profileEn, patch),

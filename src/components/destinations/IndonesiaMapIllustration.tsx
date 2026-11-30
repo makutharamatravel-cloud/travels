@@ -28,7 +28,7 @@ export function IndonesiaMapBase() {
 
       <rect x={x} y={y} width={w} height={h} fill="url(#indo-ocean)" pointerEvents="none" />
 
-      {INDONESIA_MAP_LOCATIONS.map((loc) => {
+      {INDONESIA_MAP_LOCATIONS.map((loc: { id: string; path: string }) => {
         const java = JAVA_HIGHLIGHT_IDS.has(loc.id);
         return (
           <path

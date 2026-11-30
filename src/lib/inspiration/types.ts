@@ -19,7 +19,7 @@ export type InspirationPageCopy = {
   title: string;
   titleScript?: string;
   intro: string;
-  categories: InspirationCategory[];
+  categories: readonly InspirationCategory[];
   readMore: string;
   searchPlaceholder: string;
   allLabel: string;
@@ -32,5 +32,5 @@ export type InspirationPageCopy = {
   searchButton: string;
   relatedTitle: string;
   articleCta: string;
-  posts: InspirationPost[];
+  posts: readonly InspirationPost[];
 };

@@ -46,7 +46,7 @@ function SocialIcon({ id }: { id: SocialItem["id"] }) {
   );
 }
 
-export function FooterSocialLinks({ items }: { items: SocialItem[] }) {
+export function FooterSocialLinks({ items }: { items: readonly SocialItem[] }) {
   return (
     <ul className="mt-6 flex flex-wrap gap-2">
       {items.map((item) => {

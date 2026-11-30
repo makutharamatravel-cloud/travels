@@ -35,7 +35,7 @@ export async function cropImageToFile(
   image: HTMLImageElement,
   aspect: number,
   transform: CropTransform,
-  options?: { outWidth?: number; fileName?: string; mime?: "image/jpeg" | "image/webp" },
+  options?: { outWidth?: number; fileName?: string; mime?: "image/jpeg" | "image/png" | "image/webp" },
 ): Promise<File> {
   const outWidth = options?.outWidth ?? 1400;
   const outHeight = Math.round(outWidth / aspect);

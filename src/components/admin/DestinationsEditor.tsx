@@ -18,12 +18,12 @@ import type { DestinationCityProfile } from "@/lib/destinations/city-profile-typ
 async function readApiJson<T extends Record<string, unknown>>(res: Response): Promise<T & { error?: string }> {
   const text = await res.text();
   if (!text.trim()) {
-    return { ok: false, error: `Respons kosong (HTTP ${res.status}). Coba lagi.` } as T & { error?: string };
+    return { ok: false, error: `Respons kosong (HTTP ${res.status}). Coba lagi.` } as unknown as T & { error?: string };
   }
   try {
     return JSON.parse(text) as T & { error?: string };
   } catch {
-    return { ok: false, error: text.slice(0, 240) || "Respons server tidak valid." } as T & { error?: string };
+    return { ok: false, error: text.slice(0, 240) || "Respons server tidak valid." } as unknown as T & { error?: string };
   }
 }
 
