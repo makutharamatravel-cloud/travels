@@ -1,0 +1,1 @@
+export const VISITOR_CURRENCY_COOKIE = "visitor_currency";

@@ -1,0 +1,825 @@
+@import "tailwindcss";
+
+:root {
+  --parchment: #f5f0e8;
+  --charcoal: #2c2824;
+  --gold: #9a7b4f;
+  --stone-muted: #e8e2d9;
+  --site-header-offset: 5.75rem;
+}
+@media (min-width: 1024px) {
+  :root {
+    --site-header-offset: 7.25rem;
+  }
+}
+
+/* Home cinematic landing (Ekatour-style) */
+.laora-home-cinema {
+  isolation: isolate;
+}
+
+.laora-hero-video {
+  filter: sepia(0.08) contrast(1.04) saturate(1.05);
+  transform: scale(1.02);
+  will-change: auto;
+}
+
+.laora-hero-copy h1,
+.laora-hero-copy p,
+.laora-hero-text-shadow {
+  text-shadow: 0 2px 12px rgb(0 0 0 / 0.55);
+}
+
+.laora-hero-copy .text-gold {
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.65);
+}
+
+.laora-hero-logo-halo {
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.5)) drop-shadow(0 12px 28px rgb(0 0 0 / 0.45));
+}
+
+.laora-home-cinema .laora-hero-viewport {
+  flex: 1;
+  min-height: 0;
+}
+
+.laora-wayang-frame {
+  box-shadow:
+    0 20px 48px rgb(0 0 0 / 0.38),
+    0 0 0 1px rgb(154 123 79 / 0.12);
+}
+
+.laora-popular-tours-bg {
+  background-image:
+    radial-gradient(ellipse 80% 55% at 12% 88%, rgb(154 123 79 / 0.1), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 92% 8%, rgb(154 123 79 / 0.08), transparent 50%),
+    repeating-linear-gradient(
+      105deg,
+      transparent,
+      transparent 48px,
+      rgb(154 123 79 / 0.025) 48px,
+      rgb(154 123 79 / 0.025) 49px
+    );
+}
+
+.laora-city-fact-card {
+  position: relative;
+  overflow: hidden;
+  transition:
+    box-shadow 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.25s ease;
+}
+
+.laora-city-fact-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, rgb(154 123 79 / 0.95), rgb(154 123 79 / 0.15) 70%, transparent);
+}
+
+.laora-city-fact-card:hover {
+  border-color: rgb(154 123 79 / 0.35);
+  box-shadow: 0 8px 24px -16px rgb(44 40 36 / 0.18);
+}
+
+.laora-city-map-frame {
+  box-shadow:
+    0 20px 50px -24px rgb(44 40 36 / 0.35),
+    0 0 0 1px rgb(154 123 79 / 0.18);
+}
+
+.laora-city-map-grid {
+  background-image:
+    linear-gradient(rgb(154 123 79 / 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(154 123 79 / 0.14) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+
+.laora-city-fact-bento {
+  backdrop-filter: blur(8px);
+}
+
+.laora-popular-title-script {
+  text-shadow: 0 1px 0 rgb(245 240 232 / 0.9);
+}
+
+@theme inline {
+  --color-parchment: var(--parchment);
+  --color-charcoal: var(--charcoal);
+  --color-gold: var(--gold);
+  --font-display: var(--font-cormorant);
+  --font-sans: var(--font-source-sans);
+}
+
+.font-javanese {
+  font-family: var(--font-javanese), "Noto Sans Javanese", serif;
+}
+
+/* Section / page intro typography (Popular Tours reference) */
+.laora-section-eyebrow {
+  font-family: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.laora-section-title {
+  margin-top: 0.375rem;
+  font-family: var(--font-cormorant), ui-serif, Georgia, serif;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  color: var(--charcoal);
+}
+
+@media (min-width: 640px) {
+  .laora-section-title {
+    font-size: 2rem;
+  }
+}
+
+.laora-section-title-script {
+  font-family: var(--font-javanese), "Noto Sans Javanese", serif;
+  font-size: 1.05rem;
+  font-weight: 400;
+  color: rgb(154 123 79 / 0.8);
+}
+
+@media (min-width: 640px) {
+  .laora-section-title-script {
+    font-size: 1.15rem;
+  }
+}
+
+.laora-section-subtitle {
+  margin-top: 0.375rem;
+  font-family: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.75rem;
+  line-height: 1.375;
+  color: rgb(44 40 36 / 0.6);
+}
+
+@media (min-width: 640px) {
+  .laora-section-subtitle {
+    font-size: 0.8125rem;
+  }
+}
+
+/* Destination city pages — shared rhythm with homepage sections */
+.laora-dest-section {
+  padding: 3rem 1.5rem;
+}
+
+@media (min-width: 1024px) {
+  .laora-dest-section {
+    padding: 3.5rem 2rem;
+  }
+}
+
+.laora-dest-body {
+  font-family: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: rgb(44 40 36 / 0.72);
+}
+
+@media (min-width: 640px) {
+  .laora-dest-body {
+    font-size: 0.9375rem;
+  }
+}
+
+.laora-dest-card-title {
+  font-family: var(--font-cormorant), ui-serif, Georgia, serif;
+  font-size: 1.3125rem;
+  line-height: 1.25;
+  color: var(--charcoal);
+}
+
+.laora-dest-stat {
+  font-family: var(--font-cormorant), ui-serif, Georgia, serif;
+  font-size: 1.75rem;
+  line-height: 1.1;
+  font-weight: 600;
+  color: var(--charcoal);
+}
+
+.laora-dest-stat-hero {
+  font-family: var(--font-cormorant), ui-serif, Georgia, serif;
+  font-size: 2.75rem;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--charcoal);
+}
+
+@media (min-width: 640px) {
+  .laora-dest-stat-hero {
+    font-size: 3.25rem;
+  }
+}
+
+.laora-dest-kicker {
+  font-family: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.laora-dest-section .laora-section-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.22em;
+}
+
+.laora-dest-section .laora-section-subtitle {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: rgb(44 40 36 / 0.72);
+}
+
+@media (min-width: 640px) {
+  .laora-dest-section .laora-section-subtitle {
+    font-size: 0.9375rem;
+  }
+}
+
+.laora-dest-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+  padding: 0.625rem 1.125rem;
+  font-family: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+}
+
+@media (min-width: 640px) {
+  .laora-dest-cta {
+    font-size: 0.75rem;
+    padding: 0.75rem 1.35rem;
+  }
+}
+
+.laora-dest-cta--gold {
+  background-color: var(--gold);
+  color: var(--charcoal);
+}
+
+.laora-dest-cta--gold:hover {
+  background-color: rgb(154 123 79 / 0.92);
+}
+
+.laora-dest-cta--charcoal {
+  background-color: var(--charcoal);
+  color: var(--parchment);
+}
+
+.laora-dest-cta--charcoal:hover {
+  background-color: rgb(44 40 36 / 0.9);
+}
+
+.laora-dest-cta--outline {
+  border: 1px solid rgb(231 229 228);
+  color: var(--charcoal);
+  background-color: transparent;
+}
+
+.laora-dest-cta--outline:hover {
+  border-color: rgb(154 123 79 / 0.5);
+}
+
+.laora-dest-hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid rgb(154 123 79 / 0.55);
+  background-color: rgb(44 40 36 / 0.35);
+  padding: 0.4rem 1rem;
+  font-family: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+  backdrop-filter: blur(12px);
+}
+
+@media (min-width: 640px) {
+  .laora-dest-hero-kicker {
+    font-size: 0.75rem;
+  }
+}
+
+.laora-dest-rain-bar {
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: rgb(231 229 228);
+}
+
+.laora-dest-rain-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, rgb(154 123 79 / 0.85), rgb(154 123 79 / 0.45));
+}
+
+@media (min-width: 640px) {
+  .laora-section-subtitle {
+    font-size: 13px;
+  }
+}
+
+.font-jawi {
+  font-family: var(--font-jawi), "Noto Naskh Arabic", serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+section[id] {
+  scroll-margin-top: var(--site-header-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Google Translate widget — keep page layout stable */
+.goog-te-banner-frame.skiptranslate,
+iframe.goog-te-banner-frame,
+#goog-gt-tt,
+.goog-te-balloon-frame,
+.goog-logo-link,
+.goog-te-gadget span {
+  display: none !important;
+}
+
+body {
+  top: 0 !important;
+}
+
+html.gt-active body {
+  position: static !important;
+}
+
+#google_translate_element,
+.skiptranslate {
+  display: none !important;
+}
+
+.notranslate {
+  translate: no;
+}
+
+body {
+  background: var(--parchment);
+  color: var(--charcoal);
+  font-family: var(--font-source-sans), system-ui, sans-serif;
+}
+
+.paper-shadow {
+  box-shadow:
+    0 1px 2px rgb(44 40 36 / 0.06),
+    0 12px 40px rgb(44 40 36 / 0.1);
+}
+
+.label-xs {
+  font-family: var(--font-source-sans), system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgb(44 40 36 / 0.55);
+}
+
+.input-admin {
+  border: 1px solid #d6d3d1;
+  background: white;
+  padding: 0.5rem 0.75rem;
+  font-family: var(--font-source-sans), system-ui, sans-serif;
+  font-size: 0.875rem;
+  color: var(--charcoal);
+  outline: none;
+}
+
+.input-admin:focus {
+  border-color: var(--gold);
+}
+
+/* ——— Nusantara motion & ornament ——— */
+
+@property --laora-shimmer {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.laora-stroke-draw {
+  stroke-dasharray: 520;
+  stroke-dashoffset: 520;
+  animation: laora-draw 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.laora-stroke-delay-1 {
+  animation-delay: 0.15s;
+}
+
+.laora-stroke-delay-2 {
+  animation-delay: 0.35s;
+}
+
+.laora-stroke-delay-3 {
+  animation-delay: 0.65s;
+}
+
+.laora-stroke-delay-4 {
+  animation-delay: 0.9s;
+}
+
+.laora-stroke-draw-wayang {
+  stroke-dasharray: 240;
+  stroke-dashoffset: 240;
+  animation: laora-draw 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.laora-stroke-draw-splash {
+  stroke-dasharray: 640;
+  stroke-dashoffset: 640;
+  animation: laora-draw 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.laora-splash-delay-2 {
+  animation-delay: 0.2s;
+}
+.laora-splash-delay-3 {
+  animation-delay: 0.4s;
+}
+.laora-splash-delay-4 {
+  animation-delay: 0.58s;
+}
+.laora-splash-delay-5 {
+  animation-delay: 0.75s;
+}
+
+body.laora-splash-active {
+  overflow: hidden;
+}
+
+.laora-splash-exit {
+  opacity: 0;
+  transition: opacity 0.6s ease-out;
+}
+
+.laora-fade-up {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: laora-fade-up 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.laora-delay-1 {
+  animation-delay: 0.12s;
+}
+.laora-delay-2 {
+  animation-delay: 0.24s;
+}
+.laora-delay-3 {
+  animation-delay: 0.36s;
+}
+.laora-delay-4 {
+  animation-delay: 0.48s;
+}
+
+.laora-float-slow {
+  animation: laora-float 6s ease-in-out infinite;
+}
+
+.laora-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.laora-reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.laora-hero-glow {
+  background: radial-gradient(
+    ellipse 70% 55% at 72% 35%,
+    rgb(154 123 79 / 0.12),
+    transparent 68%
+  );
+}
+
+.laora-shimmer-line {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(154 123 79 / 0.55),
+    transparent
+  );
+  background-size: 200% 100%;
+  animation: laora-shimmer 3.5s ease-in-out infinite;
+}
+
+@keyframes laora-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes laora-fade-up {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes laora-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes laora-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.laora-search-pill {
+  border-radius: 9999px;
+  border: 2px solid rgb(255 255 255 / 0.9);
+  background: #ffffff;
+  padding-right: 0.35rem;
+  padding-left: 0.85rem;
+  min-height: 3.5rem;
+  box-shadow:
+    0 0 0 3px rgb(180 140 70 / 0.35),
+    0 16px 48px rgb(0 0 0 / 0.45),
+    0 0 80px rgb(255 255 255 / 0.15);
+}
+
+@keyframes search-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Journey / tour detail page */
+.laora-tour-detail {
+  background:
+    radial-gradient(ellipse 110% 70% at 50% -8%, rgb(154 123 79 / 0.09), transparent 52%),
+    radial-gradient(ellipse 80% 50% at 100% 40%, rgb(154 123 79 / 0.05), transparent 45%),
+    var(--parchment);
+}
+
+.laora-tour-hero-frame {
+  box-shadow: 0 28px 60px -28px rgb(44 40 36 / 0.45);
+}
+
+.laora-tour-hero-frame::after {
+  content: "";
+  position: absolute;
+  inset-inline: 10%;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(201 162 78 / 0.65), transparent);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.laora-tour-meta {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.875rem;
+  border: 1px solid rgb(231 229 225 / 0.95);
+  background: linear-gradient(165deg, rgb(255 255 255 / 0.98), rgb(250 247 240 / 0.92));
+  box-shadow:
+    0 1px 2px rgb(44 40 36 / 0.05),
+    0 14px 36px -18px rgb(44 40 36 / 0.22);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.laora-tour-meta::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, rgb(154 123 79 / 0.95), rgb(154 123 79 / 0.12) 72%, transparent);
+}
+
+.laora-tour-meta:hover {
+  transform: translateY(-2px);
+  border-color: rgb(154 123 79 / 0.35);
+  box-shadow:
+    0 2px 4px rgb(44 40 36 / 0.06),
+    0 20px 44px -16px rgb(44 40 36 / 0.24);
+}
+
+.laora-tour-book {
+  border-radius: 1rem;
+  border: 1px solid rgb(214 211 209 / 0.85);
+  background: linear-gradient(180deg, rgb(255 255 255), rgb(252 250 246));
+  box-shadow:
+    0 2px 4px rgb(44 40 36 / 0.04),
+    0 22px 50px -22px rgb(44 40 36 / 0.28),
+    0 0 0 1px rgb(255 255 255 / 0.8) inset;
+}
+
+.laora-tour-book-header {
+  position: relative;
+  border-bottom: 1px solid rgb(231 229 225);
+  background: linear-gradient(135deg, rgb(250 248 243), rgb(244 239 230));
+}
+
+.laora-tour-book-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--gold), rgb(154 123 79 / 0.25));
+}
+
+.laora-tour-book-stick {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(154 123 79 / 0.45) transparent;
+}
+
+.laora-tour-book-stick::-webkit-scrollbar {
+  width: 6px;
+}
+
+.laora-tour-book-stick::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgb(154 123 79 / 0.4);
+}
+
+.laora-tour-book-total {
+  border-radius: 0.75rem;
+  border: 1px solid rgb(154 123 79 / 0.22);
+  background: linear-gradient(145deg, rgb(255 255 255), rgb(248 244 236));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9);
+}
+
+.laora-tour-avail-result {
+  margin-top: 1.25rem;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  border: 1px solid rgb(214 211 209 / 0.9);
+  background: rgb(255 255 255);
+  box-shadow: 0 12px 32px -20px rgb(44 40 36 / 0.35);
+}
+
+.laora-tour-avail-result-head {
+  border-bottom: 1px solid rgb(231 229 225);
+  background: linear-gradient(180deg, rgb(248 250 247), rgb(242 245 240));
+  padding: 0.75rem 1rem;
+}
+
+.laora-tour-avail-result-lines {
+  padding: 0.75rem 1rem;
+}
+
+.laora-tour-avail-result-grand {
+  background: linear-gradient(135deg, rgb(44 40 36), rgb(56 51 46));
+  padding: 0.85rem 1rem;
+  color: rgb(250 248 243);
+}
+
+.laora-tour-overview {
+  border-radius: 1rem;
+  border: 1px solid rgb(231 229 225 / 0.9);
+  border-left: 3px solid rgb(154 123 79 / 0.85);
+  background: linear-gradient(105deg, rgb(255 255 255 / 0.92), rgb(250 247 240 / 0.65));
+  box-shadow: 0 10px 32px -24px rgb(44 40 36 / 0.35);
+}
+
+.laora-tour-stop {
+  border-radius: 0.875rem;
+  border: 1px solid rgb(231 229 225);
+  background: rgb(255 255 255 / 0.88);
+  box-shadow: 0 8px 26px -20px rgb(44 40 36 / 0.4);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.laora-tour-stop:hover {
+  border-color: rgb(154 123 79 / 0.38);
+  box-shadow: 0 14px 36px -18px rgb(44 40 36 / 0.22);
+  transform: translateX(2px);
+}
+
+.laora-tour-include {
+  border-radius: 0.75rem;
+  border: 1px solid rgb(231 229 225 / 0.95);
+  background: linear-gradient(180deg, rgb(255 255 255), rgb(252 250 246));
+  box-shadow: 0 6px 20px -16px rgb(44 40 36 / 0.35);
+}
+
+.laora-tour-section-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgb(214 211 209 / 0.65);
+}
+
+.laora-tour-section-head::after {
+  content: "";
+  flex: 1;
+  max-width: 6rem;
+  height: 2px;
+  margin-bottom: 0.35rem;
+  background: linear-gradient(90deg, rgb(154 123 79 / 0.55), transparent);
+}
+
+.laora-tour-tabs {
+  border-radius: 0.625rem;
+  border: 1px solid rgb(214 211 209);
+  background: rgb(255 255 255 / 0.75);
+  box-shadow: inset 0 1px 2px rgb(44 40 36 / 0.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .laora-tour-meta:hover,
+  .laora-tour-stop:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .laora-stroke-draw,
+  .laora-stroke-draw-wayang,
+  .laora-stroke-draw-splash,
+  .laora-fade-up,
+  .laora-float-slow,
+  .laora-shimmer-line {
+    animation: none;
+    opacity: 1;
+    stroke-dashoffset: 0;
+    transform: none;
+  }
+
+  .laora-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .animate-\[search-drop_0\.22s_ease-out\] {
+    animation: none;
+  }
+}
+
+/* Google Places Autocomplete dropdown (booking pickup) */
+.pac-container {
+  z-index: 10000;
+  margin-top: 4px;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(214 211 209);
+  box-shadow: 0 12px 32px -12px rgb(44 40 36 / 0.25);
+  font-family: var(--font-source-sans), system-ui, sans-serif;
+}
+
+.pac-item {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}

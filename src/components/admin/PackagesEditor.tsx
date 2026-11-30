@@ -1,0 +1,748 @@
+"use client";
+
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import {
+  syncPackagePricing,
+  type PricingTouch,
+} from "@/lib/booking/packages-pricing-sync";
+import { AdminToggle } from "@/components/admin/AdminToggle";
+import { GuestFavoritesOrderPanel } from "@/components/admin/GuestFavoritesOrderPanel";
+import { PackageFeaturesField } from "@/components/admin/PackageFeaturesField";
+import { PackageHeroCropModal } from "@/components/admin/PackageHeroCropModal";
+import {
+  type Row,
+  isTruthyActive,
+  isTruthyPopular,
+} from "@/components/admin/guest-favorites-utils";
+import {
+  ADMIN_DURATION_OPTIONS,
+  defaultDurationLabelForBucket,
+  readDurationBucket,
+  type AdminDurationBucket,
+} from "@/lib/admin/package-duration";
+import { ensureUniquePackageSlug, slugifyPackageTitle } from "@/lib/admin/package-slug";
+import { splitPipeList } from "@/lib/pipe-list";
+
+type EditorTab = "package" | "home-order";
+
+type FieldDef = {
+  key: string;
+  label: string;
+  required?: boolean;
+  multiline?: boolean;
+  placeholder?: string;
+};
+
+const SECTIONS: { id: string; title: string; hint?: string; fields: FieldDef[] }[] = [
+  {
+    id: "core",
+    title: "Paket",
+    hint: "Judul & deskripsi Inggris wajib. Untuk tamu Bahasa Indonesia, isi juga kolom ID di bawah (Google Translate hanya untuk bahasa tamu lain, bukan ID).",
+    fields: [],
+  },
+  {
+    id: "home",
+    title: "Guest favorites (home)",
+    hint: "Nyalakan switch untuk tampil di homepage. Urutan atur di tab «Urutan home». Foto pakai upload di atas.",
+    fields: [],
+  },
+  {
+    id: "pricing",
+    title: "Harga & kartu",
+    hint: "Isi harga awal + diskon % → harga jual terisi otomatis (atau sebaliknya). Disimpan ke Sheet untuk kartu & diskon di website.",
+    fields: [
+      { key: "price_compare_at", label: "Harga awal (coret)", placeholder: "$320" },
+      { key: "discount_percent", label: "Diskon %", placeholder: "12" },
+      { key: "price_display", label: "Harga jual (tamu)", required: true, placeholder: "$285" },
+      { key: "price_note", label: "Catatan harga", placeholder: "per guest" },
+      { key: "rating", label: "Rating", placeholder: "4.9" },
+      { key: "review_count", label: "Jumlah ulasan", placeholder: "86" },
+      { key: "location", label: "Lokasi", placeholder: "Jakarta" },
+    ],
+  },
+];
+
+function emptyRow(): Row {
+  return {
+    slug: "",
+    title_en: "",
+    active: "true",
+    popular: "false",
+    duration_bucket: "half",
+    duration_label: defaultDurationLabelForBucket("half"),
+  };
+}
+
+function resolvePackageSlug(
+  draft: Row,
+  allRows: Row[],
+  originalSlug: string | null,
+  slugLocked: boolean,
+): string {
+  const existingSlugs = allRows.map((r) => r.slug).filter(Boolean) as string[];
+  const except = originalSlug ?? undefined;
+  if (draft.slug?.trim() && slugLocked) {
+    return draft.slug.trim();
+  }
+  if (draft.slug?.trim() && !slugLocked) {
+    return ensureUniquePackageSlug(draft.slug.trim(), existingSlugs, except);
+  }
+  const fromTitle = slugifyPackageTitle(draft.title_en ?? "");
+  return ensureUniquePackageSlug(fromTitle, existingSlugs, except);
+}
+
+const PRICING_KEYS = new Set(["price_display", "price_compare_at", "discount_percent"]);
+
+const CUSTOM_HOME_KEYS = new Set(["popular", "popular_rank", "hero_image_url", "active"]);
+const CUSTOM_PRICING_KEYS = new Set(["duration_bucket", "duration_label"]);
+
+export function PackagesEditor({
+  rows,
+  heroPreviews,
+}: {
+  rows: Row[];
+  heroPreviews: Record<string, string | null>;
+}) {
+  const router = useRouter();
+  const [selected, setSelected] = useState<string | null>(rows[0]?.slug ?? null);
+  const [originalSlug, setOriginalSlug] = useState<string | null>(rows[0]?.slug ?? null);
+  const [draft, setDraft] = useState<Row>(() => ({ ...(rows[0] ?? emptyRow()) }));
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<EditorTab>("package");
+  const [slugLocked, setSlugLocked] = useState(Boolean(rows[0]?.slug));
+  const [cropOpen, setCropOpen] = useState(false);
+  const [cropSource, setCropSource] = useState<File | string | null>(null);
+
+  const featureItems = useMemo(() => splitPipeList(draft.features ?? ""), [draft.features]);
+
+  function pick(slug: string | null, row?: Row) {
+    setSelected(slug);
+    setOriginalSlug(slug);
+    setDraft({ ...(row ?? emptyRow()) });
+    setSlugLocked(Boolean(slug));
+    setMessage(null);
+  }
+
+  function setTitleEn(value: string) {
+    setDraft((prev) => {
+      const next: Row = { ...prev, title_en: value };
+      if (!slugLocked) {
+        const slugs = rows.map((r) => r.slug).filter(Boolean) as string[];
+        next.slug = ensureUniquePackageSlug(
+          slugifyPackageTitle(value),
+          slugs,
+          originalSlug ?? undefined,
+        );
+      }
+      return next;
+    });
+  }
+
+  function setFeatures(items: string[]) {
+    setDraft((prev) => ({
+      ...prev,
+      features: items.map((s) => s.trim()).filter(Boolean).join("|"),
+    }));
+  }
+
+  const durationBucket = readDurationBucket(draft);
+
+  function setDurationBucket(bucket: AdminDurationBucket) {
+    const defaultLabel = defaultDurationLabelForBucket(bucket);
+    setDraft((prev) => {
+      const prevDefaultHalf = defaultDurationLabelForBucket("half");
+      const prevDefaultFull = defaultDurationLabelForBucket("full");
+      const currentLabel = prev.duration_label?.trim();
+      const replaceLabel =
+        !currentLabel || currentLabel === prevDefaultHalf || currentLabel === prevDefaultFull;
+      return {
+        ...prev,
+        duration_bucket: bucket,
+        duration_label: replaceLabel ? defaultLabel : (prev.duration_label ?? defaultLabel),
+      };
+    });
+  }
+
+  const slugRenamed =
+    Boolean(originalSlug) && draft.slug.trim() !== "" && draft.slug.trim() !== originalSlug;
+
+  const heroPreview = useMemo(() => {
+    if (!draft.slug) return null;
+    if (draft.hero_image_url?.toLowerCase() === "none") return null;
+    if (draft.hero_image_url?.startsWith("http") || draft.hero_image_url?.startsWith("/journeys/")) {
+      return draft.hero_image_url;
+    }
+    return heroPreviews[draft.slug] ?? null;
+  }, [draft.slug, draft.hero_image_url, heroPreviews]);
+
+  function setPopularOn(enabled: boolean) {
+    setDraft((prev) => {
+      const next: Row = { ...prev, popular: enabled ? "true" : "false" };
+      if (enabled && !prev.popular_rank?.trim()) {
+        const count = rows.filter((r) => r.slug !== prev.slug && isTruthyPopular(r.popular)).length;
+        next.popular_rank = String(count + 1);
+      }
+      return next;
+    });
+  }
+
+  async function saveHomeOrder(orderedSlugs: string[]) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      for (let i = 0; i < orderedSlugs.length; i++) {
+        const slug = orderedSlugs[i];
+        const row = rows.find((r) => r.slug === slug);
+        if (!row) continue;
+        const res = await fetch("/api/admin/packages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...row,
+            popular: "true",
+            popular_rank: String(i + 1),
+          }),
+        });
+        if (!res.ok) {
+          const data = (await res.json()) as { error?: string };
+          throw new Error(data.error ?? "Gagal menyimpan urutan.");
+        }
+      }
+      setMessage("Urutan Guest favorites tersimpan.");
+      router.refresh();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Gagal menyimpan urutan.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function setField(key: string, value: string) {
+    setDraft((prev) => {
+      if (PRICING_KEYS.has(key)) {
+        const synced = syncPackagePricing(
+          {
+            price_display: prev.price_display ?? "",
+            price_compare_at: prev.price_compare_at ?? "",
+            discount_percent: prev.discount_percent ?? "",
+          },
+          key as PricingTouch,
+          value,
+        );
+        return { ...prev, ...synced };
+      }
+      return { ...prev, [key]: value };
+    });
+  }
+
+  async function save() {
+    if (!draft.title_en?.trim()) {
+      setMessage("Judul wajib diisi.");
+      return;
+    }
+    const slug = resolvePackageSlug(draft, rows, originalSlug, slugLocked);
+    if (!slug) {
+      setMessage("Tidak bisa membuat URL dari judul.");
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    const slugRenamedSave = Boolean(originalSlug) && originalSlug !== slug;
+    if (
+      slugRenamedSave &&
+      !confirm(
+        `Ganti slug "${originalSlug}" → "${slug}"?\n\nURL lama (/journeys/${originalSlug}) tidak akan berlaku lagi.`,
+      )
+    ) {
+      setBusy(false);
+      return;
+    }
+    const res = await fetch("/api/admin/packages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...draft,
+        slug,
+        duration_bucket: durationBucket,
+        duration_label:
+          draft.duration_label?.trim() || defaultDurationLabelForBucket(durationBucket),
+        cta: "",
+        features: featureItems.join("|"),
+        previous_slug: originalSlug && rows.some((r) => r.slug === originalSlug) ? originalSlug : undefined,
+      }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      const data = (await res.json()) as { error?: string };
+      setMessage(data.error ?? "Gagal menyimpan.");
+      return;
+    }
+    setMessage("Tersimpan ke Google Sheets.");
+    setSelected(slug);
+    setOriginalSlug(slug);
+    setDraft((prev) => ({ ...prev, slug }));
+    setSlugLocked(true);
+    router.refresh();
+  }
+
+  async function remove() {
+    if (!draft.slug || !confirm(`Hapus paket "${draft.slug}" dari Sheet?`)) return;
+    setBusy(true);
+    const res = await fetch(`/api/admin/packages?slug=${encodeURIComponent(draft.slug)}`, {
+      method: "DELETE",
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setMessage("Gagal menghapus.");
+      return;
+    }
+    router.refresh();
+    pick(null, emptyRow());
+  }
+
+  function openCropWithFile(file: File) {
+    setCropSource(file);
+    setCropOpen(true);
+  }
+
+  function openCropWithCurrentHero() {
+    if (!heroPreview) return;
+    setCropSource(heroPreview);
+    setCropOpen(true);
+  }
+
+  async function uploadHero(file: File) {
+    const slug = draft.slug?.trim() || resolvePackageSlug(draft, rows, originalSlug, slugLocked);
+    if (!slug) {
+      setMessage("Isi judul dulu — URL paket dibuat otomatis.");
+      return;
+    }
+    if (!draft.slug?.trim()) {
+      setDraft((p) => ({ ...p, slug }));
+    }
+    setBusy(true);
+    const form = new FormData();
+    form.set("slug", slug);
+    form.set("file", file);
+    const res = await fetch("/api/admin/packages/image", { method: "POST", body: form });
+    setBusy(false);
+    const data = (await res.json()) as { ok?: boolean; hero_image_url?: string; error?: string };
+    if (!res.ok || !data.ok) {
+      setMessage(data.error ?? "Upload gagal.");
+      return;
+    }
+    setDraft((p) => ({ ...p, hero_image_url: data.hero_image_url ?? "" }));
+    setMessage("Hero image di-upload.");
+    router.refresh();
+  }
+
+  async function excludeHero() {
+    if (!draft.slug || !confirm("Sembunyikan foto paket di kartu home & halaman detail?")) return;
+    setBusy(true);
+    await fetch(`/api/admin/packages/image?slug=${encodeURIComponent(draft.slug)}`, { method: "DELETE" });
+    setBusy(false);
+    setDraft((p) => ({ ...p, hero_image_url: "none" }));
+    router.refresh();
+  }
+
+  function downloadHero() {
+    if (!draft.slug) return;
+    window.open(`/api/admin/packages/image?slug=${encodeURIComponent(draft.slug)}`, "_blank");
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
+      <aside className="rounded-lg border border-stone-200/90 bg-white p-3 shadow-sm">
+        <button
+          type="button"
+          className="mb-2 w-full rounded-md border border-dashed border-stone-300 py-2 text-xs font-medium text-charcoal/70 hover:bg-stone-50"
+          onClick={() => pick(null, emptyRow())}
+        >
+          + Paket baru
+        </button>
+        <ul className="max-h-[28rem] space-y-0.5 overflow-y-auto text-sm">
+          {rows.map((r) => (
+            <li key={r.slug}>
+              <button
+                type="button"
+                onClick={() => pick(r.slug, r)}
+                className={`w-full rounded-md px-2 py-1.5 text-left ${
+                  selected === r.slug ? "bg-charcoal text-white" : "hover:bg-stone-100"
+                }`}
+              >
+                {r.title_en || r.title_id || r.slug}
+                {isTruthyPopular(r.popular) ? (
+                  <span className="ml-1 text-gold" title="Popular home">
+                    ★
+                  </span>
+                ) : null}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </aside>
+
+      <div className="space-y-4">
+        <div
+          className="flex flex-wrap gap-1 rounded-lg border border-stone-200 bg-stone-100/80 p-1"
+          role="tablist"
+          aria-label="Mode editor paket"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "package"}
+            onClick={() => setTab("package")}
+            className={`rounded-md px-3 py-2 text-sm font-medium transition ${
+              tab === "package" ? "bg-white text-charcoal shadow-sm" : "text-charcoal/60 hover:text-charcoal"
+            }`}
+          >
+            Edit paket
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "home-order"}
+            onClick={() => setTab("home-order")}
+            className={`rounded-md px-3 py-2 text-sm font-medium transition ${
+              tab === "home-order" ? "bg-white text-charcoal shadow-sm" : "text-charcoal/60 hover:text-charcoal"
+            }`}
+          >
+            Urutan home
+          </button>
+        </div>
+
+        {tab === "home-order" ? (
+          <>
+            <GuestFavoritesOrderPanel rows={rows} busy={busy} onSaveOrder={saveHomeOrder} />
+            {message ? <p className="text-sm text-gold">{message}</p> : null}
+          </>
+        ) : null}
+
+        {tab === "package" ? (
+      <form
+        className="space-y-5 rounded-lg border border-stone-200/90 bg-white p-5 shadow-sm"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        <p className="text-sm text-charcoal/55">
+          Disinkronkan ke tab <strong>packages</strong>. Tidak perlu kolom bahasa Indonesia terpisah — cukup isi
+          konten berbahasa Inggris; tamu dengan bahasa lain memakai pilihan bahasa di header (Google Translate).
+        </p>
+
+        <div className="rounded-lg border border-stone-100 bg-stone-50/80 p-4">
+          <p className="text-xs font-medium text-charcoal/70">Foto kartu & halaman detail</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-charcoal/50">
+            Pilih file untuk upload — tidak perlu mengetik URL. Foto dipakai di kartu Guest favorites dan halaman
+            journey. <strong>Sembunyikan foto</strong> jika paket tanpa gambar (nilai khusus di Sheet, situs tetap jalan).
+          </p>
+          <div className="mt-3 flex flex-col gap-4 sm:flex-row">
+            <div className="relative aspect-[16/9] w-full max-w-xs overflow-hidden rounded-md border border-stone-200 bg-stone-200">
+              {heroPreview ? (
+                <Image src={heroPreview} alt="" fill className="object-cover" unoptimized={heroPreview.startsWith("http")} />
+              ) : (
+                <span className="flex h-full items-center justify-center text-xs text-charcoal/45">No hero</span>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2 self-start text-sm">
+              <label className="cursor-pointer rounded-md bg-charcoal px-3 py-2 text-white">
+                Upload / replace
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  disabled={busy}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) openCropWithFile(f);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                className="rounded-md border px-3 py-2 disabled:opacity-40"
+                disabled={!heroPreview || busy}
+                onClick={openCropWithCurrentHero}
+              >
+                Sesuaikan crop
+              </button>
+              <button
+                type="button"
+                className="rounded-md border px-3 py-2 disabled:opacity-40"
+                disabled={!heroPreview || busy}
+                onClick={downloadHero}
+              >
+                Download
+              </button>
+              <button
+                type="button"
+                className="rounded-md border border-red-200 px-3 py-2 text-red-800"
+                disabled={!draft.slug || busy}
+                onClick={excludeHero}
+              >
+                Sembunyikan foto
+              </button>
+            </div>
+          </div>
+          <details className="mt-4 text-sm">
+            <summary className="cursor-pointer text-xs font-medium text-charcoal/55 hover:text-charcoal">
+              Lanjutan: pakai URL foto eksternal
+            </summary>
+            <label className="mt-2 block">
+              <span className="text-xs text-charcoal/55">URL lengkap (https://…) — kosongkan jika pakai upload</span>
+              <input
+                className="input-admin mt-1 w-full font-mono text-xs"
+                value={
+                  draft.hero_image_url?.toLowerCase() === "none"
+                    ? ""
+                    : draft.hero_image_url?.startsWith("http") || draft.hero_image_url?.startsWith("/journeys/")
+                      ? (draft.hero_image_url ?? "")
+                      : ""
+                }
+                onChange={(e) => setField("hero_image_url", e.target.value)}
+                placeholder="https://…"
+              />
+            </label>
+          </details>
+        </div>
+
+        {SECTIONS.map((section) => (
+          <fieldset
+            key={section.id}
+            className="rounded-lg border border-stone-200/80 p-5 sm:p-6"
+          >
+            <legend className="px-1.5 font-sans text-xs font-semibold tracking-wide text-charcoal uppercase">
+              {section.title}
+            </legend>
+            {section.hint ? (
+              <p className="mb-5 text-[11px] leading-relaxed text-charcoal/50">{section.hint}</p>
+            ) : null}
+            {section.id === "core" ? (
+              <>
+                <div className="mb-3 space-y-3 sm:col-span-2">
+                  <AdminToggle
+                    checked={isTruthyActive(draft.active)}
+                    onChange={(on) => setField("active", on ? "true" : "false")}
+                    label="Paket aktif"
+                    description="Tampil di daftar Tours & halaman detail. Mati = paket disembunyikan dari situs (admin tetap bisa edit)."
+                    disabled={busy}
+                  />
+                </div>
+                <div className="mb-3 grid gap-3 sm:col-span-2 sm:grid-cols-2">
+                  <label className="block text-sm sm:col-span-2">
+                    <span className="text-xs text-charcoal/55">Judul (English) *</span>
+                    <input
+                      className="input-admin mt-1 w-full"
+                      value={draft.title_en ?? ""}
+                      onChange={(e) => setTitleEn(e.target.value)}
+                      required
+                      placeholder="Jakarta City Half Day Tour"
+                    />
+                  </label>
+                  <label className="block text-sm sm:col-span-2">
+                    <span className="text-xs text-charcoal/55">Judul (Bahasa Indonesia)</span>
+                    <input
+                      className="input-admin mt-1 w-full"
+                      value={draft.title_id ?? ""}
+                      onChange={(e) => setField("title_id", e.target.value)}
+                      placeholder="Tur Jakarta Setengah Hari"
+                    />
+                  </label>
+                  <div className="rounded-md border border-stone-200 bg-stone-50/90 px-3 py-2.5 sm:col-span-2">
+                    <p className="text-xs text-charcoal/55">Alamat di website</p>
+                    <p className="mt-1 font-mono text-sm text-charcoal">
+                      /journeys/{draft.slug?.trim() || "…"}
+                    </p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-charcoal/45">
+                      Dibuat otomatis dari judul. Tombol booking di situs mengikuti bahasa tamu (bukan diisi di sini).
+                    </p>
+                    <details className="mt-2 text-sm">
+                      <summary className="cursor-pointer text-xs font-medium text-charcoal/55 hover:text-charcoal">
+                        Lanjutan: ubah slug URL
+                      </summary>
+                      <input
+                        className="input-admin mt-2 w-full font-mono text-xs"
+                        value={draft.slug ?? ""}
+                        onChange={(e) => {
+                          setSlugLocked(true);
+                          setField("slug", e.target.value);
+                        }}
+                        placeholder="jakarta-half-day"
+                      />
+                    </details>
+                  </div>
+                  <label className="block text-sm sm:col-span-2">
+                    <span className="text-xs text-charcoal/55">Deskripsi (English)</span>
+                    <textarea
+                      className="input-admin mt-1 w-full resize-y"
+                      rows={3}
+                      value={draft.description_en ?? ""}
+                      onChange={(e) => setField("description_en", e.target.value)}
+                    />
+                  </label>
+                  <label className="block text-sm sm:col-span-2">
+                    <span className="text-xs text-charcoal/55">Deskripsi (Bahasa Indonesia)</span>
+                    <textarea
+                      className="input-admin mt-1 w-full resize-y"
+                      rows={3}
+                      value={draft.description_id ?? ""}
+                      onChange={(e) => setField("description_id", e.target.value)}
+                    />
+                  </label>
+                  <PackageFeaturesField items={featureItems} onChange={setFeatures} disabled={busy} />
+                </div>
+              </>
+            ) : null}
+            {section.id === "pricing" ? (
+              <div className="mb-6 space-y-5 rounded-lg border border-stone-100 bg-stone-50/60 p-4 sm:p-5">
+                <label className="block text-sm">
+                  <span className="text-xs font-medium text-charcoal/60">Jenis durasi *</span>
+                  <p className="mt-1 text-[10px] leading-relaxed text-charcoal/45">
+                    Dipakai filter Half day / Full day di situs dan ikon kartu tour.
+                  </p>
+                  <select
+                    className="input-admin mt-2.5 block w-full max-w-sm"
+                    value={durationBucket}
+                    disabled={busy}
+                    onChange={(e) => setDurationBucket(e.target.value as AdminDurationBucket)}
+                  >
+                    {ADMIN_DURATION_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label} ({opt.defaultLabel})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block border-t border-stone-200/80 pt-5 text-sm">
+                  <span className="text-xs font-medium text-charcoal/60">Teks durasi di kartu</span>
+                  <input
+                    className="input-admin mt-2.5 block w-full max-w-md"
+                    value={draft.duration_label ?? ""}
+                    disabled={busy}
+                    onChange={(e) => setField("duration_label", e.target.value)}
+                    placeholder={defaultDurationLabelForBucket(durationBucket)}
+                  />
+                  <p className="mt-2 text-[10px] leading-relaxed text-charcoal/45">
+                    Contoh: «4 hours» tetap boleh. Filter di website mengikuti Half / Full day di atas.
+                  </p>
+                </label>
+              </div>
+            ) : null}
+            {section.id === "home" ? (
+              <div className="space-y-3">
+                <AdminToggle
+                  checked={isTruthyPopular(draft.popular)}
+                  onChange={setPopularOn}
+                  label="Tampil di home (Guest favorites)"
+                  description="Hanya untuk promosi di beranda (maks. 3 kartu). Paket harus tetap «aktif» — ini bukan pengganti switch aktif."
+                  disabled={busy || !isTruthyActive(draft.active)}
+                />
+                {!isTruthyActive(draft.active) ? (
+                  <p className="text-[11px] text-amber-900/80">Nyalakan paket aktif dulu agar bisa ditampilkan di home.</p>
+                ) : null}
+                {isTruthyPopular(draft.popular) && draft.popular_rank?.trim() ? (
+                  <p className="text-[11px] text-charcoal/50">
+                    Urutan saat ini: <strong>#{draft.popular_rank}</strong> — ubah dengan drag & drop di tab Urutan
+                    home.
+                  </p>
+                ) : null}
+                <button
+                  type="button"
+                  className="text-xs font-medium text-charcoal underline decoration-stone-300 underline-offset-2 hover:text-gold"
+                  onClick={() => setTab("home-order")}
+                >
+                  Buka urutan kartu di homepage →
+                </button>
+              </div>
+            ) : null}
+            <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
+              {section.fields
+                .filter(
+                  (field) => !CUSTOM_HOME_KEYS.has(field.key) && !CUSTOM_PRICING_KEYS.has(field.key),
+                )
+                .map((field) => (
+                <label
+                  key={field.key}
+                  className={`block text-sm ${field.multiline ? "sm:col-span-2" : ""}`}
+                >
+                  <span className="text-xs text-charcoal/55">
+                    {field.label}
+                    {field.required ? " *" : ""}
+                  </span>
+                  {field.multiline ? (
+                    <textarea
+                      className="input-admin mt-1 w-full resize-y"
+                      rows={3}
+                      value={draft[field.key] ?? ""}
+                      onChange={(e) => setField(field.key, e.target.value)}
+                      required={field.required}
+                      placeholder={field.placeholder}
+                    />
+                  ) : (
+                    <input
+                      className="input-admin mt-1 w-full"
+                      value={draft[field.key] ?? ""}
+                      onChange={(e) => setField(field.key, e.target.value)}
+                      required={field.required}
+                      placeholder={field.placeholder}
+                    />
+                  )}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+
+        {slugRenamed ? (
+          <p className="text-xs text-amber-900">
+            Slug berubah → simpan akan update URL ke{" "}
+            <code className="font-mono">/journeys/{draft.slug}</code>
+          </p>
+        ) : null}
+        {message ? <p className="text-sm text-gold">{message}</p> : null}
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="submit"
+            disabled={busy}
+            className="rounded-md bg-charcoal px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+          >
+            {busy ? "Menyimpan…" : "Simpan ke Sheet"}
+          </button>
+          {draft.slug && rows.some((r) => r.slug === draft.slug) ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={remove}
+              className="rounded-md border border-red-200 px-4 py-2 text-sm text-red-800 hover:bg-red-50"
+            >
+              Hapus
+            </button>
+          ) : null}
+        </div>
+      </form>
+        ) : null}
+      </div>
+
+      <PackageHeroCropModal
+        open={cropOpen}
+        source={cropSource}
+        busy={busy}
+        onClose={() => {
+          setCropOpen(false);
+          setCropSource(null);
+        }}
+        onConfirm={async (file) => {
+          setCropOpen(false);
+          setCropSource(null);
+          await uploadHero(file);
+        }}
+      />
+    </div>
+  );
+}

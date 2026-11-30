@@ -1,0 +1,163 @@
+import { isBookableDate } from "@/lib/booking/lead-time";
+import { getOccupancy } from "@/lib/booking/occupancy";
+import { sheetDateIso } from "@/lib/booking/sheet-date";
+import {
+  isStartTime,
+  minutesOf,
+  rangesOverlap,
+  readStartWindow,
+  slotsForBucket,
+  type DepartureSlot,
+} from "@/lib/booking/time-slots";
+import { getCachedSheetValues } from "@/lib/sheets/cached";
+import type { DurationBucket } from "@/lib/sheets/packages";
+
+const ACTIVE = new Set(["pending_payment", "paid", "confirmed", "assigned", "completed"]);
+
+export type TimeSlotStatus = {
+  time: string;
+  remaining: number;
+  capacity: number;
+  available: boolean;
+};
+
+type Busy = {
+  orderId: string;
+  packageSlug: string;
+  transport: "shared" | "vip";
+  start: number;
+  end: number;
+  guests: number;
+};
+
+function headerIndex(headers: string[], name: string): number {
+  return headers.findIndex((h) => h.trim().toLowerCase() === name);
+}
+
+async function busyOnDate(date: string): Promise<Busy[]> {
+  const [orders, lines] = await Promise.all([
+    getCachedSheetValues("orders"),
+    getCachedSheetValues("order_lines"),
+  ]);
+  if (orders.length < 2 || lines.length < 2) return [];
+
+  const orderHeaders = orders[0];
+  const idIdx = headerIndex(orderHeaders, "id") >= 0 ? headerIndex(orderHeaders, "id") : headerIndex(orderHeaders, "order_id");
+  const statusIdx = headerIndex(orderHeaders, "status");
+  const transportIdx = headerIndex(orderHeaders, "transport");
+  const notesIdx = headerIndex(orderHeaders, "notes");
+
+  const meta = new Map<string, { transport: "shared" | "vip"; window: { time: string; hours: number } | null }>();
+  for (let i = 1; i < orders.length; i++) {
+    const row = orders[i];
+    const id = row[idIdx];
+    if (!id || !ACTIVE.has((row[statusIdx] ?? "").toLowerCase())) continue;
+    const transport = (row[transportIdx] ?? "").toLowerCase() === "vip" ? "vip" : "shared";
+    meta.set(id, { transport, window: readStartWindow(row[notesIdx] ?? "") });
+  }
+
+  const lineHeaders = lines[0];
+  const lineOrderIdx = headerIndex(lineHeaders, "order_id");
+  const linePkgIdx = headerIndex(lineHeaders, "package_slug");
+  const lineDateIdx = headerIndex(lineHeaders, "tour_date");
+  const lineQtyIdx = headerIndex(lineHeaders, "qty");
+
+  const out: Busy[] = [];
+  const vipSeen = new Set<string>();
+  for (let i = 1; i < lines.length; i++) {
+    const row = lines[i];
+    const orderId = row[lineOrderIdx] ?? "";
+    const info = meta.get(orderId);
+    if (!info) continue;
+    const slug = row[linePkgIdx] ?? "";
+    if (!slug || slug.startsWith("car:") || slug === "adjust:vip") continue;
+    if (sheetDateIso(row[lineDateIdx]) !== date) continue;
+    const guests = Number.parseInt(row[lineQtyIdx] ?? "1", 10) || 1;
+    const start = info.window ? minutesOf(info.window.time) : 8 * 60;
+    const end = info.window ? start + info.window.hours * 60 : 18 * 60;
+    if (info.transport === "vip") {
+      if (vipSeen.has(orderId)) continue;
+      vipSeen.add(orderId);
+      out.push({ orderId, packageSlug: slug, transport: "vip", start, end, guests: 1 });
+    } else {
+      out.push({ orderId, packageSlug: slug, transport: "shared", start, end, guests });
+    }
+  }
+  return out;
+}
+
+function usedDuring(
+  busy: Busy[],
+  slot: DepartureSlot,
+  packageSlug: string,
+  transport: "shared" | "vip",
+): number {
+  const start = minutesOf(slot.time);
+  const end = start + slot.hours * 60;
+  if (transport === "vip") {
+    return busy.filter((b) => b.transport === "vip" && rangesOverlap(start, end, b.start, b.end)).length;
+  }
+  return busy
+    .filter(
+      (b) =>
+        b.transport === "shared" &&
+        b.packageSlug === packageSlug &&
+        rangesOverlap(start, end, b.start, b.end),
+    )
+    .reduce((sum, b) => sum + b.guests, 0);
+}
+
+export async function listTimeSlots(input: {
+  date: string;
+  packageSlug: string;
+  transport: "shared" | "vip";
+  bucket: DurationBucket;
+  need: number;
+}): Promise<TimeSlotStatus[]> {
+  if (!isBookableDate(input.date)) {
+    return slotsForBucket(input.bucket).map((slot) => ({
+      time: slot.time,
+      remaining: 0,
+      capacity: 0,
+      available: false,
+    }));
+  }
+  const [occ, busy] = await Promise.all([
+    getOccupancy(input.date, input.packageSlug, input.transport),
+    busyOnDate(input.date),
+  ]);
+  return slotsForBucket(input.bucket).map((slot) => {
+    const used = usedDuring(busy, slot, input.packageSlug, input.transport);
+    const remaining = Math.max(0, occ.capacity - used);
+    return {
+      time: slot.time,
+      remaining,
+      capacity: occ.capacity,
+      available: input.need <= remaining,
+    };
+  });
+}
+
+export async function assertStartTime(input: {
+  date: string;
+  packageSlug: string;
+  transport: "shared" | "vip";
+  bucket: DurationBucket;
+  startTime: string;
+  need: number;
+}): Promise<void> {
+  if (!isBookableDate(input.date)) {
+    throw new Error("Book at least one day ahead. Same-day tours are closed.");
+  }
+  if (!isStartTime(input.startTime)) {
+    throw new Error("Pick a pickup time.");
+  }
+  const slots = await listTimeSlots(input);
+  const slot = slots.find((s) => s.time === input.startTime);
+  if (!slot) throw new Error("That pickup time is not offered for this tour.");
+  if (!slot.available) {
+    throw new Error(
+      `Pickup at ${input.startTime} overlaps another booking. ${slot.remaining} spot(s) left in that time window.`,
+    );
+  }
+}
