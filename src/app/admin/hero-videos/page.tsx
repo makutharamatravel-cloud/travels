@@ -3,6 +3,8 @@ import { HeroVideosEditor } from "@/components/admin/HeroVideosEditor";
 import { HERO_VIDEO_SETTINGS_KEY } from "@/lib/hero/hero-video-settings";
 import { getSettingsMap } from "@/lib/sheets/settings";
 
+export const instant = false;
+
 export default async function AdminHeroVideosPage() {
   const map = await getSettingsMap();
   const raw = map.get(HERO_VIDEO_SETTINGS_KEY.toLowerCase()) ?? "";
