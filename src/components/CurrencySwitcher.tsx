@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
+import { PrefSelectMenu } from "@/components/PrefSelectMenu";
 import type { CurrencyDefinition } from "@/lib/currency/currencies";
 
 type Tone = "header" | "overlay";
@@ -30,6 +31,7 @@ export function CurrencySwitcher({
   compact = false,
 }: Props) {
   const router = useRouter();
+  const anchorRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [, startTransition] = useTransition();
@@ -62,11 +64,14 @@ export function CurrencySwitcher({
   return (
     <div className="relative">
       <button
+        ref={anchorRef}
         type="button"
         disabled={busy}
         onClick={() => setOpen((v) => !v)}
-        className={`flex items-center gap-1 rounded border px-2 py-1 font-sans text-[10px] font-semibold uppercase transition-colors disabled:opacity-60 ${
-          compact ? "min-w-0 tracking-[0.04em]" : "min-w-[4.5rem] gap-1.5 tracking-[0.06em]"
+        className={`inline-flex items-center justify-center gap-0.5 rounded-md border font-sans text-[10px] font-semibold uppercase leading-none transition-colors disabled:opacity-60 ${
+          compact
+            ? "h-9 w-[3.35rem] shrink-0 tracking-[0.04em]"
+            : "min-w-[4.5rem] gap-1.5 px-2 py-1 tracking-[0.06em]"
         } ${toneClass[tone]}`}
         aria-expanded={open}
         aria-haspopup="listbox"
@@ -83,42 +88,29 @@ export function CurrencySwitcher({
         </span>
       </button>
 
-      {open ? (
-        <>
-          <button
-            type="button"
-            className="fixed inset-0 z-40 cursor-default bg-transparent"
-            aria-label="Close"
-            onClick={() => setOpen(false)}
-          />
-          <ul
-            className="absolute right-0 z-50 mt-1 max-h-64 w-52 overflow-auto border border-stone-200 bg-parchment py-1 shadow-lg"
-            role="listbox"
-          >
-            {enabled.map((cur) => {
-              const active = cur.code === visitorCurrency;
-              return (
-                <li key={cur.code} role="option" aria-selected={active}>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => pick(cur.code)}
-                    className={`flex w-full items-center gap-2 px-3 py-2 text-left font-sans text-xs transition-colors hover:bg-stone-100 ${
-                      active ? "bg-stone-100/80 font-semibold text-charcoal" : "text-charcoal/80"
-                    }`}
-                  >
-                    <span className="w-8 font-mono text-[11px] text-gold">{cur.symbol}</span>
-                    <span className="flex-1">{cur.code}</span>
-                    {cur.code === defaultCode ? (
-                      <span className="text-[9px] tracking-wide text-gold uppercase">default</span>
-                    ) : null}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      ) : null}
+      <PrefSelectMenu open={open} onClose={() => setOpen(false)} anchorRef={anchorRef}>
+        {enabled.map((cur) => {
+          const active = cur.code === visitorCurrency;
+          return (
+            <li key={cur.code} role="option" aria-selected={active}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => pick(cur.code)}
+                className={`flex w-full items-center gap-2 px-3 py-2 text-left font-sans text-xs transition-colors hover:bg-stone-100 ${
+                  active ? "bg-stone-100/80 font-semibold text-charcoal" : "text-charcoal/80"
+                }`}
+              >
+                <span className="w-8 font-mono text-[11px] text-gold">{cur.symbol}</span>
+                <span className="flex-1">{cur.code}</span>
+                {cur.code === defaultCode ? (
+                  <span className="text-[9px] tracking-wide text-gold uppercase">default</span>
+                ) : null}
+              </button>
+            </li>
+          );
+        })}
+      </PrefSelectMenu>
     </div>
   );
 }

@@ -3,11 +3,20 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookingDetailRecap } from "@/components/tours/BookingDetailRecap";
 import { JourneyDetailReviews } from "@/components/tours/JourneyDetailReviews";
 import { earliestBookableIso, isBookableDate } from "@/lib/booking/lead-time";
-import { TourBookingCalendar, type TourCalendarLabels } from "@/components/tours/TourBookingCalendar";
+import { normalizeStartTime } from "@/lib/booking/time-slots";
+import {
+  TourBookingCalendar,
+  type TourBookingCalendarPanel,
+  type TourCalendarLabels,
+} from "@/components/tours/TourBookingCalendar";
+import {
+  clearVisitorPanelCache,
+  fetchVisitorBookingPanel,
+} from "@/lib/booking/visitor-panel-client";
 import { TourBookingTrust } from "@/components/tours/TourBookingTrust";
 import { TourItineraryMap } from "@/components/tours/TourItineraryMap";
 import { formatMoneyLocalized } from "@/lib/currency/currency-fx";
@@ -81,12 +90,18 @@ type ReviewLabels = {
   basedOn: string;
   verifiedGuest: string;
   share?: string;
+  shareHref?: string;
 };
+
+type TimeSlotRow = { time: string; available: boolean; remaining: number; capacity: number };
 
 type AvailabilityLabels = {
   slotsLeft: string;
   fullyBooked: string;
   notEnoughSeats: string;
+  pickupTimeInvalid: string;
+  availabilityCheckFailed: string;
+  availabilityQuotaFailed: string;
   unitShared: string;
   unitVip: string;
 };
@@ -140,8 +155,14 @@ export function JourneyDetailView({
   const [children, setChildren] = useState(0);
   const [date, setDate] = useState("");
   const [startTime, setStartTime] = useState("");
-  const [timeSlots, setTimeSlots] = useState<{ time: string; available: boolean; remaining: number }[]>([]);
-  const [timesLoading, setTimesLoading] = useState(false);
+  const [timeSlots, setTimeSlots] = useState<TimeSlotRow[]>([]);
+  const [loadedSlotsKey, setLoadedSlotsKey] = useState("");
+  const [panelDaysByDate, setPanelDaysByDate] = useState<
+    Record<string, { date: string; capacity: number; used: number; remaining: number; departures?: { time: string; remaining: number }[] }>
+  >({});
+  const [panelLoading, setPanelLoading] = useState(false);
+  const [panelError, setPanelError] = useState(false);
+  const [calendarMonth, setCalendarMonth] = useState("");
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [transport, setTransport] = useState<"shared" | "vip">("shared");
   const [itineraryTab, setItineraryTab] = useState<"list" | "map">("list");
@@ -164,6 +185,46 @@ export function JourneyDetailView({
   }, [unitPrice, adults, children, childUnit, vipFee, currency]);
 
   const minDate = useMemo(() => earliestBookableIso(), []);
+
+  const slotsQueryKey = useMemo(
+    () => `${date}|${packageSlug}|${transport}|${guestCount}|${pkg.durationBucket}`,
+    [date, packageSlug, transport, guestCount, pkg.durationBucket],
+  );
+
+  function failCheckFromApi(error?: string) {
+    const quota = (error ?? "").toLowerCase().includes("quota");
+    setAvailabilityChecked(false);
+    setCapacityTone("full");
+    setCapacityMessage(quota ? availabilityLabels.availabilityQuotaFailed : availabilityLabels.availabilityCheckFailed);
+  }
+
+  function applySlotCheck(slots: TimeSlotRow[]) {
+    const pickup = normalizeStartTime(startTime);
+    if (pickup && pickup !== startTime) setStartTime(pickup);
+    const slot = slots.find((item) => item.time === pickup);
+    const unit = transport === "vip" ? availabilityLabels.unitVip : availabilityLabels.unitShared;
+    if (!slot) {
+      setAvailabilityChecked(false);
+      setCapacityTone("full");
+      setCapacityMessage(availabilityLabels.pickupTimeInvalid);
+      return;
+    }
+    if (!slot.available) {
+      setAvailabilityChecked(false);
+      setCapacityTone("full");
+      setCapacityMessage(
+        slot.remaining > 0 && slot.remaining < guestCount
+          ? fill(availabilityLabels.notEnoughSeats, { qty: guestCount, remaining: slot.remaining })
+          : availabilityLabels.fullyBooked,
+      );
+      return;
+    }
+    setAvailabilityChecked(true);
+    setCapacityTone(slot.remaining <= 2 ? "warn" : "ok");
+    setCapacityMessage(
+      fill(availabilityLabels.slotsLeft, { remaining: slot.remaining, capacity: slot.capacity, unit }),
+    );
+  }
 
   const formattedTourDate = useMemo(() => {
     if (!date) return "";
@@ -196,70 +257,122 @@ export function JourneyDetailView({
     setCapacityTone("ok");
   }, [date, adults, children, transport, startTime]);
 
+  const loadBookingPanel = useCallback(
+    async (month: string) => {
+      if (!month) return;
+      setPanelLoading(true);
+      setPanelError(false);
+      try {
+        const dateForSlots = date && date.startsWith(month) ? date : undefined;
+        const result = await fetchVisitorBookingPanel({
+          packageSlug,
+          transport,
+          month,
+          date: dateForSlots,
+          guests: guestCount,
+          bucket: pkg.durationBucket,
+        });
+        const map: typeof panelDaysByDate = {};
+        for (const day of result.days) map[day.date] = day;
+        setPanelDaysByDate(map);
+        if (result.slots) {
+          setTimeSlots(result.slots);
+          setLoadedSlotsKey(slotsQueryKey);
+          setStartTime((current) => {
+            const normalized = normalizeStartTime(current);
+            return result.slots!.some((slot) => slot.time === normalized && slot.available) ? normalized : "";
+          });
+        } else if (!dateForSlots) {
+          setTimeSlots([]);
+          setLoadedSlotsKey("");
+        }
+        setPanelError(false);
+      } catch {
+        setPanelError(true);
+        setPanelDaysByDate({});
+        if (date) setTimeSlots([]);
+      } finally {
+        setPanelLoading(false);
+      }
+    },
+    [date, packageSlug, transport, guestCount, pkg.durationBucket, slotsQueryKey],
+  );
+
+  const onCalendarMonthChange = useCallback((month: string) => {
+    setCalendarMonth((prev) => (prev === month ? prev : month));
+  }, []);
+
   useEffect(() => {
-    if (!date) {
-      setTimeSlots([]);
-      return;
+    if (!calendarMonth) return;
+    void loadBookingPanel(calendarMonth);
+  }, [calendarMonth, loadBookingPanel]);
+
+  const calendarPanel = useMemo((): TourBookingCalendarPanel => {
+    return {
+      daysByDate: panelDaysByDate,
+      loading: panelLoading,
+      error: panelError,
+      onMonthChange: onCalendarMonthChange,
+      onRetry: () => {
+        clearVisitorPanelCache();
+        void loadBookingPanel(calendarMonth);
+      },
+    };
+  }, [
+    panelDaysByDate,
+    panelLoading,
+    panelError,
+    onCalendarMonthChange,
+    loadBookingPanel,
+    calendarMonth,
+  ]);
+
+  async function resolveTimeSlots(): Promise<TimeSlotRow[] | null> {
+    if (loadedSlotsKey === slotsQueryKey && timeSlots.length > 0) {
+      return timeSlots;
     }
-    const controller = new AbortController();
-    setTimesLoading(true);
-    const q = new URLSearchParams({
-      date,
-      package: packageSlug,
-      transport,
-      guests: String(guestCount),
-    });
-    void fetch(`/api/booking/availability-times?${q}`, { signal: controller.signal, cache: "no-store" })
-      .then((res) => res.json())
-      .then((data: { ok: boolean; slots?: { time: string; available: boolean; remaining: number }[] }) => {
-        const slots = data.ok && data.slots ? data.slots : [];
-        setTimeSlots(slots);
-        setStartTime((current) => (slots.some((slot) => slot.time === current && slot.available) ? current : ""));
-      })
-      .catch((error: unknown) => {
-        if ((error as Error).name !== "AbortError") setTimeSlots([]);
-      })
-      .finally(() => setTimesLoading(false));
-    return () => controller.abort();
-  }, [date, packageSlug, transport, guestCount]);
+    const month = date?.slice(0, 7);
+    if (!date || !month) {
+      failCheckFromApi();
+      return null;
+    }
+    try {
+      const result = await fetchVisitorBookingPanel({
+        packageSlug,
+        transport,
+        month,
+        date,
+        guests: guestCount,
+        bucket: pkg.durationBucket,
+      });
+      if (!result.slots) {
+        failCheckFromApi();
+        return null;
+      }
+      setTimeSlots(result.slots);
+      setLoadedSlotsKey(slotsQueryKey);
+      return result.slots;
+    } catch (err) {
+      failCheckFromApi(err instanceof Error ? err.message : undefined);
+      return null;
+    }
+  }
 
   async function handleCheckAvailability() {
     if (!date || !isBookableDate(date) || !startTime || checking) return;
+    if (panelLoading && timeSlots.length === 0) return;
     setChecking(true);
     setCapacityMessage(null);
     try {
-      const q = new URLSearchParams({
-        date,
-        package: packageSlug,
-        transport,
-        guests: String(guestCount),
-      });
-      const res = await fetch(`/api/booking/availability-times?${q}`, { cache: "no-store" });
-      const data = (await res.json()) as {
-        ok: boolean;
-        slots?: { time: string; available: boolean; remaining: number; capacity: number }[];
-      };
-      const slots = data.ok && data.slots ? data.slots : [];
-      setTimeSlots(slots);
-      const slot = slots.find((item) => item.time === startTime);
-      const unit = transport === "vip" ? availabilityLabels.unitVip : availabilityLabels.unitShared;
-      if (!slot || !slot.available) {
-        setAvailabilityChecked(false);
-        setCapacityTone("full");
-        setCapacityMessage(
-          slot
-            ? fill(availabilityLabels.notEnoughSeats, { qty: guestCount, remaining: slot.remaining })
-            : availabilityLabels.fullyBooked,
-        );
-        return;
+      let slots =
+        loadedSlotsKey === slotsQueryKey && timeSlots.length > 0 ? timeSlots : null;
+      if (!slots) {
+        slots = await resolveTimeSlots();
       }
-      setAvailabilityChecked(true);
-      setCapacityTone(slot.remaining <= 2 ? "warn" : "ok");
-      setCapacityMessage(fill(availabilityLabels.slotsLeft, { remaining: slot.remaining, capacity: slot.capacity, unit }));
+      if (!slots) return;
+      applySlotCheck(slots);
     } catch {
-      setAvailabilityChecked(false);
-      setCapacityTone("full");
-      setCapacityMessage(availabilityLabels.fullyBooked);
+      failCheckFromApi();
     } finally {
       setChecking(false);
     }
@@ -268,7 +381,7 @@ export function JourneyDetailView({
   useEffect(() => {
     const qDate = searchParams.get("date")?.trim();
     const qGuests = Number.parseInt(searchParams.get("guests") ?? "", 10);
-    const qTime = searchParams.get("time")?.trim();
+    const qTime = normalizeStartTime(searchParams.get("time"));
     if (qDate && isBookableDate(qDate)) setDate(qDate);
     else if (qDate) setDate("");
     if (Number.isFinite(qGuests) && qGuests > 0) setAdults(Math.max(1, qGuests));
@@ -333,15 +446,19 @@ export function JourneyDetailView({
       </div>
       <div className="px-4 py-4 sm:px-5 sm:py-5 lg:px-4 lg:py-4">
         {availabilityChecked ? (
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-stone-200/80 pb-4">
-            <span className="laora-dest-stat-hero text-[2.35rem] sm:text-[2.75rem]">{displayPrice}</span>
-            {displayCompareAt?.trim() ? (
-              <span className="font-sans text-sm text-charcoal/45 line-through">{displayCompareAt}</span>
-            ) : null}
-            <span className="w-full font-sans text-xs text-charcoal/50">
+          <div className="space-y-1 border-b border-stone-200/80 pb-4">
+            <p className="font-sans text-[9px] font-semibold tracking-[0.12em] text-charcoal/45 uppercase">
               {labels.perGuest}
-              {pkg.priceNote ? ` · ${pkg.priceNote}` : null}
-            </span>
+            </p>
+            <p className="font-display text-2xl leading-tight text-charcoal tabular-nums sm:text-[2.35rem]">
+              {displayPrice}
+            </p>
+            {displayCompareAt?.trim() ? (
+              <p className="font-sans text-xs text-charcoal/45 line-through tabular-nums">{displayCompareAt}</p>
+            ) : null}
+            {pkg.priceNote ? (
+              <p className="font-sans text-xs text-charcoal/50">{pkg.priceNote}</p>
+            ) : null}
           </div>
         ) : null}
 
@@ -399,6 +516,7 @@ export function JourneyDetailView({
               minDate={minDate}
               labels={labels.calendar}
               className="mt-3"
+              panel={calendarPanel}
             />
 
             {date ? (
@@ -406,7 +524,7 @@ export function JourneyDetailView({
                 <p className="font-sans text-[10px] font-semibold tracking-[0.15em] text-charcoal/55 uppercase">
                   {labels.pickupTime}
                 </p>
-                {timesLoading ? (
+                {panelLoading && timeSlots.length === 0 ? (
                   <p className="mt-2 font-sans text-xs text-charcoal/50">{labels.timesLoading}</p>
                 ) : timeSlots.length === 0 ? (
                   <p className="mt-2 font-sans text-xs text-charcoal/55">{labels.noTimes}</p>
@@ -438,26 +556,28 @@ export function JourneyDetailView({
             ) : null}
 
             <div
-              className="mt-3 flex items-end justify-between gap-3 rounded-lg border border-stone-200/80 bg-white/70 px-3 py-2.5"
+              className="mt-3 rounded-lg border border-stone-200/80 bg-white/70 px-3 py-3"
               aria-labelledby="booking-price-heading"
             >
               <div id="booking-price-heading" className="min-w-0">
-                <span className="font-display text-xl leading-none text-charcoal tabular-nums sm:text-2xl">
-                  {displayPrice}
-                </span>
-                {displayCompareAt?.trim() ? (
-                  <span className="ml-2 font-sans text-xs text-charcoal/45 line-through">{displayCompareAt}</span>
-                ) : null}
-                <p className="mt-0.5 font-sans text-[10px] text-charcoal/50">
-                  {labels.perGuest}
-                  {pkg.priceNote ? ` · ${pkg.priceNote}` : null}
-                </p>
-              </div>
-              <div className="shrink-0 text-right">
                 <p className="font-sans text-[9px] font-semibold tracking-[0.12em] text-charcoal/45 uppercase">
+                  {labels.perGuest}
+                </p>
+                <p className="mt-1 font-display text-xl leading-tight text-charcoal tabular-nums">{displayPrice}</p>
+                {displayCompareAt?.trim() ? (
+                  <p className="mt-0.5 font-sans text-[11px] leading-snug text-charcoal/45 line-through tabular-nums">
+                    {displayCompareAt}
+                  </p>
+                ) : null}
+                {pkg.priceNote ? <p className="mt-1 font-sans text-[10px] text-charcoal/50">{pkg.priceNote}</p> : null}
+              </div>
+              <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-stone-200/70 pt-3">
+                <p className="min-w-0 font-sans text-[9px] font-semibold tracking-[0.12em] text-charcoal/45 uppercase">
                   {labels.estimatedTotal}
                 </p>
-                <p className="font-display text-lg text-charcoal tabular-nums">{totalLabel}</p>
+                <p className="shrink-0 text-right font-display text-lg leading-tight text-charcoal tabular-nums">
+                  {totalLabel}
+                </p>
               </div>
             </div>
 
@@ -585,19 +705,24 @@ export function JourneyDetailView({
         </div>
       </section>
 
-      <div
-        ref={mobileBookingRef}
-        id="tour-mobile-booking"
-        className="mx-auto max-w-6xl scroll-mt-[calc(var(--site-header-offset,5rem)+0.75rem)] px-6 pt-6 lg:hidden"
-      >
-        {bookingCard}
-      </div>
-
       <div className="mx-auto max-w-6xl px-6 pt-8 lg:px-8 lg:pt-10">
         <div ref={scrollSentinelRef} className="h-px w-full" aria-hidden />
 
-        <div className="mt-6 grid gap-12 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_minmax(300px,340px)] lg:items-start lg:gap-10 xl:gap-14">
-          <div className="min-w-0">
+        <div className="mt-6 grid gap-10 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_minmax(300px,340px)] lg:items-start lg:gap-10 xl:gap-14">
+          <aside
+            ref={mobileBookingRef}
+            id="tour-mobile-booking"
+            className="order-first scroll-mt-[calc(var(--site-header-offset,5rem)+0.75rem)] lg:order-none lg:col-start-2 lg:row-start-1 lg:self-start"
+          >
+            <div
+              id="book"
+              className="scroll-mt-[calc(var(--site-header-offset,5rem)+0.75rem)] lg:laora-tour-book-stick lg:sticky lg:top-[calc(var(--site-header-offset,5.75rem)+0.5rem)] lg:max-h-[calc(100dvh-var(--site-header-offset,5.75rem)-1rem)] lg:overflow-y-auto lg:overscroll-contain"
+            >
+              {bookingCard}
+            </div>
+          </aside>
+
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
             <section>
               <SectionTitle title={labels.overviewTitle} />
               <div className="laora-tour-overview px-5 py-5 sm:px-6 sm:py-6">
@@ -694,12 +819,6 @@ export function JourneyDetailView({
             />
           </div>
 
-          <aside className="hidden lg:block lg:self-start">
-            <div id="book" className="scroll-mt-[calc(var(--site-header-offset,5rem)+0.75rem)]" aria-hidden />
-            <div className="laora-tour-book-stick sticky top-[calc(var(--site-header-offset,5.75rem)+0.5rem)] max-h-[calc(100dvh-var(--site-header-offset,5.75rem)-1rem)] overflow-y-auto overscroll-contain">
-              {bookingCard}
-            </div>
-          </aside>
         </div>
       </div>
 

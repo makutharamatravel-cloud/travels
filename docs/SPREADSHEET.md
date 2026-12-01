@@ -64,6 +64,14 @@ Atau kelola lewat **Admin → Languages**. `en` & `id` = terjemahan asli di kode
 
 `status`: `new` (default from website) or `read` (set from admin).
 
+## `guest_feedback` (tour reviews from `/feedback`)
+
+| id | created_at | tour_slug | rating | name | email | tour_date | body | locale | status |
+
+Tab is created automatically on first submission. `status`: `new` until reviewed in the sheet (future admin UI optional).
+
+Email: each submission also notifies `EMAIL_STUDIO` (and sends a receipt to the guest if email is filled). See `RESEND_API_KEY` / `EMAIL_FROM` in `.env.local`.
+
 ## `orders` (filled by website)
 
 | id | created_at | status | name | phone | email | pickup | transport | package_slugs | total | notes | payment_ref | idempotency_key | vehicle_id | guide_id |

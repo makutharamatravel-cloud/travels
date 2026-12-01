@@ -77,12 +77,12 @@ export async function Header({ variant = "default" }: { variant?: HeaderVariant 
         aria-hidden
       />
       <div
-        className={`relative mx-auto max-w-6xl px-6 lg:px-8 ${cinema ? "py-2.5 lg:py-3" : "py-3.5 lg:py-4"}`}
+        className={`relative mx-auto w-full max-w-6xl px-3 sm:px-6 lg:px-8 ${cinema ? "py-2.5 lg:py-3" : "py-3.5 lg:py-4"}`}
       >
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center justify-between gap-1.5 sm:gap-4">
           <Link
             href="/"
-            className={`flex min-w-0 shrink items-center gap-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+            className={`flex min-w-0 max-w-[42%] shrink items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:max-w-none sm:gap-2.5 ${
               cinema ? "focus-visible:outline-parchment/60" : "focus-visible:outline-charcoal/40"
             }`}
           >
@@ -96,7 +96,7 @@ export async function Header({ variant = "default" }: { variant?: HeaderVariant 
                 cinema ? "text-parchment laora-hero-text-shadow" : "text-charcoal"
               }`}
             >
-              <span className="block truncate">{site.name}</span>
+              <span className="hidden truncate sm:block">{site.name}</span>
               <span
                 className={`mt-0.5 hidden font-sans text-[9px] font-normal tracking-[0.2em] sm:block ${
                   cinema ? "text-parchment/72" : "text-charcoal/50"
@@ -107,7 +107,7 @@ export async function Header({ variant = "default" }: { variant?: HeaderVariant 
             </span>
           </Link>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex min-w-0 shrink-0 items-center justify-end sm:gap-2">
             <HeaderClient
               variant={variant}
               nav={site.nav}
@@ -120,6 +120,7 @@ export async function Header({ variant = "default" }: { variant?: HeaderVariant 
               searchPlaceholder={dict.headerUi.searchPlaceholder}
               searchAdvanced={dict.headerUi.searchAdvanced}
               browseJourneys={dict.headerUi.browseJourneys}
+              mobilePrefsSlot={<HeaderPrefsBar {...prefsProps} mobile />}
               utilitiesSlot={<HeaderPrefsBar {...prefsProps} />}
             />
             <span

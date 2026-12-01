@@ -6,6 +6,7 @@ type Labels = {
   basedOn: string;
   verifiedGuest: string;
   share?: string;
+  shareHref?: string;
 };
 
 export function JourneyDetailReviews({
@@ -38,7 +39,7 @@ export function JourneyDetailReviews({
           <p className="mt-2 font-sans text-sm text-charcoal/65">{basedOn}</p>
           {labels.share ? (
             <Link
-              href="/contact"
+              href={labels.shareHref ?? "/feedback"}
               className="mt-2 inline-block font-sans text-sm text-charcoal/70 underline decoration-gold/50 underline-offset-2 hover:text-charcoal"
             >
               {labels.share}
@@ -57,7 +58,7 @@ export function JourneyDetailReviews({
       <ul className="mt-8 grid gap-4 sm:grid-cols-2">
         {reviews.map((review) => (
           <li
-            key={`${review.author}-${review.dateLabel}`}
+            key={review.id ?? `${review.author}-${review.dateLabel}-${review.body.slice(0, 24)}`}
             className="paper-shadow flex flex-col rounded-xl border border-stone-200/90 bg-white p-5 transition hover:border-gold/30"
           >
             <div className="flex flex-wrap items-center gap-2">

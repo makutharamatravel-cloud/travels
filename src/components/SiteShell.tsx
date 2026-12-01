@@ -11,7 +11,7 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <Header />
-      <main className="min-h-[70vh] overflow-visible">{children}</main>
+      <main className="min-h-[70vh] min-w-0 overflow-x-hidden">{children}</main>
       <Footer />
       <WhatsAppFab
         title={dict.headerUi.whatsappTitle}

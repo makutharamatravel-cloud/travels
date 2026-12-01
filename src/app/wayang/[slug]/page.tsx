@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/SiteShell";
 import { WayangVisual } from "@/components/WayangVisual";
+import { getDictionary } from "@/i18n/get-dictionary";
 import { getLocale } from "@/i18n/get-locale";
-import { getCharacterBySlug } from "@/lib/sheets/characters";
+import { WayangDetailNavigation } from "@/components/WayangDetailNavigation";
+import { getCharacterBySlug, getCharacters } from "@/lib/sheets/characters";
 
 export const instant = false;
 
@@ -25,13 +27,23 @@ export default async function WayangDetailPage({ params }: Props) {
   const locale = await getLocale();
   const character = await getCharacterBySlug(slug, locale);
   if (!character) notFound();
+  const [character, allCharacters] = await Promise.all([
+    getCharacterBySlug(slug, locale),
+    getCharacters(locale),
+  ]);
+  if (!character) notFound();
+
+  const navLabels = {
+    prev: page.prevCharacter,
+    next: page.nextCharacter,
+    moreHeading: page.moreCharacters,
+  };
 
   return (
     <SiteShell>
       <article className="px-6 py-16 lg:px-8 lg:py-24">
-        <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-2 lg:items-start">
-          <label className="sr-only">{character.nama}</label>
-          <div className="paper-shadow relative mx-auto aspect-[4/5] w-full max-w-md overflow-hidden bg-stone-200">
+        <div className="mx-auto max-w-6xl">
+        <div className="grid gap-12 lg:grid-cols-2 lg:items-start">
             <WayangVisual character={character} priority />
           </div>
           <div>
@@ -54,13 +66,21 @@ export default async function WayangDetailPage({ params }: Props) {
             </div>
             <Link
               href="/journeys"
-              className="mt-10 inline-block border border-charcoal px-6 py-3 font-sans text-[10px] font-semibold tracking-[0.2em] text-charcoal uppercase hover:bg-charcoal hover:text-parchment"
-            >
-              Book a journey to hear this story live
-            </Link>
+            <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
+              <Link
+                href="/journeys"
+                className="inline-block border border-charcoal px-6 py-3 text-center font-sans text-[10px] font-semibold tracking-[0.2em] text-charcoal uppercase hover:bg-charcoal hover:text-parchment"
+              >
+                {page.bookJourney}
+              </Link>
+            </div>
           </div>
         </div>
-      </article>
+        <WayangDetailNavigation
+          currentSlug={slug}
+          characters={allCharacters}
+          labels={navLabels}
+        />
     </SiteShell>
   );
 }

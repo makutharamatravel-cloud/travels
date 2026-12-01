@@ -8,6 +8,7 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { getLocale } from "@/i18n/get-locale";
 import { getVisitorPackageQuotes, getVisitorPricing } from "@/lib/currency/visitor-pricing";
 import { getPriceAdjustments } from "@/lib/pricing/adjustments";
+import { listGuestFeedbackByTour, mergeTourReviewStats } from "@/lib/sheets/guest-feedback";
 import { getPackageBySlug, getPackages } from "@/lib/sheets/packages";
 import { pickInspirationSlugs } from "@/lib/tours/itinerary-types";
 
@@ -58,10 +59,18 @@ export default async function JourneyDetailPage({ params }: Props) {
 
   const faq = tourExtra?.faq && tourExtra.faq.length > 0 ? tourExtra.faq : detail.defaultFaq;
 
-  const reviews =
+  const staticReviews =
     tourExtra && "reviews" in tourExtra && tourExtra.reviews.length > 0
       ? tourExtra.reviews
       : detail.defaultReviews;
+
+  const guestFeedback = await listGuestFeedbackByTour(slug);
+  const reviewStats = mergeTourReviewStats(pkg, staticReviews, guestFeedback, locale);
+  const pkgForDisplay = {
+    ...pkg,
+    rating: reviewStats.rating,
+    reviewCount: reviewStats.reviewCount,
+  };
 
   const inspirationSlugs = pickInspirationSlugs(
     slug,
@@ -86,7 +95,7 @@ export default async function JourneyDetailPage({ params }: Props) {
         }
       >
         <JourneyDetailView
-          pkg={pkg}
+          pkg={pkgForDisplay}
           packageSlug={slug}
           displayPrice={pricing.formatPrice(pkg.price)}
         displayCompareAt={pkg.priceCompareAt ? pricing.formatPrice(pkg.priceCompareAt) : null}
@@ -95,17 +104,21 @@ export default async function JourneyDetailPage({ params }: Props) {
         stops={stops}
         excludes={excludes}
         faq={faq}
-        reviews={reviews}
+        reviews={reviewStats.reviews}
         reviewLabels={{
           title: detail.reviewsTitle,
           basedOn: detail.reviewsBasedOn,
           verifiedGuest: detail.verifiedGuest,
           share: detail.reviewsShare,
+          shareHref: `/feedback?tour=${encodeURIComponent(slug)}`,
         }}
         availabilityLabels={{
           slotsLeft: dict.booking.slotsLeft,
           fullyBooked: dict.booking.fullyBooked,
           notEnoughSeats: dict.booking.notEnoughSeats,
+          pickupTimeInvalid: dict.booking.pickupTimeInvalid,
+          availabilityCheckFailed: dict.booking.availabilityCheckFailed,
+          availabilityQuotaFailed: dict.booking.availabilityQuotaFailed,
           unitShared: dict.booking.unitShared,
           unitVip: dict.booking.unitVip,
         }}
@@ -175,6 +188,8 @@ export default async function JourneyDetailPage({ params }: Props) {
             spotsLeft: detail.calendarSpotsLeft,
             usage: detail.calendarUsage,
             legendBooked: detail.calendarLegendBooked,
+            slotsPerTimeLegend: detail.calendarSlotsPerTimeLegend,
+            pickDateForSlots: detail.calendarPickDateForSlots,
             loading: detail.calendarLoading,
             error: detail.calendarError,
             retry: detail.calendarRetry,

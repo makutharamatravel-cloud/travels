@@ -7,9 +7,10 @@ type Props = {
   character: WayangCharacter;
   priority?: boolean;
   className?: string;
+  alt?: string;
 };
 
-export function WayangVisual({ character, priority, className = "" }: Props) {
+export function WayangVisual({ character, priority, className = "", alt = "" }: Props) {
   const src = character.imageUrl;
 
   if (src) {
@@ -17,7 +18,7 @@ export function WayangVisual({ character, priority, className = "" }: Props) {
     return (
       <Image
         src={src}
-        alt=""
+        alt={alt}
         fill
         className={`object-cover ${isLocal ? "sepia-[0.2]" : "sepia-[0.35]"} ${className}`}
         sizes="(max-width: 1024px) 100vw, 50vw"
@@ -30,7 +31,7 @@ export function WayangVisual({ character, priority, className = "" }: Props) {
   return (
     <Image
       src={PLACEHOLDER}
-      alt=""
+      alt={alt}
       fill
       className={`object-cover ${className}`}
       sizes="(max-width: 1024px) 100vw, 50vw"

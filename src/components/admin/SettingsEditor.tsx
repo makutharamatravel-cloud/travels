@@ -11,6 +11,9 @@ const SUGGESTED = [
   "usd_to_idr_rate",
   "vip_upgrade_usd",
   "child_price_percent",
+  "payment_bank",
+  "payment_account_name",
+  "payment_number",
 ];
 
 export function SettingsEditor({ settings }: { settings: Record<string, string> }) {

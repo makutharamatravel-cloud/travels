@@ -130,7 +130,9 @@ export function SiteSearchOverlay({
                 {browseJourneysLabel}
               </Link>
             </div>
-            {utilities ? <div className="flex items-center gap-2">{utilities}</div> : null}
+            {utilities ? (
+              <div className="flex items-center gap-2 overflow-visible">{utilities}</div>
+            ) : null}
           </div>
 
           {advanced ? (

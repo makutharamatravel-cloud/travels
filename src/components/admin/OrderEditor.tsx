@@ -7,6 +7,7 @@ import type { OrderLineRecord, OrderRecord } from "@/lib/booking/get-order";
 
 const STATUSES = [
   "pending_payment",
+  "proof_submitted",
   "paid",
   "confirmed",
   "assigned",
@@ -52,7 +53,7 @@ export function OrderEditor({
     setLineState((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   }
 
-  async function save() {
+  async function save(nextStatus = status) {
     setSaving(true);
     setMessage(null);
     const res = await fetch(`/api/admin/orders/${encodeURIComponent(order.orderId)}`, {
@@ -64,7 +65,7 @@ export function OrderEditor({
         phone,
         pickup,
         transport,
-        status,
+        status: nextStatus,
         vehicle_id: vehicleId,
         guide_id: guideId,
         notes,
@@ -77,8 +78,13 @@ export function OrderEditor({
       setMessage(data.error ?? "Could not save.");
       return;
     }
+    setStatus(nextStatus);
     setMessage("Saved to Google Sheets.");
     router.refresh();
+  }
+
+  async function markSuccessful() {
+    await save("confirmed");
   }
 
   async function removeOrder() {
@@ -121,9 +127,23 @@ export function OrderEditor({
               <option value="vip">VIP</option>
             </select>
           </label>
-          <p className="text-xs text-charcoal/45">
-            Payment ref: <span className="font-mono">{order.paymentRef || "—"}</span>
-          </p>
+          {order.paymentRef.startsWith("/payment-proofs/") ? (
+            <div>
+              <p className="text-xs text-charcoal/55">Bukti pembayaran</p>
+              <a href={order.paymentRef} target="_blank" rel="noreferrer" className="mt-2 block">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={order.paymentRef}
+                  alt="Bukti pembayaran"
+                  className="max-h-72 w-full rounded border border-stone-200 bg-white object-contain"
+                />
+              </a>
+            </div>
+          ) : (
+            <p className="text-xs text-charcoal/45">
+              Payment ref: <span className="font-mono">{order.paymentRef || "—"}</span>
+            </p>
+          )}
         </div>
         <h3 className="font-display mt-8 text-lg">Reschedule lines</h3>
         <p className="mt-1 font-sans text-xs text-charcoal/55">
@@ -167,6 +187,16 @@ export function OrderEditor({
         <p className="mt-2 font-sans text-xs text-charcoal/55">
           Updates write to the <strong>orders</strong> and <strong>order_lines</strong> tabs.
         </p>
+        {order.paymentRef.startsWith("/payment-proofs/") && status !== "confirmed" && status !== "paid" ? (
+          <button
+            type="button"
+            onClick={markSuccessful}
+            disabled={saving || deleting}
+            className="mt-6 w-full rounded-md bg-gold py-2.5 font-sans text-sm font-medium text-charcoal disabled:opacity-60"
+          >
+            Tandai pesanan berhasil
+          </button>
+        ) : null}
         <label className="mt-6 block">
           <span className="label-xs">Status</span>
           <select
@@ -223,7 +253,7 @@ export function OrderEditor({
         {message ? <p className="mt-4 font-sans text-sm text-gold">{message}</p> : null}
         <button
           type="button"
-          onClick={save}
+          onClick={() => save()}
           disabled={saving || deleting}
           className="mt-6 w-full rounded-md bg-charcoal py-2.5 font-sans text-sm font-medium text-white disabled:opacity-60"
         >

@@ -1,5 +1,7 @@
-import { updateOrderCells } from "@/lib/sheets/update-order";
+import { getLocale } from "@/i18n/get-locale";
 import { getOrderById } from "@/lib/booking/get-order";
+import { paymentMailFromRecord, sendPaymentResultEmail } from "@/lib/mail/messages";
+import { updateOrderCells } from "@/lib/sheets/update-order";
 
 export async function POST(request: Request) {
   if (process.env.MIDTRANS_SERVER_KEY) {
@@ -23,6 +25,10 @@ export async function POST(request: Request) {
     status: "paid",
     payment_ref: `demo-${Date.now()}`,
   });
+
+  if (record.order.status !== "paid" && record.order.status !== "confirmed") {
+    await sendPaymentResultEmail(await paymentMailFromRecord(record, await getLocale(), true));
+  }
 
   return Response.json({ ok: true, status: "paid" });
 }

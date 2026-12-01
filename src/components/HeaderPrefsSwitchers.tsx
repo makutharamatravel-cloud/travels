@@ -10,6 +10,8 @@ type Tone = "header" | "overlay";
 type Props = {
   tone?: Tone;
   compact?: boolean;
+  /** Tighter header on small phones — currency moves to the menu. */
+  mobile?: boolean;
   visitorLang: string;
   enabledLanguages: readonly LanguageDefinition[];
   defaultLangCode: string;
@@ -23,6 +25,7 @@ type Props = {
 export function HeaderPrefsSwitchers({
   tone = "header",
   compact = false,
+  mobile = false,
   visitorLang,
   enabledLanguages,
   defaultLangCode,
@@ -33,7 +36,7 @@ export function HeaderPrefsSwitchers({
   currencyLabel,
 }: Props) {
   return (
-    <div className="flex shrink-0 items-center gap-2">
+    <div className={`flex shrink-0 items-center ${compact ? "gap-1.5" : "gap-2"}`}>
       <LocaleSwitcher
         tone={tone}
         compact={compact}
@@ -42,14 +45,16 @@ export function HeaderPrefsSwitchers({
         defaultCode={defaultLangCode}
         ariaLabel={localeLabel}
       />
-      <CurrencySwitcher
-        tone={tone}
-        compact={compact}
-        visitorCurrency={visitorCurrency}
-        enabled={enabledCurrencies}
-        defaultCode={defaultCurrencyCode}
-        ariaLabel={currencyLabel}
-      />
+      <div className={mobile ? "hidden min-[420px]:block" : undefined}>
+        <CurrencySwitcher
+          tone={tone}
+          compact={compact}
+          visitorCurrency={visitorCurrency}
+          enabled={enabledCurrencies}
+          defaultCode={defaultCurrencyCode}
+          ariaLabel={currencyLabel}
+        />
+      </div>
     </div>
   );
 }

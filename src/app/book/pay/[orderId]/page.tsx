@@ -1,13 +1,15 @@
-import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { PaymentCheckout } from "@/components/PaymentCheckout";
+import { notFound, redirect } from "next/navigation";
+import { ManualPayment } from "@/components/ManualPayment";
 import { SiteShell } from "@/components/SiteShell";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getLocale } from "@/i18n/get-locale";
 import { getOrderById } from "@/lib/booking/get-order";
 import { formatMoneyLocalized } from "@/lib/currency/currency-fx";
-import { createSnapToken, paymentMode } from "@/lib/payment/midtrans";
-import { getNumberSetting } from "@/lib/sheets/settings";
+import { getVisitorPricing } from "@/lib/currency/visitor-pricing";
+import { fill } from "@/lib/strings/fill-template";
+import { getWhatsAppUrl } from "@/lib/site-contact";
+import { getNumberSetting, getSetting } from "@/lib/sheets/settings";
 
 export const instant = false;
 
@@ -36,66 +38,59 @@ export default async function PayOrderPage({ params }: Props) {
     return (
       <SiteShell>
         <section className="mx-auto max-w-lg px-6 py-20 text-center">
-          <h1 className="font-display text-2xl">Order cancelled</h1>
+          <h1 className="font-display text-2xl">{pay.cancelledTitle}</h1>
           <Link href="/journeys" className="mt-6 inline-block underline">
-            Start a new booking
+            {pay.cancelledLink}
           </Link>
         </section>
       </SiteShell>
     );
   }
 
-  const mode = paymentMode();
   const total = Number.parseFloat(record.order.total) || 0;
-  const totalLabel = `$${total}`;
+  const pricing = await getVisitorPricing();
+  const totalLabel = pricing.formatPrice(`$${record.order.total}`) || `$${total}`;
   const rate = await getNumberSetting("usd_to_idr_rate", 16000);
   const idrTotalLabel = formatMoneyLocalized(Math.round(total * rate), "IDR");
-
-  let snapToken: string | undefined;
-  const clientKey = process.env.MIDTRANS_CLIENT_KEY;
-
-  if (mode === "midtrans") {
-    snapToken =
-      (await createSnapToken(
-        {
-          orderId: record.order.orderId,
-          total,
-          currency: "USD",
-          lines: record.lines.map((l) => ({
-            packageSlug: l.packageSlug,
-            title: l.packageSlug,
-            tourDate: l.tourDate,
-            qty: Number.parseInt(l.qty, 10) || 1,
-            subtotal: Number.parseFloat(l.subtotal) || 0,
-          })),
-        },
-        {
-          name: record.order.name,
-          email: record.order.email,
-          phone: record.order.phone,
-        },
-      )) ?? undefined;
-  }
-
-  const isSandbox = process.env.MIDTRANS_IS_PRODUCTION !== "true";
+  const bank = (await getSetting("payment_bank", process.env.PAYMENT_BANK ?? "")).trim();
+  const accountName = (
+    (await getSetting("payment_account_name", process.env.PAYMENT_ACCOUNT_NAME ?? "")).trim() ||
+    process.env.PAYMENT_ACCOUNT_NAME ||
+    "Makutharama"
+  ).trim();
+  const accountNumber = (
+    (await getSetting("payment_number", process.env.PAYMENT_NUMBER ?? "")).trim() ||
+    process.env.PAYMENT_NUMBER ||
+    ""
+  ).trim();
+  const proofUrl = record.order.paymentRef.startsWith("/payment-proofs/") ? record.order.paymentRef : "";
 
   return (
     <SiteShell>
       <section className="laora-tour-detail px-6 py-14 lg:px-8 lg:py-20">
-        <div className="mx-auto max-w-lg">
-          <PaymentCheckout
-            orderId={record.order.orderId}
-            totalLabel={totalLabel}
-            idrTotalLabel={idrTotalLabel}
-            mode={mode}
-            snapToken={snapToken}
-            clientKey={clientKey}
-            isSandbox={isSandbox}
-            labels={pay}
-          />
+        <div className="mx-auto max-w-xl">
+          <p className="font-sans text-[11px] tracking-[0.35em] text-gold uppercase">{pay.eyebrow}</p>
+          <h1 className="font-display mt-3 text-4xl text-charcoal sm:text-[2.6rem]">{pay.title}</h1>
+          <p className="mt-3 max-w-md font-sans text-sm leading-relaxed text-charcoal/60">
+            {fill(pay.orderLine, { orderId: record.order.orderId, total: totalLabel })}
+          </p>
+          <div className="mt-8">
+            <ManualPayment
+              orderId={record.order.orderId}
+              guestName={record.order.name}
+              totalLabel={totalLabel}
+              idrTotalLabel={idrTotalLabel}
+              bank={bank}
+              accountName={accountName}
+              accountNumber={accountNumber}
+              proofUrl={proofUrl}
+              whatsappBase={getWhatsAppUrl()}
+              labels={pay}
+            />
+          </div>
           <Link
             href={`/book/confirmation/${encodeURIComponent(record.order.orderId)}`}
-            className="mt-6 block text-center font-sans text-xs text-charcoal/55 underline decoration-gold/40 underline-offset-2 hover:text-charcoal"
+            className="mt-8 block text-center font-sans text-xs text-charcoal/55 underline decoration-gold/40 underline-offset-2 hover:text-charcoal"
           >
             {pay.skipPayLater}
           </Link>

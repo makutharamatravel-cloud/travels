@@ -3,6 +3,10 @@ import { defaultLocale } from "@/i18n/config";
 import { normalizeImageUrl } from "@/lib/image-url";
 import { getSheetRows } from "@/lib/sheets/rows";
 import { localWayangImagePath } from "@/lib/wayang-local";
+import {
+  isWayangDescriptionIdPlaceholder,
+  wayangDescriptionIdForSlug,
+} from "@/lib/wayang/character-descriptions-id";
 
 export type WayangCharacter = {
   slug: string;
@@ -12,6 +16,14 @@ export type WayangCharacter = {
   imageUrl: string | null;
   sortOrder: number;
 };
+
+function resolveDescriptionId(slug: string, row: Record<string, string>): string {
+  const fromSheet = row.description_id?.trim() ?? "";
+  if (!isWayangDescriptionIdPlaceholder(fromSheet)) return fromSheet;
+  const fromCatalog = wayangDescriptionIdForSlug(slug);
+  if (fromCatalog) return fromCatalog;
+  return row.description_en || row.description || "";
+}
 
 function mapCharacter(row: Record<string, string>, locale: Locale): WayangCharacter | null {
   const nama = row.nama || row.name || "";
@@ -35,8 +47,8 @@ function mapCharacter(row: Record<string, string>, locale: Locale): WayangCharac
       symbol: row.symbol || "",
       description:
         locale === "id"
-          ? row.description_id || row.description_en || row.description || ""
-          : row.description_en || row.description || "",
+          ? resolveDescriptionId(slug, row)
+          : row.description_en || row.description || row.description_id || "",
       imageUrl: null,
       sortOrder: Number.parseInt(sortRaw, 10) || 999,
     };
@@ -57,8 +69,8 @@ function mapCharacter(row: Record<string, string>, locale: Locale): WayangCharac
     symbol: row.symbol || "",
     description:
       locale === "id"
-        ? row.description_id || row.description_en || row.description || ""
-        : row.description_en || row.description || "",
+        ? resolveDescriptionId(slug, row)
+        : row.description_en || row.description || row.description_id || "",
     imageUrl,
     sortOrder: Number.parseInt(sortRaw, 10) || 999,
   };

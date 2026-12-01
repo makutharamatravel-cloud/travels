@@ -47,7 +47,7 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${cormorant.variable} ${sourceSans.variable} ${notoJavanese.variable} ${notoJawi.variable} h-full antialiased`}
     >
-      <body className="min-h-full font-sans">
+      <body className="min-h-full overflow-x-hidden font-sans">
         <Suspense fallback={null}>
           <VisitorRuntimeBoot />
         </Suspense>

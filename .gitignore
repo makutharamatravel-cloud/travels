@@ -42,3 +42,7 @@ next-env.d.ts
 
 .secrets/
 scripts/characters-export.json
+
+# Guest payment receipts
+/public/payment-proofs/*
+!/public/payment-proofs/.gitkeep

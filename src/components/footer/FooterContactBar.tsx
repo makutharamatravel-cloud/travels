@@ -37,13 +37,17 @@ function BarItem({
   label,
   value,
   href,
+  wrap = false,
 }: {
   icon: ReactNode;
   label: string;
   value: string;
   href?: string;
+  wrap?: boolean;
 }) {
-  const valueClass = "mt-0.5 font-sans text-sm font-semibold text-charcoal sm:text-base";
+  const valueClass = wrap
+    ? "mt-0.5 font-sans text-sm font-semibold leading-snug text-charcoal"
+    : "mt-0.5 font-sans text-sm font-semibold text-charcoal sm:text-base";
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3 px-4 py-4 sm:gap-4 sm:px-6 sm:py-5">
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-charcoal text-gold">
@@ -56,7 +60,7 @@ function BarItem({
             {value}
           </a>
         ) : (
-          <p className={`${valueClass} truncate`}>{value}</p>
+          <p className={wrap ? valueClass : `${valueClass} truncate`}>{value}</p>
         )}
       </div>
     </div>
@@ -77,7 +81,7 @@ export function FooterContactBar({ labels }: { labels: Labels }) {
           href={`mailto:${email}`}
         />
         <BarItem icon={<IconPhone />} label={labels.phoneLabel} value={phone} href={getTelHref()} />
-        <BarItem icon={<IconClock />} label={labels.hoursLabel} value={labels.hoursValue} />
+        <BarItem icon={<IconClock />} label={labels.hoursLabel} value={labels.hoursValue} wrap />
       </div>
     </div>
   );

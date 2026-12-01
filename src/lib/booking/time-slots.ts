@@ -23,6 +23,18 @@ export function isStartTime(value: string): boolean {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
+/** "9:00" -> "09:00"; returns "" when not a valid clock time. */
+export function normalizeStartTime(value: string | undefined | null): string {
+  const trimmed = (value ?? "").trim();
+  if (!trimmed) return "";
+  const match = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+  if (!match) return "";
+  const hour = Number.parseInt(match[1], 10);
+  const minute = Number.parseInt(match[2], 10);
+  if (!Number.isFinite(hour) || !Number.isFinite(minute) || hour > 23 || minute > 59) return "";
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
 export function minutesOf(time: string): number {
   const [h, m] = time.split(":");
   return Number(h) * 60 + Number(m);

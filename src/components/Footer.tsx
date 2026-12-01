@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { FooterContactBar } from "@/components/footer/FooterContactBar";
+import { FooterPartnerLogos } from "@/components/footer/FooterPartnerLogos";
+import { FooterPaymentCardMarks } from "@/components/footer/FooterPaymentCardMarks";
 import { FooterSocialLinks } from "@/components/footer/FooterSocialLinks";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getLocale } from "@/i18n/get-locale";
@@ -74,18 +76,7 @@ export async function Footer() {
               {footer.paymentHeading}
             </p>
             <p className="mt-1 font-sans text-[10px] text-parchment/55">{footer.paymentSub}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {footer.paymentMethods.map((method) => (
-                <span
-                  key={method}
-                  className="rounded-md border border-parchment/15 bg-parchment/10 px-2.5 py-1 font-sans text-[10px] font-bold tracking-wide text-parchment uppercase"
-                >
-                  {method}
-                </span>
-              ))}
-            </div>
-            <p className="mt-2 font-sans text-[10px] text-parchment/50">Midtrans</p>
-
+            <FooterPaymentCardMarks className="mt-3" />
             <p className="mt-8 font-sans text-[9px] font-bold tracking-[0.16em] text-parchment/45 uppercase">
               {footer.partnersHeading}
             </p>
@@ -95,21 +86,17 @@ export async function Footer() {
                 alt={brandAssets.tripadvisor.alt}
                 width={brandAssets.tripadvisor.width}
                 height={brandAssets.tripadvisor.height}
-                className="h-14 w-auto rounded-md bg-white px-2 py-1"
+                className="h-14 w-auto max-w-[9.5rem] object-contain"
               />
               <Image
                 src={brandAssets.travelers10k.src}
                 alt={brandAssets.travelers10k.alt}
                 width={brandAssets.travelers10k.width}
                 height={brandAssets.travelers10k.height}
-                className="h-12 w-auto rounded-md bg-white px-2 py-1"
+                className="h-11 w-auto max-w-[8.5rem] object-contain"
               />
             </div>
-            <ul className="mt-3 space-y-1 font-sans text-[10px] text-parchment/55">
-              {footer.partnerNames.map((name) => (
-                <li key={name}>{name}</li>
-              ))}
-            </ul>
+            <FooterPartnerLogos className="mt-4" />
           </div>
         </div>
 

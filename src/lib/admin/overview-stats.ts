@@ -1,8 +1,9 @@
 import { getOccupancyGrid } from "@/lib/booking/occupancy";
 import { listOrderLines, listOrders, type OrderRecord } from "@/lib/booking/get-order";
+import { listGuestFeedbackAdmin } from "@/lib/sheets/guest-feedback";
 import { listInquiries } from "@/lib/sheets/inquiries";
 
-const ACTIVE = new Set(["pending_payment", "paid", "confirmed", "assigned", "completed"]);
+const ACTIVE = new Set(["pending_payment", "proof_submitted", "paid", "confirmed", "assigned", "completed"]);
 const NEEDS_OPS = new Set(["paid", "confirmed", "assigned"]);
 
 function isoToday(): string {
@@ -64,10 +65,16 @@ export type OverviewStats = {
   departuresByDay: { date: string; guests: number; tours: number }[];
   inquiriesUnread: number;
   inquiriesRecent: Awaited<ReturnType<typeof listInquiries>>;
+  feedbackNew: number;
 };
 
 export async function getOverviewStats(packageSlugs: string[]): Promise<OverviewStats> {
-  const [orders, lines, inquiries] = await Promise.all([listOrders(), listOrderLines(), listInquiries()]);
+  const [orders, lines, inquiries, feedback] = await Promise.all([
+    listOrders(),
+    listOrderLines(),
+    listInquiries(),
+    listGuestFeedbackAdmin(),
+  ]);
   const orderById = new Map(orders.map((o) => [o.orderId, o]));
   const today = isoToday();
   const horizon = addDaysISO(new Date(), 14);
@@ -200,6 +207,7 @@ export async function getOverviewStats(packageSlugs: string[]): Promise<Overview
     .slice(0, 5);
 
   const inquiriesUnread = inquiries.filter((i) => i.status !== "read").length;
+  const feedbackNew = feedback.filter((f) => f.status === "new").length;
 
   return {
     counts,
@@ -215,5 +223,6 @@ export async function getOverviewStats(packageSlugs: string[]): Promise<Overview
     departuresByDay,
     inquiriesUnread,
     inquiriesRecent: inquiries.slice(0, 3),
+    feedbackNew,
   };
 }

@@ -12,7 +12,7 @@ import { PlacesAddressInput } from "@/components/maps/PlacesAddressInput";
 import { PaymentCardBrands } from "@/components/payment/PaymentCardBrands";
 import type { TourPackage } from "@/lib/sheets/packages";
 
-type PaymentChoice = "pay_now" | "pay_later" | "cash";
+type PaymentChoice = "pay_now" | "cash";
 
 export function BookingDetailForm({
   pkg,
@@ -54,10 +54,11 @@ export function BookingDetailForm({
   const [email, setEmail] = useState("");
   const [mobile, setMobile] = useState("");
   const [pickup, setPickup] = useState("");
+  const [pickupDetail, setPickupDetail] = useState("");
   const [dropoffSame, setDropoffSame] = useState(true);
   const [dropoff, setDropoff] = useState("");
+  const [dropoffDetail, setDropoffDetail] = useState("");
   const [specialRequest, setSpecialRequest] = useState("");
-  const [promoCode, setPromoCode] = useState("");
   const [payment, setPayment] = useState<PaymentChoice>("pay_now");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -86,17 +87,19 @@ export function BookingDetailForm({
     const dropoffPoint = dropoffSame ? pickup.trim() : dropoff.trim();
 
     const noteParts: string[] = [];
+    const pickupDetailTrimmed = pickupDetail.trim();
+    if (pickupDetailTrimmed) {
+      noteParts.push(`${labels.pickupDetailNoteLabel} ${pickupDetailTrimmed}`);
+    }
     if (dropoffPoint && dropoffPoint !== pickup.trim()) {
       noteParts.push(`Drop-off: ${dropoffPoint}`);
+      const dropoffDetailTrimmed = dropoffDetail.trim();
+      if (dropoffDetailTrimmed) {
+        noteParts.push(`${labels.dropoffDetailNoteLabel} ${dropoffDetailTrimmed}`);
+      }
     }
     if (specialRequest.trim()) noteParts.push(specialRequest.trim());
-    if (promoCode.trim()) noteParts.push(`Promo: ${promoCode.trim()}`);
-    const paymentLabel =
-      payment === "pay_now"
-        ? labels.payNow
-        : payment === "pay_later"
-          ? labels.payLater
-          : labels.payCash;
+    const paymentLabel = payment === "pay_now" ? labels.payNow : labels.payCash;
     noteParts.push(`Payment preference: ${paymentLabel}`);
 
     try {
@@ -224,6 +227,18 @@ export function BookingDetailForm({
             id="pickup-point"
             autocompleteHint={placesSearchEnabled ? labels.mapsSearchHint : labels.mapsSearchFallback}
           />
+          <label className="mt-3 block">
+            <span className={labelClass}>{labels.pickupDetailTitle}</span>
+            <p className="mt-1 font-sans text-xs text-charcoal/55">{labels.pickupDetailHint}</p>
+            <textarea
+              className={`${inputClass} resize-none`}
+              rows={3}
+              value={pickupDetail}
+              onChange={(e) => setPickupDetail(e.target.value)}
+              placeholder={labels.pickupDetailPlaceholder}
+              id="pickup-detail"
+            />
+          </label>
         </fieldset>
 
         <fieldset className="space-y-2 border-t border-stone-200/80 pt-5">
@@ -240,22 +255,42 @@ export function BookingDetailForm({
             <input
               type="checkbox"
               checked={dropoffSame}
-              onChange={(e) => setDropoffSame(e.target.checked)}
+              onChange={(e) => {
+                setDropoffSame(e.target.checked);
+                if (e.target.checked) {
+                  setDropoff("");
+                  setDropoffDetail("");
+                }
+              }}
               className="h-4 w-4 rounded border-stone-300 text-gold focus:ring-gold/40"
             />
             {labels.sameAsPickup}
           </label>
           {!dropoffSame ? (
-            <PlacesAddressInput
-              searchEnabled={placesSearchEnabled}
-              value={dropoff}
-              onChange={setDropoff}
-              placeholder={labels.dropoffSearchPlaceholder}
-              required
-              inputClassName={inputClass}
-              id="dropoff-point"
-              autocompleteHint={placesSearchEnabled ? labels.mapsSearchHint : labels.mapsSearchFallback}
-            />
+            <>
+              <PlacesAddressInput
+                searchEnabled={placesSearchEnabled}
+                value={dropoff}
+                onChange={setDropoff}
+                placeholder={labels.dropoffSearchPlaceholder}
+                required
+                inputClassName={inputClass}
+                id="dropoff-point"
+                autocompleteHint={placesSearchEnabled ? labels.mapsSearchHint : labels.mapsSearchFallback}
+              />
+              <label className="mt-3 block">
+                <span className={labelClass}>{labels.dropoffDetailTitle}</span>
+                <p className="mt-1 font-sans text-xs text-charcoal/55">{labels.dropoffDetailHint}</p>
+                <textarea
+                  className={`${inputClass} resize-none`}
+                  rows={3}
+                  value={dropoffDetail}
+                  onChange={(e) => setDropoffDetail(e.target.value)}
+                  placeholder={labels.dropoffDetailPlaceholder}
+                  id="dropoff-detail"
+                />
+              </label>
+            </>
           ) : null}
         </fieldset>
 
@@ -271,23 +306,12 @@ export function BookingDetailForm({
           />
         </label>
 
-        <label className="block">
-          <span className={labelClass}>{labels.discountTitle}</span>
-          <input
-            className={inputClass}
-            value={promoCode}
-            onChange={(e) => setPromoCode(e.target.value)}
-            placeholder={labels.discountPlaceholder}
-          />
-        </label>
-
         <fieldset className="border-t border-stone-200/80 pt-5">
           <legend className={`${labelClass} mb-3 block`}>{labels.paymentTitle}</legend>
           <div className="space-y-3">
             {(
               [
                 ["pay_now", labels.payNow, null],
-                ["pay_later", labels.payLater, labels.payLaterHint],
                 ["cash", labels.payCash, labels.payCashHint],
               ] as const
             ).map(([value, title, hint]) => (

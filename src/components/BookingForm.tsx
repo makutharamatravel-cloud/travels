@@ -66,6 +66,8 @@ export function BookingForm({
     spotsLeft: labels.calendarSpotsLeft,
     usage: labels.calendarUsage,
     legendBooked: labels.calendarLegendBooked,
+    slotsPerTimeLegend: labels.calendarSlotsPerTimeLegend,
+    pickDateForSlots: labels.calendarPickDateForSlots,
     loading: labels.calendarLoading,
     error: labels.calendarError,
     retry: labels.calendarRetry,

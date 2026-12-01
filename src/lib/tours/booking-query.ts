@@ -1,3 +1,5 @@
+import { normalizeStartTime } from "@/lib/booking/time-slots";
+
 export type ParsedTourBookingQuery = {
   packageSlug: string;
   date: string;
@@ -39,7 +41,7 @@ export function parseTourBookingQuery(input: {
   }
 
   const transport = input.transport === "vip" ? "vip" : "shared";
-  const startTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(input.time ?? "") ? input.time! : "";
+  const startTime = normalizeStartTime(input.time);
 
   return {
     packageSlug,

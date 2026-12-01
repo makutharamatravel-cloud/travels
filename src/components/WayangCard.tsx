@@ -2,7 +2,13 @@ import Link from "next/link";
 import type { WayangCharacter } from "@/lib/sheets/characters";
 import { WayangVisual } from "@/components/WayangVisual";
 
-export function WayangCard({ character }: { character: WayangCharacter }) {
+export function WayangCard({
+  character,
+  readStoryLabel = "Read the story →",
+}: {
+  character: WayangCharacter;
+  readStoryLabel?: string;
+}) {
   return (
     <article className="group flex flex-col border border-stone-200 bg-parchment transition-shadow hover:shadow-lg">
       <div className="relative aspect-[4/5] overflow-hidden bg-stone-200/80">

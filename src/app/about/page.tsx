@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { AboutStudioGallery } from "@/components/about/AboutStudioGallery";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { PageIntro } from "@/components/layout/PageIntro";
 import { SiteShell } from "@/components/SiteShell";
 import { getDictionary } from "@/i18n/get-dictionary";
@@ -23,7 +25,12 @@ export default async function AboutPage() {
   return (
     <SiteShell>
       <section className="border-b border-stone-200/80 bg-stone-100/50 px-6 py-16 lg:px-8 lg:py-20">
-        <div className="mx-auto max-w-3xl">
+        <div className="mx-auto flex max-w-3xl flex-col items-center">
+          <BrandLogo
+            variant="full"
+            priority
+            className="mb-8 h-20 w-auto max-w-[min(100%,14rem)] sm:mb-10 sm:h-24 sm:max-w-[16rem]"
+          />
           <PageIntro
             align="center"
             bordered={false}
@@ -50,6 +57,8 @@ export default async function AboutPage() {
           </Link>
         </div>
       </section>
+
+      <AboutStudioGallery locale={locale} copy={page.gallery} />
     </SiteShell>
   );
 }

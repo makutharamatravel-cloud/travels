@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import {
   googleEmbedSrc,
-  stopMapQuery,
+  googleMapsPlaceUrl,
+  stopMapEmbedQuery,
+  stopMapOpenQuery,
   type TourItineraryStop,
 } from "@/lib/tours/itinerary-types";
 
@@ -23,18 +25,25 @@ export function TourItineraryMap({
   const [active, setActive] = useState(0);
   const safeIndex = Math.min(active, Math.max(0, stops.length - 1));
 
-  const queries = useMemo(
-    () => stops.map((s) => stopMapQuery(s, tourLocation)),
+  const embedQueries = useMemo(
+    () => stops.map((s) => stopMapEmbedQuery(s, tourLocation)),
+    [stops, tourLocation],
+  );
+  const openQueries = useMemo(
+    () => stops.map((s) => stopMapOpenQuery(s, tourLocation)),
     [stops, tourLocation],
   );
 
-  const embedSrc = googleEmbedSrc(queries[safeIndex] ?? tourLocation, 14);
-  const openHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queries[safeIndex] ?? tourLocation)}`;
+  const embedQuery = embedQueries[safeIndex] ?? tourLocation;
+  const openQuery = openQueries[safeIndex] ?? tourLocation;
+  const embedSrc = googleEmbedSrc(embedQuery, 15);
+  const openHref = googleMapsPlaceUrl(openQuery);
 
   return (
     <div className="mt-8 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm">
       <div className="relative aspect-[16/10] min-h-[260px] w-full bg-stone-200">
         <iframe
+          key={`map-stop-${safeIndex}-${embedQuery}`}
           title={stops[safeIndex]?.title ?? tourLocation}
           src={embedSrc}
           className="absolute inset-0 h-full w-full border-0"

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { clearCalendarMonthCache, fetchCalendarMonth } from "@/lib/booking/calendar-month-client";
 import { earliestBookableIso } from "@/lib/booking/lead-time";
 
 export type TourCalendarLabels = {
@@ -13,19 +14,24 @@ export type TourCalendarLabels = {
   spotsLeft: string;
   usage: string;
   legendBooked: string;
+  slotsPerTimeLegend: string;
+  pickDateForSlots: string;
   loading: string;
   error: string;
   retry: string;
 };
+
+type CalendarDeparture = { time: string; remaining: number };
 
 type DayOcc = {
   date: string;
   capacity: number;
   used: number;
   remaining: number;
+  departures?: CalendarDeparture[];
 };
 
-type DayTone = "past" | "full" | "limited" | "available";
+type DayTone = "past" | "full" | "limited" | "available" | "unknown";
 
 function fill(template: string, vars: Record<string, string | number>) {
   return Object.entries(vars).reduce(
@@ -38,8 +44,15 @@ function monthKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function toneForDay(iso: string, occ: DayOcc | undefined, todayIso: string, guestNeed: number): DayTone {
+function toneForDay(
+  iso: string,
+  occ: DayOcc | undefined,
+  todayIso: string,
+  guestNeed: number,
+  loadError: boolean,
+): DayTone {
   if (iso < todayIso) return "past";
+  if (loadError) return "unknown";
   if (!occ || occ.remaining <= 0) return "full";
   if (occ.remaining < guestNeed) return "full";
   if (occ.remaining <= 2 || occ.remaining / Math.max(1, occ.capacity) <= 0.25) return "limited";
@@ -47,6 +60,69 @@ function toneForDay(iso: string, occ: DayOcc | undefined, todayIso: string, gues
 }
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"] as const;
+
+function departureAria(departures: CalendarDeparture[]): string {
+  return departures.map((d) => `${d.time} ${d.remaining}`).join(", ");
+}
+
+function toneDotClass(tone: DayTone): string {
+  if (tone === "full") return "bg-red-300 ring-red-400/70";
+  if (tone === "limited") return "bg-amber-300 ring-amber-400/60";
+  if (tone === "available") return "bg-white ring-stone-300";
+  if (tone === "unknown") return "bg-stone-200 ring-stone-300";
+  return "bg-transparent ring-transparent";
+}
+
+function SelectedDaySlots({
+  departures,
+  guestNeed,
+  legendFull,
+  spotsLeft,
+}: {
+  departures: CalendarDeparture[];
+  guestNeed: number;
+  legendFull: string;
+  spotsLeft: string;
+}) {
+  return (
+    <div className="mt-3 rounded-xl border border-stone-200/90 bg-white/80 px-3 py-2.5">
+      <ul className="flex flex-wrap gap-2">
+        {departures.map((dep) => {
+          const tight = dep.remaining <= 0 || dep.remaining < guestNeed;
+          const warn =
+            !tight && dep.remaining > 0 && (dep.remaining <= 2 || dep.remaining / Math.max(1, guestNeed) <= 2);
+          const chipClass = tight
+            ? "border-red-200/90 bg-red-50/90 text-red-900/80"
+            : warn
+              ? "border-amber-300/80 bg-amber-50/90 text-charcoal"
+              : "border-stone-200 bg-parchment/50 text-charcoal";
+          return (
+            <li
+              key={dep.time}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-sans text-xs tabular-nums ${chipClass}`}
+            >
+              <span className="font-semibold">{dep.time}</span>
+              <span className="text-charcoal/45" aria-hidden>
+                ·
+              </span>
+              <span className="font-medium">
+                {dep.remaining <= 0 ? legendFull : fill(spotsLeft, { n: dep.remaining })}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+export type TourBookingCalendarPanel = {
+  daysByDate: Record<string, DayOcc>;
+  loading: boolean;
+  error: boolean;
+  onMonthChange: (month: string) => void;
+  onRetry: () => void;
+};
 
 export function TourBookingCalendar({
   packageSlug,
@@ -57,6 +133,7 @@ export function TourBookingCalendar({
   labels,
   minDate,
   className,
+  panel,
 }: {
   packageSlug: string;
   transport: "shared" | "vip";
@@ -66,6 +143,8 @@ export function TourBookingCalendar({
   labels: TourCalendarLabels;
   minDate: string;
   className?: string;
+  /** Parent loads month + slots via `/api/booking/visitor-panel` (one Sheets round-trip). */
+  panel?: TourBookingCalendarPanel;
 }) {
   const todayIso = useMemo(() => {
     const earliest = earliestBookableIso();
@@ -75,46 +154,66 @@ export function TourBookingCalendar({
     const base = value && value >= todayIso ? new Date(`${value}T12:00:00`) : new Date(`${todayIso}T12:00:00`);
     return monthKey(base);
   });
-  const [byDate, setByDate] = useState<Record<string, DayOcc>>({});
-  const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState(false);
+  const [byDateLocal, setByDateLocal] = useState<Record<string, DayOcc>>({});
+  const [loadingLocal, setLoadingLocal] = useState(false);
+  const [loadErrorLocal, setLoadErrorLocal] = useState(false);
 
-  const fetchMonth = useCallback(
-    async (month: string, signal?: AbortSignal) => {
-      setLoading(true);
-      setLoadError(false);
-      try {
-        const q = new URLSearchParams({ package: packageSlug, transport, month });
-        const res = await fetch(`/api/booking/availability-calendar?${q}`, { signal, cache: "no-store" });
-        const data = (await res.json()) as {
-          ok: boolean;
-          days?: DayOcc[];
-        };
-        if (!data.ok || !data.days) {
-          setByDate({});
-          setLoadError(true);
-          return;
-        }
-        const map: Record<string, DayOcc> = {};
-        for (const d of data.days) map[d.date] = d;
-        setByDate(map);
-      } catch (e) {
-        if ((e as Error).name !== "AbortError") {
-          setByDate({});
-          setLoadError(true);
-        }
-      } finally {
-        setLoading(false);
-      }
-    },
-    [packageSlug, transport],
-  );
+  const byDate = panel?.daysByDate ?? byDateLocal;
+  const loading = panel?.loading ?? loadingLocal;
+  const loadError = panel?.error ?? loadErrorLocal;
+
+  const notifyMonthChange = panel?.onMonthChange;
+  useEffect(() => {
+    notifyMonthChange?.(viewMonth);
+  }, [viewMonth, notifyMonthChange]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    void fetchMonth(viewMonth, controller.signal);
-    return () => controller.abort();
-  }, [viewMonth, fetchMonth]);
+    if (panel) return;
+    let alive = true;
+    setLoadingLocal(true);
+    setLoadErrorLocal(false);
+    void fetchCalendarMonth(packageSlug, transport, viewMonth)
+      .then((days) => {
+        if (!alive) return;
+        const map: Record<string, DayOcc> = {};
+        for (const d of days) map[d.date] = d;
+        setByDateLocal(map);
+        setLoadErrorLocal(false);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setByDateLocal({});
+        setLoadErrorLocal(true);
+      })
+      .finally(() => {
+        if (alive) setLoadingLocal(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [viewMonth, packageSlug, transport, panel]);
+
+  function retryMonth() {
+    if (panel) {
+      panel.onRetry();
+      return;
+    }
+    clearCalendarMonthCache(packageSlug, transport, viewMonth);
+    setLoadingLocal(true);
+    setLoadErrorLocal(false);
+    void fetchCalendarMonth(packageSlug, transport, viewMonth)
+      .then((days) => {
+        const map: Record<string, DayOcc> = {};
+        for (const d of days) map[d.date] = d;
+        setByDateLocal(map);
+        setLoadErrorLocal(false);
+      })
+      .catch(() => {
+        setByDateLocal({});
+        setLoadErrorLocal(true);
+      })
+      .finally(() => setLoadingLocal(false));
+  }
 
   useEffect(() => {
     if (value) {
@@ -149,8 +248,13 @@ export function TourBookingCalendar({
 
   function shiftMonth(delta: number) {
     const d = new Date(year, monthIndex + delta, 1);
-    setViewMonth(monthKey(d));
+    const next = monthKey(d);
+    setViewMonth(next);
+    if (panel) panel.onMonthChange(next);
   }
+
+  const need = transport === "vip" ? 1 : guestNeed;
+  const selectedOcc = value && value >= todayIso ? byDate[value] : undefined;
 
   return (
     <div className={className ?? "mt-2"}>
@@ -168,7 +272,7 @@ export function TourBookingCalendar({
           <p className="font-sans text-xs text-red-900/80">{labels.error}</p>
           <button
             type="button"
-            onClick={() => void fetchMonth(viewMonth)}
+            onClick={() => retryMonth()}
             className="font-sans text-xs font-semibold text-charcoal underline decoration-gold/60 underline-offset-2 hover:text-gold"
           >
             {labels.retry}
@@ -211,18 +315,21 @@ export function TourBookingCalendar({
               return <div key={`pad-${i}`} className="aspect-square" aria-hidden />;
             }
             const occ = byDate[cell.iso];
-            const tone = toneForDay(cell.iso, occ, todayIso, transport === "vip" ? 1 : guestNeed);
+            const tone = toneForDay(cell.iso, occ, todayIso, need, loadError);
             const selected = value === cell.iso && cell.iso >= todayIso;
-            const disabled = tone === "past" || cell.iso < todayIso;
+            const disabled =
+              tone === "past" || cell.iso < todayIso || tone === "unknown" || tone === "full";
 
             const toneClass =
               tone === "full"
                 ? "border-red-200/80 bg-red-50/90 text-red-900/55"
                 : tone === "limited"
                   ? "border-amber-300/80 bg-amber-50/90 text-charcoal"
-                  : tone === "past"
-                    ? "border-transparent bg-transparent text-charcoal/25"
-                    : "border-stone-200/80 bg-white text-charcoal hover:border-gold/45 hover:bg-parchment/80";
+                  : tone === "unknown"
+                    ? "border-stone-200/60 bg-stone-50/80 text-charcoal/40"
+                    : tone === "past"
+                      ? "border-transparent bg-transparent text-charcoal/25"
+                      : "border-stone-200/80 bg-white text-charcoal hover:border-gold/45 hover:bg-parchment/80";
 
             return (
               <button
@@ -233,27 +340,25 @@ export function TourBookingCalendar({
                   if (!cell.iso || cell.iso < todayIso) return;
                   onChange(cell.iso);
                 }}
-                className={`relative flex aspect-square flex-col items-center justify-center rounded-lg border text-center transition ${toneClass} ${
-                  selected ? "!border-charcoal !bg-charcoal !text-parchment shadow-sm" : ""
+                aria-label={
+                  tone !== "past" && occ?.departures?.length
+                    ? `${cell.day}, ${departureAria(occ.departures)}`
+                    : undefined
+                }
+                className={`relative flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border text-center transition ${toneClass} ${
+                  selected ? "z-[1] border-charcoal bg-gold/12 shadow-sm ring-2 ring-charcoal/90 ring-offset-1 ring-offset-parchment" : ""
                 } ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
               >
-                <span className="font-sans text-xs font-semibold tabular-nums">{cell.day}</span>
-                {tone !== "past" && occ ? (
+                <span className="font-sans text-sm font-semibold tabular-nums leading-none">{cell.day}</span>
+                {tone !== "past" && tone !== "unknown" ? (
                   <span
-                    className={`mt-0.5 max-w-full truncate px-0.5 font-sans text-[8px] font-medium leading-none ${
-                      selected ? "text-parchment/80" : tone === "full" ? "text-red-800/70" : "text-charcoal/50"
-                    }`}
-                  >
-                    {tone === "full"
-                      ? labels.legendFull
-                      : occ.used > 0
-                        ? fill(labels.usage, { used: occ.used, capacity: occ.capacity })
-                        : fill(labels.spotsLeft, { n: occ.remaining })}
-                  </span>
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ring-1 ${toneDotClass(tone)}`}
+                    aria-hidden
+                  />
                 ) : null}
-                {tone !== "past" && occ && occ.used > 0 && !selected ? (
+                {tone !== "past" && occ && occ.used > 0 ? (
                   <span
-                    className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-gold shadow-sm ring-1 ring-white"
+                    className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-gold shadow-sm ring-1 ring-white"
                     title={`${occ.used}/${occ.capacity}`}
                     aria-hidden
                   />
@@ -262,6 +367,24 @@ export function TourBookingCalendar({
             );
           })}
         </div>
+
+        {value && selectedOcc?.departures && selectedOcc.departures.length > 0 ? (
+          <div className="mt-3 border-t border-stone-200/70 pt-3">
+            <p className="font-sans text-[10px] font-semibold tracking-[0.12em] text-charcoal/55 uppercase">
+              {labels.slotsPerTimeLegend}
+            </p>
+            <SelectedDaySlots
+              departures={selectedOcc.departures}
+              guestNeed={need}
+              legendFull={labels.legendFull}
+              spotsLeft={labels.spotsLeft}
+            />
+          </div>
+        ) : (
+          <p className="mt-3 border-t border-stone-200/70 pt-3 font-sans text-[10px] leading-snug text-charcoal/50">
+            {labels.pickDateForSlots}
+          </p>
+        )}
 
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-stone-200/70 pt-3 font-sans text-[9px] text-charcoal/55">
           <li className="flex items-center gap-1.5">

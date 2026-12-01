@@ -22,6 +22,8 @@ function statusLabel(status: string, copy: ReturnType<typeof getDictionary>["con
   switch (status) {
     case "pending_payment":
       return copy.statusPending;
+    case "proof_submitted":
+      return copy.statusProof;
     case "paid":
       return copy.statusPaid;
     case "confirmed":
@@ -66,6 +68,10 @@ export default async function BookingConfirmationPage({ params, searchParams }: 
             <p className="mt-4 rounded border border-gold/40 bg-gold/10 px-4 py-3 font-sans text-sm text-charcoal">
               {fill(copy.paid, { email: order.email })}
             </p>
+          ) : order.status === "proof_submitted" ? (
+            <p className="mt-4 rounded border border-gold/40 bg-gold/10 px-4 py-3 font-sans text-sm text-charcoal">
+              {fill(copy.proofWaiting, { email: order.email })}
+            </p>
           ) : pending === "1" ? (
             <p className="mt-4 font-sans text-sm text-charcoal/70">{fill(copy.pending, { email: order.email })}</p>
           ) : (
@@ -106,6 +112,14 @@ export default async function BookingConfirmationPage({ params, searchParams }: 
           </dl>
 
           <div className="mt-10 flex flex-wrap gap-3">
+            {order.status === "pending_payment" || order.status === "proof_submitted" ? (
+              <Link
+                href={`/book/pay/${encodeURIComponent(order.orderId)}`}
+                className="inline-block bg-charcoal px-6 py-3 font-sans text-[10px] font-semibold tracking-[0.2em] text-parchment uppercase"
+              >
+                {copy.continuePay}
+              </Link>
+            ) : null}
             <Link
               href="/"
               className="inline-block bg-charcoal px-6 py-3 font-sans text-[10px] font-semibold tracking-[0.2em] text-parchment uppercase"

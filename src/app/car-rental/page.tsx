@@ -57,6 +57,7 @@ export default async function CarRentalPage({ searchParams }: Props) {
       )
     : catalog;
   const vehicles = matched.length > 0 ? matched : catalog;
+  const placesSearchEnabled = Boolean(process.env.GEOAPIFY_API_KEY?.trim());
 
   return (
     <SiteShell>
@@ -72,6 +73,7 @@ export default async function CarRentalPage({ searchParams }: Props) {
             vehicles={vehicles}
             currency={pricing.currency}
             perUsd={perUsd}
+            placesSearchEnabled={placesSearchEnabled}
             labels={{
               cityLabel: page.cityLabel,
               startLabel: page.startLabel,
@@ -88,6 +90,12 @@ export default async function CarRentalPage({ searchParams }: Props) {
               taxesNote: page.taxesNote,
               pickup: page.pickup,
               pickupPlaceholder: page.pickupPlaceholder,
+              mapsSearchHint: page.mapsSearchHint,
+              mapsSearchFallback: page.mapsSearchFallback,
+              pickupDetailTitle: page.pickupDetailTitle,
+              pickupDetailHint: page.pickupDetailHint,
+              pickupDetailPlaceholder: page.pickupDetailPlaceholder,
+              pickupDetailNoteLabel: page.pickupDetailNoteLabel,
               name: page.name,
               email: page.email,
               phone: page.phone,

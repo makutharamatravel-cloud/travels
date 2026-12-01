@@ -26,6 +26,12 @@ export default async function AdminOverviewPage() {
       href: "/admin/inquiries",
     });
   }
+  if (stats.feedbackNew > 0) {
+    attention.push({
+      text: `${stats.feedbackNew} new guest review(s) to check`,
+      href: "/admin/feedback",
+    });
+  }
   if (stats.tightCapacity.some((r) => r.remaining === 0)) {
     attention.push({ text: "Some dates are fully booked", href: "/admin/availability" });
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { earliestBookableIso } from "@/lib/booking/lead-time";
 
@@ -18,16 +18,28 @@ export function TourSearchBar({
   labels,
   className = "",
   onSubmitted,
+  initialLocation = "Jakarta",
+  initialDuration = "",
+  initialDate = "",
 }: {
   labels: Labels;
   className?: string;
   onSubmitted?: () => void;
+  initialLocation?: string;
+  initialDuration?: string;
+  initialDate?: string;
 }) {
   const router = useRouter();
-  const [location, setLocation] = useState("Jakarta");
-  const [duration, setDuration] = useState("");
+  const [location, setLocation] = useState(initialLocation);
+  const [duration, setDuration] = useState(initialDuration);
   const minDate = useMemo(() => earliestBookableIso(), []);
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(initialDate);
+
+  useEffect(() => {
+    setLocation(initialLocation);
+    setDuration(initialDuration);
+    setDate(initialDate);
+  }, [initialLocation, initialDuration, initialDate]);
 
   function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -45,7 +57,7 @@ export function TourSearchBar({
   return (
     <form
       onSubmit={onSubmit}
-      className={`@container grid gap-3 rounded-xl border border-stone-200/90 bg-white p-4 shadow-sm sm:grid-cols-2 @3xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] @3xl:items-end ${className}`}
+      className={`box-border grid w-full min-w-0 max-w-full gap-3 rounded-xl border border-stone-200/90 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end ${className}`}
     >
       <label className="block text-left">
         <span className="font-sans text-[10px] font-semibold tracking-[0.2em] text-charcoal/55 uppercase">
@@ -77,7 +89,7 @@ export function TourSearchBar({
       </label>
       <button
         type="submit"
-        className="laora-dest-cta laora-dest-cta--charcoal h-[42px] w-full shrink-0 sm:col-span-2 @3xl:col-span-1 @3xl:mt-[22px] @3xl:w-auto @3xl:min-w-[7.25rem]"
+        className="laora-dest-cta laora-dest-cta--charcoal h-[42px] w-full shrink-0 sm:col-span-2 lg:col-span-1 lg:mt-[22px] lg:w-auto lg:min-w-[7.25rem]"
       >
         {labels.search}
       </button>

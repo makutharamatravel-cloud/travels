@@ -2,6 +2,7 @@ import "server-only";
 
 import { getGoogleSheetsClient, getSpreadsheetId } from "@/lib/google-sheets";
 import { sheetReadRange } from "@/lib/sheets/range";
+import { bustSheetTabCache } from "@/lib/sheets/sheet-store-cache";
 import { withSheetRetries } from "@/lib/sheets/sheet-retry";
 import { connection } from "next/server";
 
@@ -22,6 +23,7 @@ export async function appendSheetRows(tab: string, rows: (string | number)[][]) 
       ),
     },
   });
+  bustSheetTabCache(tab);
 }
 
 export async function getSheetValues(tab: string): Promise<string[][]> {

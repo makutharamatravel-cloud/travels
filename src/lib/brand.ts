@@ -26,4 +26,32 @@ export const brandAssets = {
   },
 } as const;
 
+/** OTA / marketplace wordmarks for footer (light assets on dark footer). */
+export const partnerPlatforms = [
+  {
+    id: "tripadvisor",
+    href: "https://www.tripadvisor.com/",
+    src: "/brand/partner-tripadvisor.svg",
+    width: 140,
+    height: 32,
+    alt: "Tripadvisor",
+  },
+  {
+    id: "getyourguide",
+    href: "https://www.getyourguide.com/",
+    src: "/brand/partner-getyourguide.svg",
+    width: 156,
+    height: 32,
+    alt: "GetYourGuide",
+  },
+  {
+    id: "viator",
+    href: "https://www.viator.com/",
+    src: "/brand/partner-viator.svg",
+    width: 100,
+    height: 32,
+    alt: "Viator",
+  },
+] as const;
+
 export type BrandLogoVariant = "mark" | "full";

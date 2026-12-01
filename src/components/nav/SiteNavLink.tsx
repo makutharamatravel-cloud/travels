@@ -26,7 +26,8 @@ function linkBarTone(tone: "dark" | "light") {
     : `${linkBase} text-[11px] tracking-[0.14em] text-charcoal/75 hover:text-charcoal`;
 }
 
-const linkMobile = "block font-sans text-sm tracking-[0.12em] text-charcoal uppercase";
+const linkMobile =
+  "block rounded-md py-2.5 font-sans text-sm font-medium tracking-[0.1em] text-charcoal uppercase hover:bg-stone-100";
 
 type Props = {
   item: SiteNavItem;

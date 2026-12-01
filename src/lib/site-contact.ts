@@ -28,3 +28,10 @@ export function getPublicEmail(): string {
 export function getTelHref(): string {
   return `tel:+${whatsappDigits()}`;
 }
+
+const STUDIO_MAPS_QUERY =
+  "Makutharama Puppet Studio, Jl. Kali Besar Timur No. 8, Kerta Niaga, Kota Tua, Jakarta";
+
+export function getStudioGoogleMapsUrl(): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(STUDIO_MAPS_QUERY)}`;
+}

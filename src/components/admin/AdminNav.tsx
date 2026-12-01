@@ -7,6 +7,7 @@ const links = [
   { href: "/admin", label: "Overview", exact: true },
   { href: "/admin/orders", label: "Orders" },
   { href: "/admin/inquiries", label: "Inquiries" },
+  { href: "/admin/feedback", label: "Reviews" },
   { href: "/admin/availability", label: "Capacity" },
   { href: "/admin/content/packages", label: "Packages" },
   { href: "/admin/pricing", label: "Prices" },

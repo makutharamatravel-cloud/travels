@@ -1,3 +1,5 @@
+import { destinationLocationFromQuery } from "@/lib/search/destination-from-query";
+
 /** Pick a destination path from a global header search query (tours by default). */
 export function resolveSiteSearchHref(raw: string): string {
   const q = raw.trim();
@@ -24,5 +26,9 @@ export function resolveSiteSearchHref(raw: string): string {
     return `/inspiration?q=${encodeURIComponent(q)}`;
   }
 
+  const location = destinationLocationFromQuery(q);
+  if (location) {
+    return `/journeys?location=${encodeURIComponent(location)}`;
+  }
   return `/journeys?q=${encodeURIComponent(q)}`;
 }

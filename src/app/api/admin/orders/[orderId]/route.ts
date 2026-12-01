@@ -3,6 +3,7 @@ import { getOrderById } from "@/lib/booking/get-order";
 import { isAdminAuthenticated } from "@/lib/admin/session";
 import { deleteOrderFromSheets } from "@/lib/sheets/delete-order";
 import { syncOrderLines } from "@/lib/sheets/sync-order-lines";
+import { paymentMailFromRecord, sendPaymentResultEmail } from "@/lib/mail/messages";
 import { updateOrderCells } from "@/lib/sheets/update-order";
 
 type LinePatch = { package_slug: string; tour_date: string; qty: number };
@@ -22,6 +23,7 @@ type PatchBody = {
 
 const ALLOWED_STATUS = new Set([
   "pending_payment",
+  "proof_submitted",
   "paid",
   "confirmed",
   "assigned",
@@ -113,6 +115,14 @@ export async function PATCH(
 
   if (Object.keys(patch).length > 0) {
     await updateOrderCells(orderId, patch);
+  }
+
+  const success = new Set(["paid", "confirmed", "assigned", "completed"]);
+  const wasSuccess = success.has(record.order.status.toLowerCase());
+  if (patch.status && success.has(patch.status) && !wasSuccess) {
+    const mail = await paymentMailFromRecord(record, "id", true);
+    if (body.email?.includes("@")) mail.to = body.email.trim();
+    await sendPaymentResultEmail(mail);
   }
 
   return Response.json({ ok: true });

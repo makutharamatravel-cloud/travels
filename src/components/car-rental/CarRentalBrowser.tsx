@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { earliestBookableIso } from "@/lib/booking/lead-time";
 import { formatMoneyLocalized } from "@/lib/currency/currency-fx";
+import { PlacesAddressInput } from "@/components/maps/PlacesAddressInput";
 import {
   rentalDayCount,
   RENTAL_CITIES,
@@ -37,6 +38,12 @@ type Labels = {
   taxesNote: string;
   pickup: string;
   pickupPlaceholder: string;
+  mapsSearchHint: string;
+  mapsSearchFallback: string;
+  pickupDetailTitle: string;
+  pickupDetailHint: string;
+  pickupDetailPlaceholder: string;
+  pickupDetailNoteLabel: string;
   name: string;
   email: string;
   phone: string;
@@ -60,11 +67,13 @@ export function CarRentalBrowser({
   labels,
   currency,
   perUsd,
+  placesSearchEnabled,
 }: {
   vehicles: CarRentalCard[];
   labels: Labels;
   currency: string;
   perUsd: number;
+  placesSearchEnabled: boolean;
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -77,6 +86,7 @@ export function CarRentalBrowser({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [pickup, setPickup] = useState("");
+  const [pickupDetail, setPickupDetail] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -101,6 +111,12 @@ export function CarRentalBrowser({
     }
     setError(null);
     setSubmitting(true);
+    const noteParts: string[] = [];
+    const pickupDetailTrimmed = pickupDetail.trim();
+    if (pickupDetailTrimmed) {
+      noteParts.push(`${labels.pickupDetailNoteLabel} ${pickupDetailTrimmed}`);
+    }
+    if (notes.trim()) noteParts.push(notes.trim());
     try {
       const res = await fetch("/api/booking", {
         method: "POST",
@@ -117,8 +133,8 @@ export function CarRentalBrowser({
           name,
           email,
           phone,
-          pickup,
-          notes,
+          pickup: pickup.trim(),
+          notes: noteParts.length > 0 ? noteParts.join("\n") : undefined,
           idempotencyKey: idempotencyKey.current,
         }),
       });
@@ -272,16 +288,31 @@ export function CarRentalBrowser({
             <p className="mt-1 font-sans text-[11px] text-parchment/75">{labels.taxesNote}</p>
           </div>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <label className="sm:col-span-2">
+            <div className="sm:col-span-2">
               <span className={labelClass}>{labels.pickup}</span>
-              <input
-                className={field}
+              <PlacesAddressInput
+                searchEnabled={placesSearchEnabled}
                 value={pickup}
-                onChange={(e) => setPickup(e.target.value)}
+                onChange={setPickup}
                 placeholder={labels.pickupPlaceholder}
                 required
+                inputClassName={field}
+                id="car-rental-pickup"
+                autocompleteHint={placesSearchEnabled ? labels.mapsSearchHint : labels.mapsSearchFallback}
               />
-            </label>
+              <label className="mt-3 block">
+                <span className={labelClass}>{labels.pickupDetailTitle}</span>
+                <p className="mt-1 font-sans text-xs text-charcoal/55">{labels.pickupDetailHint}</p>
+                <textarea
+                  className={`${field} resize-none`}
+                  rows={3}
+                  value={pickupDetail}
+                  onChange={(e) => setPickupDetail(e.target.value)}
+                  placeholder={labels.pickupDetailPlaceholder}
+                  id="car-rental-pickup-detail"
+                />
+              </label>
+            </div>
             <label>
               <span className={labelClass}>{labels.name}</span>
               <input className={field} value={name} onChange={(e) => setName(e.target.value)} required />

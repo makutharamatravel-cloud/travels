@@ -9,6 +9,7 @@ import { getLocale } from "@/i18n/get-locale";
 import { isBookableDate } from "@/lib/booking/lead-time";
 import { listTimeSlots } from "@/lib/booking/time-occupancy";
 import { getVisitorPricing } from "@/lib/currency/visitor-pricing";
+import { destinationLocationFromQuery } from "@/lib/search/destination-from-query";
 import {
   filterPackages,
   getPackages,
@@ -18,7 +19,7 @@ import {
 
 export const instant = false;
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 9;
 
 type SearchParams = {
   location?: string;
@@ -26,6 +27,7 @@ type SearchParams = {
   date?: string;
   dayType?: string;
   page?: string;
+  view?: string;
   q?: string;
 };
 
@@ -37,13 +39,22 @@ export async function generateMetadata() {
   return { title: `${dict.site.nav[0].label} | ${dict.site.name}` };
 }
 
-function tabHref(base: URLSearchParams, dayType: "all" | "day_trip" | "multi_day") {
+function journeysHref(base: URLSearchParams, patch: Record<string, string | undefined>) {
   const params = new URLSearchParams(base);
-  if (dayType === "all") params.delete("dayType");
-  else params.set("dayType", dayType);
-  params.delete("page");
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) params.delete(key);
+    else params.set(key, value);
+  }
   const q = params.toString();
   return `/journeys${q ? `?${q}` : ""}`;
+}
+
+function durationTabHref(base: URLSearchParams, duration: "all" | "half" | "full") {
+  return journeysHref(base, {
+    duration: duration === "all" ? undefined : duration,
+    dayType: undefined,
+    page: undefined,
+  });
 }
 
 export default async function JourneysPage({ searchParams }: Props) {
@@ -53,28 +64,34 @@ export default async function JourneysPage({ searchParams }: Props) {
   const sp = await searchParams;
 
   const page = Math.max(1, Number.parseInt(sp.page || "1", 10) || 1);
-  const dayType =
-    sp.dayType === "day_trip" || sp.dayType === "multi_day" ? sp.dayType : ("all" as const);
+  const viewAll = sp.view === "all";
+  const durationTab =
+    sp.duration === "half" || sp.duration === "full" ? sp.duration : ("all" as const);
+
+  const locationFilter = sp.location?.trim() || destinationLocationFromQuery(sp.q ?? "") || undefined;
+  const textQuery = locationFilter ? undefined : sp.q;
 
   const allPackages = await getPackages(locale);
   const filtered = filterPackages(allPackages, {
-    location: sp.location,
-    duration: sp.duration,
-    q: sp.q,
-    dayType,
+    location: locationFilter,
+    duration: durationTab === "all" ? undefined : durationTab,
+    q: textQuery,
     page,
     pageSize: PAGE_SIZE,
   });
   const bookableDate = sp.date && isBookableDate(sp.date) ? sp.date : undefined;
   const openOnDate = bookableDate ? await toursWithOpenPickup(filtered, bookableDate) : filtered;
-  const { items, totalPages } = paginatePackages(openOnDate, page, PAGE_SIZE);
+  const totalCount = openOnDate.length;
+  const { items, totalPages } = viewAll
+    ? { items: openOnDate, totalPages: 1 }
+    : paginatePackages(openOnDate, page, PAGE_SIZE);
 
   const baseParams = new URLSearchParams();
-  if (sp.location) baseParams.set("location", sp.location);
+  if (locationFilter) baseParams.set("location", locationFilter);
+  else if (sp.q) baseParams.set("q", sp.q);
   if (sp.duration) baseParams.set("duration", sp.duration);
-  if (sp.q) baseParams.set("q", sp.q);
   if (bookableDate) baseParams.set("date", bookableDate);
-  if (dayType !== "all") baseParams.set("dayType", dayType);
+  if (durationTab !== "all") baseParams.set("duration", durationTab);
 
   const bookQuery = bookableDate ? `date=${encodeURIComponent(bookableDate)}` : undefined;
   const availabilityDate = bookableDate;
@@ -101,17 +118,21 @@ export default async function JourneysPage({ searchParams }: Props) {
   const tabs = (
     [
       ["all", dict.toursList.tabsAll] as const,
-      ["day_trip", dict.toursList.tabsDay] as const,
-      ["multi_day", dict.toursList.tabsMulti] as const,
+      ["half", dict.toursList.tabsHalf] as const,
+      ["full", dict.toursList.tabsFull] as const,
     ] as const
-  ).filter(([value]) => value !== "multi_day" || allPackages.some((pkg) => pkg.dayType === "multi_day"));
+  ).filter(
+    ([value]) =>
+      value === "all" ||
+      allPackages.some((pkg) => pkg.durationBucket === (value === "half" ? "half" : "full")),
+  );
 
   return (
     <SiteShell>
       <section className="laora-dest-section relative scroll-mt-[var(--site-header-offset)] overflow-hidden border-b border-stone-200 bg-parchment">
         <PopularToursBackdrop />
 
-        <div className="relative z-[1] mx-auto max-w-6xl">
+        <div className="relative z-[1] mx-auto w-full min-w-0 max-w-6xl">
           <SectionIntro
             eyebrow={copy.eyebrow}
             title={copy.title}
@@ -122,7 +143,13 @@ export default async function JourneysPage({ searchParams }: Props) {
           />
 
           <div className="mt-8">
-            <TourSearchBar labels={dict.tourSearch} />
+            <TourSearchBar
+              key={`${locationFilter ?? ""}-${sp.duration ?? ""}-${sp.date ?? ""}-${textQuery ?? ""}`}
+              labels={dict.tourSearch}
+              initialLocation={locationFilter || textQuery || "Jakarta"}
+              initialDuration={durationTab !== "all" ? durationTab : sp.duration ?? ""}
+              initialDate={bookableDate ?? ""}
+            />
           </div>
 
           {availabilityDate ? (
@@ -140,11 +167,11 @@ export default async function JourneysPage({ searchParams }: Props) {
             aria-label={copy.title}
           >
             {tabs.map(([value, label]) => {
-              const active = dayType === value;
+              const active = durationTab === value;
               return (
                 <Link
                   key={value}
-                  href={tabHref(baseParams, value)}
+                  href={durationTabHref(baseParams, value)}
                   role="tab"
                   aria-selected={active}
                   className={`laora-dest-kicker rounded-full px-4 py-2 !tracking-[0.1em] transition ${
@@ -180,28 +207,48 @@ export default async function JourneysPage({ searchParams }: Props) {
             </div>
           )}
 
-          {totalPages > 1 ? (
-            <nav className="mt-10 flex flex-wrap items-center justify-center gap-2" aria-label="Pagination">
-              {page > 1 ? (
+          {totalCount > 0 ? (
+            <div className="mt-10 flex flex-col items-center gap-4">
+              {!viewAll && totalCount > PAGE_SIZE ? (
                 <Link
-                  href={`/journeys?${new URLSearchParams({ ...Object.fromEntries(baseParams), page: String(page - 1) })}`}
-                  className="rounded-md border border-stone-200 bg-white px-3 py-2 font-sans text-xs font-semibold text-charcoal hover:border-gold/50"
+                  href={journeysHref(baseParams, { view: "all", page: undefined })}
+                  className="font-sans text-xs font-semibold tracking-[0.12em] text-charcoal uppercase underline decoration-gold/60 underline-offset-4 hover:text-charcoal/80"
                 >
-                  {dict.toursList.prev}
+                  {dict.toursList.viewAll} ({totalCount})
                 </Link>
               ) : null}
-              <span className="font-sans text-sm text-charcoal/60">
-                {dict.toursList.page} {page} / {totalPages}
-              </span>
-              {page < totalPages ? (
+              {viewAll && totalCount > PAGE_SIZE ? (
                 <Link
-                  href={`/journeys?${new URLSearchParams({ ...Object.fromEntries(baseParams), page: String(page + 1) })}`}
-                  className="rounded-md border border-stone-200 bg-white px-3 py-2 font-sans text-xs font-semibold text-charcoal hover:border-gold/50"
+                  href={journeysHref(baseParams, { view: undefined, page: undefined })}
+                  className="font-sans text-xs font-semibold tracking-[0.12em] text-charcoal uppercase underline decoration-gold/60 underline-offset-4 hover:text-charcoal/80"
                 >
-                  {dict.toursList.next}
+                  {dict.toursList.showPaged}
                 </Link>
               ) : null}
-            </nav>
+              {!viewAll && totalPages > 1 ? (
+                <nav className="flex flex-wrap items-center justify-center gap-2" aria-label="Pagination">
+                  {page > 1 ? (
+                    <Link
+                      href={journeysHref(baseParams, { page: String(page - 1) })}
+                      className="rounded-md border border-stone-200 bg-white px-3 py-2 font-sans text-xs font-semibold text-charcoal hover:border-gold/50"
+                    >
+                      {dict.toursList.prev}
+                    </Link>
+                  ) : null}
+                  <span className="font-sans text-sm text-charcoal/60">
+                    {dict.toursList.page} {page} / {totalPages}
+                  </span>
+                  {page < totalPages ? (
+                    <Link
+                      href={journeysHref(baseParams, { page: String(page + 1) })}
+                      className="rounded-md border border-stone-200 bg-white px-3 py-2 font-sans text-xs font-semibold text-charcoal hover:border-gold/50"
+                    >
+                      {dict.toursList.next}
+                    </Link>
+                  ) : null}
+                </nav>
+              ) : null}
+            </div>
           ) : null}
         </div>
       </section>

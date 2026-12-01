@@ -1,5 +1,5 @@
 import { isBookableDate } from "@/lib/booking/lead-time";
-import { getOccupancy } from "@/lib/booking/occupancy";
+import { getOccupancy, getOccupancyForMonth, type OccupancyResult } from "@/lib/booking/occupancy";
 import { sheetDateIso } from "@/lib/booking/sheet-date";
 import {
   isStartTime,
@@ -12,7 +12,7 @@ import {
 import { getCachedSheetValues } from "@/lib/sheets/cached";
 import type { DurationBucket } from "@/lib/sheets/packages";
 
-const ACTIVE = new Set(["pending_payment", "paid", "confirmed", "assigned", "completed"]);
+const ACTIVE = new Set(["pending_payment", "proof_submitted", "paid", "confirmed", "assigned", "completed"]);
 
 export type TimeSlotStatus = {
   time: string;
@@ -34,12 +34,13 @@ function headerIndex(headers: string[], name: string): number {
   return headers.findIndex((h) => h.trim().toLowerCase() === name);
 }
 
-async function busyOnDate(date: string): Promise<Busy[]> {
+async function loadBusyByDate(): Promise<Map<string, Busy[]>> {
   const [orders, lines] = await Promise.all([
     getCachedSheetValues("orders"),
     getCachedSheetValues("order_lines"),
   ]);
-  if (orders.length < 2 || lines.length < 2) return [];
+  const byDate = new Map<string, Busy[]>();
+  if (orders.length < 2 || lines.length < 2) return byDate;
 
   const orderHeaders = orders[0];
   const idIdx = headerIndex(orderHeaders, "id") >= 0 ? headerIndex(orderHeaders, "id") : headerIndex(orderHeaders, "order_id");
@@ -62,8 +63,7 @@ async function busyOnDate(date: string): Promise<Busy[]> {
   const lineDateIdx = headerIndex(lineHeaders, "tour_date");
   const lineQtyIdx = headerIndex(lineHeaders, "qty");
 
-  const out: Busy[] = [];
-  const vipSeen = new Set<string>();
+  const vipSeenByDate = new Map<string, Set<string>>();
   for (let i = 1; i < lines.length; i++) {
     const row = lines[i];
     const orderId = row[lineOrderIdx] ?? "";
@@ -71,19 +71,93 @@ async function busyOnDate(date: string): Promise<Busy[]> {
     if (!info) continue;
     const slug = row[linePkgIdx] ?? "";
     if (!slug || slug.startsWith("car:") || slug === "adjust:vip") continue;
-    if (sheetDateIso(row[lineDateIdx]) !== date) continue;
+    const date = sheetDateIso(row[lineDateIdx]);
+    if (!date) continue;
     const guests = Number.parseInt(row[lineQtyIdx] ?? "1", 10) || 1;
     const start = info.window ? minutesOf(info.window.time) : 8 * 60;
     const end = info.window ? start + info.window.hours * 60 : 18 * 60;
+    const list = byDate.get(date) ?? [];
     if (info.transport === "vip") {
-      if (vipSeen.has(orderId)) continue;
-      vipSeen.add(orderId);
-      out.push({ orderId, packageSlug: slug, transport: "vip", start, end, guests: 1 });
+      let seen = vipSeenByDate.get(date);
+      if (!seen) {
+        seen = new Set();
+        vipSeenByDate.set(date, seen);
+      }
+      if (seen.has(orderId)) continue;
+      seen.add(orderId);
+      list.push({ orderId, packageSlug: slug, transport: "vip", start, end, guests: 1 });
     } else {
-      out.push({ orderId, packageSlug: slug, transport: "shared", start, end, guests });
+      list.push({ orderId, packageSlug: slug, transport: "shared", start, end, guests });
     }
+    byDate.set(date, list);
   }
-  return out;
+  return byDate;
+}
+
+async function busyOnDate(date: string): Promise<Busy[]> {
+  const map = await loadBusyByDate();
+  return map.get(date) ?? [];
+}
+
+export type CalendarDepartureRemaining = { time: string; remaining: number };
+
+export type VisitorCalendarDay = {
+  date: string;
+  capacity: number;
+  used: number;
+  /** Min remaining across departure windows (for day tone / disable). */
+  remaining: number;
+  departures: CalendarDepartureRemaining[];
+};
+
+function departuresRemainingForDay(
+  occ: OccupancyResult,
+  busy: Busy[],
+  bucket: DurationBucket,
+  packageSlug: string,
+  transport: "shared" | "vip",
+  date: string,
+): CalendarDepartureRemaining[] {
+  const departures = slotsForBucket(bucket);
+  if (!isBookableDate(date)) {
+    return departures.map((slot) => ({ time: slot.time, remaining: 0 }));
+  }
+  return departures.map((slot) => {
+    const used = usedDuring(busy, slot, packageSlug, transport);
+    const overlapLeft = Math.max(0, occ.capacity - used);
+    const remaining = Math.min(occ.remaining, overlapLeft);
+    return { time: slot.time, remaining };
+  });
+}
+
+function minSlotRemainingForDay(deps: CalendarDepartureRemaining[], fallback: number): number {
+  if (deps.length === 0) return fallback;
+  return Math.min(...deps.map((d) => d.remaining));
+}
+
+/** Visitor month grid: per-day departures + min remaining (matches pickup-time check). */
+export async function getCalendarDaysForMonth(
+  packageSlug: string,
+  transport: "vip" | "shared",
+  yearMonth: string,
+  bucket: DurationBucket,
+): Promise<VisitorCalendarDay[]> {
+  const [days, busyByDate] = await Promise.all([
+    getOccupancyForMonth(packageSlug, transport, yearMonth),
+    loadBusyByDate(),
+  ]);
+  return days.map((occ) => {
+    const busy = busyByDate.get(occ.date) ?? [];
+    const departures = departuresRemainingForDay(occ, busy, bucket, packageSlug, transport, occ.date);
+    const remaining = minSlotRemainingForDay(departures, occ.remaining);
+    return {
+      date: occ.date,
+      capacity: occ.capacity,
+      used: occ.used,
+      remaining,
+      departures,
+    };
+  });
 }
 
 function usedDuring(
@@ -128,7 +202,8 @@ export async function listTimeSlots(input: {
   ]);
   return slotsForBucket(input.bucket).map((slot) => {
     const used = usedDuring(busy, slot, input.packageSlug, input.transport);
-    const remaining = Math.max(0, occ.capacity - used);
+    const overlapLeft = Math.max(0, occ.capacity - used);
+    const remaining = Math.min(occ.remaining, overlapLeft);
     return {
       time: slot.time,
       remaining,

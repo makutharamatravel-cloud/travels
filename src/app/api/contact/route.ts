@@ -1,4 +1,5 @@
-import { getVisitorLanguage } from "@/i18n/get-locale";
+import { getLocale, getVisitorLanguage } from "@/i18n/get-locale";
+import { sendInquiryEmails } from "@/lib/mail/messages";
 import { appendSheetRows } from "@/lib/sheets/append";
 
 export async function POST(request: Request) {
@@ -19,6 +20,7 @@ export async function POST(request: Request) {
   }
 
   const locale = await getVisitorLanguage();
+  const mailLocale = await getLocale();
 
   try {
     await appendSheetRows("inquiries", [
@@ -28,5 +30,6 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, error: "Storage error" }, { status: 503 });
   }
 
+  await sendInquiryEmails({ locale: mailLocale, name, email, phone, message });
   return Response.json({ ok: true });
 }

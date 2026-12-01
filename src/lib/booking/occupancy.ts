@@ -5,6 +5,7 @@ import { getCachedSheetValues } from "@/lib/sheets/cached";
 
 const ACTIVE_STATUSES = new Set([
   "pending_payment",
+  "proof_submitted",
   "paid",
   "confirmed",
   "assigned",

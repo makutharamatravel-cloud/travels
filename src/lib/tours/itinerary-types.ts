@@ -8,6 +8,7 @@ export type TourItineraryStop = {
 };
 
 export type TourGuestReview = {
+  id?: string;
   author: string;
   dateLabel: string;
   rating: number;
@@ -15,14 +16,33 @@ export type TourGuestReview = {
   verified?: boolean;
 };
 
-export function stopMapQuery(stop: TourItineraryStop, tourLocation: string): string {
-  if (stop.lat != null && stop.lng != null) return `${stop.lat},${stop.lng}`;
+/** Search string for the embedded map (place names resolve more reliably than raw coords). */
+export function stopMapEmbedQuery(stop: TourItineraryStop, tourLocation: string): string {
   if (stop.mapQuery?.trim()) return stop.mapQuery.trim();
+  if (stop.lat != null && stop.lng != null) {
+    return `${stop.title}, ${tourLocation}, DKI Jakarta, Indonesia`;
+  }
   return `${stop.title}, ${tourLocation}, Indonesia`;
 }
 
+/** Search string for “Open in Google Maps” (coordinates when available). */
+export function stopMapOpenQuery(stop: TourItineraryStop, tourLocation: string): string {
+  if (stop.mapQuery?.trim()) return stop.mapQuery.trim();
+  if (stop.lat != null && stop.lng != null) return `${stop.lat},${stop.lng}`;
+  return `${stop.title}, ${tourLocation}, Indonesia`;
+}
+
+/** @deprecated Use stopMapEmbedQuery / stopMapOpenQuery */
+export function stopMapQuery(stop: TourItineraryStop, tourLocation: string): string {
+  return stopMapOpenQuery(stop, tourLocation);
+}
+
 export function googleEmbedSrc(query: string, zoom = 15): string {
-  return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=${zoom}&output=embed`;
+  return `https://www.google.com/maps?q=${encodeURIComponent(query)}&hl=id&z=${zoom}&output=embed`;
+}
+
+export function googleMapsPlaceUrl(query: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
 export function pickInspirationSlugs(
