@@ -11,7 +11,7 @@ import { getVisitorPackageQuotes, getVisitorPricing } from "@/lib/currency/visit
 import { getPriceAdjustments } from "@/lib/pricing/adjustments";
 import { getTourQuote, roundVisitorMoney, vipFeeInVisitorCurrency } from "@/lib/pricing/get-tour-quote";
 import { fill } from "@/lib/strings/fill-template";
-import { parseTourBookingQuery } from "@/lib/tours/booking-query";
+import { parseTourBookingQuery, type ParsedTourBookingQuery } from "@/lib/tours/booking-query";
 import { tourBookingEditHref } from "@/lib/tours/tour-links";
 import { getPackageBySlug } from "@/lib/sheets/packages";
 
@@ -64,8 +64,10 @@ export default async function BookingDetailPage({ searchParams }: Props) {
   const formattedTourDate = formatTourDate(parsed.date, dateLocale);
 
   const adjustments = await getPriceAdjustments();
-  const transport = adjustments.vipEnabled && parsed.transport === "vip" ? "vip" : "shared";
-  const booking = { ...parsed, transport };
+  const booking: ParsedTourBookingQuery = {
+    ...parsed,
+    transport: adjustments.vipEnabled && parsed.transport === "vip" ? "vip" : "shared",
+  };
   const quote = await getTourQuote({
     packageSlug: parsed.packageSlug,
     adults: parsed.adults,

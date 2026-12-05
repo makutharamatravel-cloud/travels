@@ -422,10 +422,11 @@ export function PackagesEditor({
     }
     setBusy(true);
     setMessage(null);
-    const single = collapseToSingleLocale({
+    const packageRow: Row = {
       ...draft,
       features: featureItems.join("|"),
-    });
+    };
+    const single = collapseToSingleLocale(packageRow);
     const pageFields = compactPackagePageFields(single);
     const pageError = validatePackagePageContent({
       ...single,
