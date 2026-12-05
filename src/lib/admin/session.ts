@@ -1,13 +1,28 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 
 const COOKIE = "makutharama_admin";
+const SESSION_SALT = "makutharama-admin-session-v1";
 
-export function adminToken(): string {
-  const secret = process.env.ADMIN_PASSWORD;
+export function adminPassword(): string | undefined {
+  const secret = process.env.ADMIN_PASSWORD?.trim();
+  return secret || undefined;
+}
+
+/** Opaque session value stored in the cookie (not the raw password). */
+export function adminSessionToken(): string {
+  const secret = adminPassword();
   if (!secret) {
     throw new Error("ADMIN_PASSWORD is not set");
   }
-  return secret;
+  return createHmac("sha256", secret).update(SESSION_SALT).digest("base64url");
+}
+
+function tokensMatch(cookieValue: string, expected: string): boolean {
+  const a = Buffer.from(cookieValue);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
 }
 
 export async function isAdminAuthenticated(): Promise<boolean> {
@@ -15,31 +30,38 @@ export async function isAdminAuthenticated(): Promise<boolean> {
   const value = jar.get(COOKIE)?.value;
   if (!value) return false;
   try {
-    return value === adminToken();
+    return tokensMatch(value, adminSessionToken());
   } catch {
     return false;
   }
 }
 
-export function adminCookieHeader(): { name: string; value: string; options: object } {
-  const token = adminToken();
+export const adminSessionCookieName = COOKIE;
+
+export function adminSessionCookieOptions(): {
+  httpOnly: boolean;
+  sameSite: "lax";
+  secure: boolean;
+  path: string;
+  maxAge: number;
+} {
   return {
-    name: COOKIE,
-    value: token,
-    options: {
-      httpOnly: true,
-      sameSite: "lax" as const,
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 8,
-    },
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 8,
   };
 }
 
-export function clearAdminCookieHeader(): { name: string; value: string; options: object } {
+export function clearAdminSessionCookieOptions(): {
+  httpOnly: boolean;
+  path: string;
+  maxAge: number;
+} {
   return {
-    name: COOKIE,
-    value: "",
-    options: { httpOnly: true, path: "/", maxAge: 0 },
+    httpOnly: true,
+    path: "/",
+    maxAge: 0,
   };
 }

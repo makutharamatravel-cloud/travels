@@ -60,11 +60,10 @@ export function SplashScreen() {
       }`}
       aria-hidden={phase === "exit"}
     >
-      <BrandLogo variant="mark" priority className="h-36 w-auto sm:h-44" />
       <BrandLogo
         variant="full"
         priority
-        className="mt-6 h-20 w-auto max-w-[min(85vw,14rem)] sm:mt-8 sm:h-24 sm:max-w-[16rem]"
+        className="h-40 w-auto max-w-[min(90vw,16rem)] sm:h-48 sm:max-w-[18rem]"
       />
 
       <div className="laora-shimmer-line mt-10 h-px w-40 opacity-70" />

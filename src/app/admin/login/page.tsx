@@ -15,15 +15,21 @@ export default function AdminLoginPage() {
     const res = await fetch("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
       body: JSON.stringify({ password }),
     });
     const data = (await res.json()) as { ok: boolean; error?: string };
     if (!res.ok || !data.ok) {
-      setError(data.error ?? "Login failed.");
+      setError(
+        data.error ??
+          (res.status === 503
+            ? "ADMIN_PASSWORD belum di-set di environment (Vercel / .env.local)."
+            : "Login failed."),
+      );
       return;
     }
-    router.push("/admin");
     router.refresh();
+    window.location.assign("/admin");
   }
 
   return (
