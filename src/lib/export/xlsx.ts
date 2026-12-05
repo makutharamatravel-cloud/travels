@@ -400,9 +400,15 @@ export function buildXlsx(sheetName: string, columns: SheetColumn[], rows: Sheet
   return zipStore(files);
 }
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
 export function xlsxBlob(sheetName: string, columns: SheetColumn[], rows: SheetCell[][]): Blob {
   const bytes = buildXlsx(sheetName, columns, rows);
-  return new Blob([bytes], {
+  return new Blob([toArrayBuffer(bytes)], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
 }
