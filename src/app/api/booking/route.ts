@@ -48,6 +48,7 @@ export async function POST(request: Request) {
         totalUsd: order.total,
         lines: order.lines,
         pickup: body.pickup,
+        notes: body.notes,
         payUrl: `${origin}/book/pay/${encodeURIComponent(order.orderId)}`,
       });
       return rememberOrderCookie(Response.json({ ok: true, order }), request, order.orderId);
@@ -62,6 +63,8 @@ export async function POST(request: Request) {
       totalUsd: order.total,
       lines: order.lines,
       pickup: body.pickup,
+      notes: body.notes,
+      transport: body.transport,
       startTime: body.startTime,
       payUrl: `${origin}/book/pay/${encodeURIComponent(order.orderId)}`,
     });

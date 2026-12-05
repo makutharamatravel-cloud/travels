@@ -181,6 +181,12 @@ export async function createBookingOrder(input: BookingInput): Promise<CreatedOr
       const createdAt = new Date().toISOString();
       const packageSlugs = resolvedLines.map((l) => l.packageSlug).join("|");
 
+      const firstLine = input.lines[0]!;
+      const guestAdults = firstLine.adults && firstLine.adults > 0 ? firstLine.adults : firstLine.qty;
+      const guestChildren = firstLine.children && firstLine.children > 0 ? firstLine.children : 0;
+      const guestNote = `Guests: ${guestAdults} adult, ${guestChildren} child`;
+      const notesForSheet = [guestNote, input.notes?.trim() ?? ""].filter(Boolean).join("\n");
+
       await appendSheetRows("orders", [
         [
           orderId,
@@ -194,9 +200,9 @@ export async function createBookingOrder(input: BookingInput): Promise<CreatedOr
           packageSlugs,
           String(total),
           withStartTime(
-            input.notes,
+            notesForSheet,
             input.startTime!,
-            slotsForBucket(bySlug.get(input.lines[0]!.packageSlug)?.durationBucket ?? "half").find(
+            slotsForBucket(bySlug.get(firstLine.packageSlug)?.durationBucket ?? "half").find(
               (slot) => slot.time === input.startTime,
             )?.hours ?? 5,
           ),
