@@ -82,6 +82,7 @@ function inferDurationBucket(
 const PACKAGE_TITLE_ID_BY_SLUG: Record<string, string> = {
   "jakarta-full-day": "Tur Jakarta Sehari Penuh",
   "jakarta-half-day": "Tur Jakarta Setengah Hari",
+  "jakarta-half-day-lunch": "Tur Setengah Hari Jakarta + Makan Siang",
   "pancoran-trip": "Perjalanan Pancoran Jakarta",
 };
 

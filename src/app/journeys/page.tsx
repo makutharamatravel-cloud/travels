@@ -8,7 +8,7 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { getLocale } from "@/i18n/get-locale";
 import { isBookableDate } from "@/lib/booking/lead-time";
 import { listTimeSlots } from "@/lib/booking/time-occupancy";
-import { getVisitorPricing } from "@/lib/currency/visitor-pricing";
+import { getVisitorPackageQuotes, getVisitorPricing } from "@/lib/currency/visitor-pricing";
 import { destinationLocationFromQuery } from "@/lib/search/destination-from-query";
 import {
   filterPackages,
@@ -103,6 +103,7 @@ export default async function JourneysPage({ searchParams }: Props) {
       }
     : undefined;
   const pricing = await getVisitorPricing();
+  const quotes = await getVisitorPackageQuotes(items);
 
   const cardLabels = {
     perPerson: dict.tourCard.perPerson,
@@ -197,8 +198,11 @@ export default async function JourneysPage({ searchParams }: Props) {
                   key={pkg.slug}
                   pkg={pkg}
                   labels={cardLabels}
-                  displayPrice={pricing.formatPrice(pkg.price)}
-                  displayCompareAt={pkg.priceCompareAt ? pricing.formatPrice(pkg.priceCompareAt) : undefined}
+                  displayPrice={quotes.priceBySlug[pkg.slug] ?? pricing.formatPrice(pkg.price)}
+                  displayCompareAt={
+                    quotes.compareBySlug?.[pkg.slug] ??
+                    (pkg.priceCompareAt ? pricing.formatPrice(pkg.priceCompareAt) : null)
+                  }
                   bookQuery={bookQuery}
                   availabilityDate={availabilityDate}
                   availabilityLabels={availabilityLabels}

@@ -3,26 +3,19 @@ import type { TourGuestReview } from "@/lib/tours/itinerary-types";
 import { getGoogleSheetsClient, getSpreadsheetId } from "@/lib/google-sheets";
 import { getCachedSheetValues } from "@/lib/sheets/cached";
 import { getSheetValues } from "@/lib/sheets/append";
-import { sheetWriteRange } from "@/lib/sheets/range";
+import { maxColumnCount, sheetClearTailRange, sheetWriteRange } from "@/lib/sheets/range";
 import { bustSheetTabCache } from "@/lib/sheets/sheet-store-cache";
+import {
+  feedbackRowKey,
+  type GuestFeedbackAdminRow,
+  type GuestFeedbackDeleteKey,
+  type GuestFeedbackRow,
+} from "@/lib/sheets/guest-feedback-id";
+
+export type { GuestFeedbackAdminRow, GuestFeedbackDeleteKey, GuestFeedbackRow } from "@/lib/sheets/guest-feedback-id";
+export { feedbackRowKey } from "@/lib/sheets/guest-feedback-id";
 
 const TAB = "guest_feedback";
-
-export type GuestFeedbackRow = {
-  id: string;
-  createdAt: string;
-  tourSlug: string;
-  rating: number;
-  name: string;
-  body: string;
-  status: string;
-};
-
-export type GuestFeedbackAdminRow = GuestFeedbackRow & {
-  email: string;
-  tourDate: string;
-  locale: string;
-};
 
 const HIDDEN = new Set(["rejected", "spam", "hidden"]);
 
@@ -91,10 +84,17 @@ export async function listGuestFeedbackByTour(tourSlug: string): Promise<GuestFe
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function listGuestFeedbackAdmin(): Promise<GuestFeedbackAdminRow[]> {
+export async function listGuestFeedbackAdmin(options?: {
+  fresh?: boolean;
+}): Promise<GuestFeedbackAdminRow[]> {
+  if (options?.fresh) {
+    bustSheetTabCache(TAB);
+  }
   let rows: string[][] = [];
   try {
-    rows = await getCachedSheetValues("guest_feedback");
+    rows = options?.fresh
+      ? await getSheetValues(TAB)
+      : await getCachedSheetValues("guest_feedback");
   } catch {
     return [];
   }
@@ -192,6 +192,66 @@ export async function updateGuestFeedbackStatus(
 
   bustSheetTabCache(TAB);
   return true;
+}
+
+export async function deleteGuestFeedbackFromSheets(
+  keys: GuestFeedbackDeleteKey[],
+): Promise<{ deleted: GuestFeedbackDeleteKey[]; failed: GuestFeedbackDeleteKey[] }> {
+  const want = new Set(keys.map((k) => feedbackRowKey(k.id, k.createdAt)));
+  if (want.size === 0) return { deleted: [], failed: [] };
+
+  const all = await getSheetValues(TAB);
+  if (all.length < 1) {
+    return { deleted: [], failed: keys };
+  }
+
+  const headers = all[0].map((h) => String(h ?? "").trim().toLowerCase());
+  const deleted: GuestFeedbackDeleteKey[] = [];
+  const kept: string[][] = [all[0].map((h) => String(h ?? "").trim())];
+
+  for (let i = 1; i < all.length; i++) {
+    const row = [...all[i]];
+    while (row.length < headers.length) row.push("");
+
+    const admin = mapRowAdmin(row, (name) => headers.indexOf(name));
+    if (admin) {
+      const key = feedbackRowKey(admin.id, admin.createdAt);
+      if (want.has(key)) {
+        deleted.push({ id: admin.id, createdAt: admin.createdAt });
+        continue;
+      }
+    }
+
+    kept.push(row);
+  }
+
+  if (deleted.length === 0) {
+    return { deleted: [], failed: keys };
+  }
+
+  const sheets = await getGoogleSheetsClient();
+  const spreadsheetId = getSpreadsheetId();
+  const colCount = maxColumnCount(all);
+
+  await sheets.spreadsheets.values.update({
+    spreadsheetId,
+    range: sheetWriteRange(TAB, kept),
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: kept },
+  });
+
+  if (kept.length < all.length) {
+    await sheets.spreadsheets.values.clear({
+      spreadsheetId,
+      range: sheetClearTailRange(TAB, kept.length + 1, all.length, colCount),
+    });
+  }
+
+  bustSheetTabCache(TAB);
+
+  const deletedKeys = new Set(deleted.map((d) => feedbackRowKey(d.id, d.createdAt)));
+  const failed = keys.filter((k) => !deletedKeys.has(feedbackRowKey(k.id, k.createdAt)));
+  return { deleted, failed };
 }
 
 export function guestFeedbackToReviews(rows: GuestFeedbackRow[], locale: Locale): TourGuestReview[] {

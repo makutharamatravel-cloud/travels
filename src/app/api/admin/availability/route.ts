@@ -1,8 +1,12 @@
+import { revalidatePath } from "next/cache";
 import { isAdminAuthenticated } from "@/lib/admin/session";
+import { formatDepartureTimesInput } from "@/lib/booking/departure-times";
 import {
   deleteAvailabilityOverride,
+  eachAvailabilityDate,
   listAvailabilityOverrides,
   upsertAvailabilityOverride,
+  upsertAvailabilityOverrideRange,
 } from "@/lib/sheets/availability-admin";
 
 export async function GET() {
@@ -19,9 +23,11 @@ export async function POST(request: Request) {
   }
   const body = (await request.json()) as {
     date?: string;
+    end_date?: string;
     package_slug?: string;
     transport?: string;
     capacity?: number;
+    departure_times?: string;
   };
   if (!body.date || !body.package_slug || !body.transport || body.capacity == null) {
     return Response.json({ ok: false, error: "Missing fields" }, { status: 400 });
@@ -34,14 +40,44 @@ export async function POST(request: Request) {
   if (!Number.isFinite(capacity) || capacity < 0) {
     return Response.json({ ok: false, error: "Invalid capacity" }, { status: 400 });
   }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(body.date)) {
+    return Response.json({ ok: false, error: "Invalid start date" }, { status: 400 });
+  }
+  const departureTimes =
+    body.departure_times !== undefined ? formatDepartureTimesInput(body.departure_times) : undefined;
 
-  await upsertAvailabilityOverride({
-    date: body.date,
-    packageSlug: body.package_slug,
-    transport,
-    capacity,
-  });
-  return Response.json({ ok: true });
+  const endDate = body.end_date?.trim();
+  let daysWritten = 1;
+  if (endDate && endDate !== body.date) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate) || endDate < body.date) {
+      return Response.json({ ok: false, error: "Invalid end date" }, { status: 400 });
+    }
+    const span = eachAvailabilityDate(body.date, endDate);
+    if (span.length === 0) {
+      return Response.json({ ok: false, error: "Date range too long (max 90 days)" }, { status: 400 });
+    }
+    daysWritten = await upsertAvailabilityOverrideRange({
+      startDate: body.date,
+      endDate,
+      packageSlug: body.package_slug,
+      transport,
+      capacity,
+      departureTimes,
+    });
+  } else {
+    await upsertAvailabilityOverride({
+      date: body.date,
+      packageSlug: body.package_slug,
+      transport,
+      capacity,
+      departureTimes,
+    });
+  }
+
+  revalidatePath("/admin/availability");
+  revalidatePath("/journeys", "layout");
+  revalidatePath("/car-rental");
+  return Response.json({ ok: true, days: daysWritten });
 }
 
 export async function DELETE(request: Request) {
@@ -62,5 +98,8 @@ export async function DELETE(request: Request) {
   if (!removed) {
     return Response.json({ ok: false, error: "Override not found" }, { status: 404 });
   }
+  revalidatePath("/admin/availability");
+  revalidatePath("/journeys", "layout");
+  revalidatePath("/car-rental");
   return Response.json({ ok: true });
 }

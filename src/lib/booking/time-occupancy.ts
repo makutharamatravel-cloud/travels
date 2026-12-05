@@ -1,3 +1,8 @@
+import {
+  availabilityScheduleKey,
+  loadAvailabilityScheduleIndex,
+  resolveDepartureSlots,
+} from "@/lib/booking/departure-schedule";
 import { isBookableDate } from "@/lib/booking/lead-time";
 import { getOccupancy, getOccupancyForMonth, type OccupancyResult } from "@/lib/booking/occupancy";
 import { sheetDateIso } from "@/lib/booking/sheet-date";
@@ -6,7 +11,6 @@ import {
   minutesOf,
   rangesOverlap,
   readStartWindow,
-  slotsForBucket,
   type DepartureSlot,
 } from "@/lib/booking/time-slots";
 import { getCachedSheetValues } from "@/lib/sheets/cached";
@@ -74,8 +78,9 @@ async function loadBusyByDate(): Promise<Map<string, Busy[]>> {
     const date = sheetDateIso(row[lineDateIdx]);
     if (!date) continue;
     const guests = Number.parseInt(row[lineQtyIdx] ?? "1", 10) || 1;
-    const start = info.window ? minutesOf(info.window.time) : 8 * 60;
-    const end = info.window ? start + info.window.hours * 60 : 18 * 60;
+    if (!info.window) continue;
+    const start = minutesOf(info.window.time);
+    const end = start + info.window.hours * 60;
     const list = byDate.get(date) ?? [];
     if (info.transport === "vip") {
       let seen = vipSeenByDate.get(date);
@@ -105,57 +110,89 @@ export type VisitorCalendarDay = {
   date: string;
   capacity: number;
   used: number;
-  /** Min remaining across departure windows (for day tone / disable). */
+  /** Best remaining among departures that can fit typical need (for day tone). */
   remaining: number;
   departures: CalendarDepartureRemaining[];
 };
 
 function departuresRemainingForDay(
-  occ: OccupancyResult,
+  slotCapacity: number,
   busy: Busy[],
-  bucket: DurationBucket,
+  departures: DepartureSlot[],
   packageSlug: string,
   transport: "shared" | "vip",
   date: string,
 ): CalendarDepartureRemaining[] {
-  const departures = slotsForBucket(bucket);
   if (!isBookableDate(date)) {
     return departures.map((slot) => ({ time: slot.time, remaining: 0 }));
   }
-  return departures.map((slot) => {
+  return departures
+    .map((slot) => {
+      const used = usedDuring(busy, slot, packageSlug, transport);
+      const remaining = Math.max(0, slotCapacity - used);
+      return { time: slot.time, remaining };
+    })
+    .filter((dep) => dep.remaining > 0);
+}
+
+/** Day is open if any departure still has seats (calendar uses guestNeed separately). */
+function bestDayRemaining(deps: CalendarDepartureRemaining[]): number {
+  if (deps.length === 0) return 0;
+  return Math.max(...deps.map((d) => d.remaining));
+}
+
+function slotStatuses(
+  slotCapacity: number,
+  busy: Busy[],
+  departures: DepartureSlot[],
+  packageSlug: string,
+  transport: "shared" | "vip",
+  need: number,
+): TimeSlotStatus[] {
+  const rows = departures.map((slot) => {
     const used = usedDuring(busy, slot, packageSlug, transport);
-    const overlapLeft = Math.max(0, occ.capacity - used);
-    const remaining = Math.min(occ.remaining, overlapLeft);
-    return { time: slot.time, remaining };
+    const remaining = Math.max(0, slotCapacity - used);
+    return {
+      time: slot.time,
+      remaining,
+      capacity: slotCapacity,
+      available: need <= remaining,
+    };
   });
+  return rows.filter((slot) => slot.remaining > 0);
 }
 
-function minSlotRemainingForDay(deps: CalendarDepartureRemaining[], fallback: number): number {
-  if (deps.length === 0) return fallback;
-  return Math.min(...deps.map((d) => d.remaining));
-}
-
-/** Visitor month grid: per-day departures + min remaining (matches pickup-time check). */
+/** Visitor month grid: per-day departures + best remaining (matches pickup-time check). */
 export async function getCalendarDaysForMonth(
   packageSlug: string,
   transport: "vip" | "shared",
   yearMonth: string,
   bucket: DurationBucket,
 ): Promise<VisitorCalendarDay[]> {
-  const [days, busyByDate] = await Promise.all([
+  const [days, busyByDate, scheduleIndex] = await Promise.all([
     getOccupancyForMonth(packageSlug, transport, yearMonth),
     loadBusyByDate(),
+    loadAvailabilityScheduleIndex(),
   ]);
   return days.map((occ) => {
+    const schedule = scheduleIndex.get(availabilityScheduleKey(occ.date, packageSlug, transport));
+    const departures = resolveDepartureSlots(bucket, schedule?.departureTimes);
     const busy = busyByDate.get(occ.date) ?? [];
-    const departures = departuresRemainingForDay(occ, busy, bucket, packageSlug, transport, occ.date);
-    const remaining = minSlotRemainingForDay(departures, occ.remaining);
+    const departureRows = departuresRemainingForDay(
+      occ.capacity,
+      busy,
+      departures,
+      packageSlug,
+      transport,
+      occ.date,
+    );
+    const remaining = bestDayRemaining(departureRows);
     return {
       date: occ.date,
       capacity: occ.capacity,
       used: occ.used,
       remaining,
-      departures,
+      departures: departureRows,
     };
   });
 }
@@ -184,33 +221,24 @@ function usedDuring(
 export async function listTimeSlots(input: {
   date: string;
   packageSlug: string;
-  transport: "shared" | "vip";
+  transport: "vip" | "shared";
   bucket: DurationBucket;
   need: number;
 }): Promise<TimeSlotStatus[]> {
+  const scheduleIndex = await loadAvailabilityScheduleIndex();
+  const schedule = scheduleIndex.get(
+    availabilityScheduleKey(input.date, input.packageSlug, input.transport),
+  );
+  const departures = resolveDepartureSlots(input.bucket, schedule?.departureTimes);
+
   if (!isBookableDate(input.date)) {
-    return slotsForBucket(input.bucket).map((slot) => ({
-      time: slot.time,
-      remaining: 0,
-      capacity: 0,
-      available: false,
-    }));
+    return [];
   }
   const [occ, busy] = await Promise.all([
     getOccupancy(input.date, input.packageSlug, input.transport),
     busyOnDate(input.date),
   ]);
-  return slotsForBucket(input.bucket).map((slot) => {
-    const used = usedDuring(busy, slot, input.packageSlug, input.transport);
-    const overlapLeft = Math.max(0, occ.capacity - used);
-    const remaining = Math.min(occ.remaining, overlapLeft);
-    return {
-      time: slot.time,
-      remaining,
-      capacity: occ.capacity,
-      available: input.need <= remaining,
-    };
-  });
+  return slotStatuses(occ.capacity, busy, departures, input.packageSlug, input.transport, input.need);
 }
 
 export async function assertStartTime(input: {
@@ -227,12 +255,23 @@ export async function assertStartTime(input: {
   if (!isStartTime(input.startTime)) {
     throw new Error("Pick a pickup time.");
   }
+  const offered = resolveDepartureSlots(
+    input.bucket,
+    (await loadAvailabilityScheduleIndex()).get(
+      availabilityScheduleKey(input.date, input.packageSlug, input.transport),
+    )?.departureTimes,
+  );
+  if (!offered.some((slot) => slot.time === input.startTime)) {
+    throw new Error("That pickup time is not offered on this date.");
+  }
   const slots = await listTimeSlots(input);
   const slot = slots.find((s) => s.time === input.startTime);
-  if (!slot) throw new Error("That pickup time is not offered for this tour.");
+  if (!slot) {
+    throw new Error(`Pickup at ${input.startTime} is fully booked. Choose another time or date.`);
+  }
   if (!slot.available) {
     throw new Error(
-      `Pickup at ${input.startTime} overlaps another booking. ${slot.remaining} spot(s) left in that time window.`,
+      `Pickup at ${input.startTime} has ${slot.remaining} spot(s) left — not enough for your group.`,
     );
   }
 }

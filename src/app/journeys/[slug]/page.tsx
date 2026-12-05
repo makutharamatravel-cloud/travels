@@ -97,8 +97,11 @@ export default async function JourneyDetailPage({ params }: Props) {
         <JourneyDetailView
           pkg={pkgForDisplay}
           packageSlug={slug}
-          displayPrice={pricing.formatPrice(pkg.price)}
-        displayCompareAt={pkg.priceCompareAt ? pricing.formatPrice(pkg.priceCompareAt) : null}
+          displayPrice={quotes.priceBySlug[slug] ?? pricing.formatPrice(pkg.price)}
+        displayCompareAt={
+          quotes.compareBySlug?.[slug] ??
+          (pkg.priceCompareAt ? pricing.formatPrice(pkg.priceCompareAt) : null)
+        }
         unitPrice={quotes.unitBySlug[slug] ?? 0}
         currency={quotes.currency}
         stops={stops}
@@ -171,6 +174,10 @@ export default async function JourneyDetailPage({ params }: Props) {
           mapTab: detail.mapTab,
           estimatedTotal: detail.estimatedTotal,
           perGuest: detail.perGuest,
+          priceFromLargeGroup: detail.priceFromLargeGroup,
+          tierSavings: detail.tierSavings,
+          tierChildNote: detail.tierChildNote,
+          quoteUpdating: detail.quoteUpdating,
           includedBadge: detail.includedBadge,
           mapCaption: detail.mapCaption,
           openInMaps: detail.openInMaps,
@@ -197,7 +204,6 @@ export default async function JourneyDetailPage({ params }: Props) {
         }}
         dateLocale={locale === "id" ? "id-ID" : "en-US"}
         vipUpgradeAmount={vipUpgradeAmount}
-        childPriceRatio={adjustments.childPricePercent / 100}
         />
       </Suspense>
       <JourneyDetailInspiration

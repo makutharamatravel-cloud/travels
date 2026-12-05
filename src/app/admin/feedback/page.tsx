@@ -9,7 +9,7 @@ export const instant = false;
 export default async function AdminFeedbackPage() {
   if (!(await isAdminAuthenticated())) redirect("/admin/login");
 
-  const items = await listGuestFeedbackAdmin();
+  const items = await listGuestFeedbackAdmin({ fresh: true });
   const unread = items.filter((i) => i.status === "new").length;
 
   return (

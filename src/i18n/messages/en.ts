@@ -354,6 +354,10 @@ export const en = {
     mapTab: "Map",
     estimatedTotal: "Estimated total",
     perGuest: "per guest",
+    priceFromLargeGroup: "From (best group rate)",
+    tierSavings: "Group price ({tier}): {percent}% off vs 1 guest",
+    tierChildNote: "Children pay a fixed rate (no group discount).",
+    quoteUpdating: "Updating price…",
     includedBadge: "Included",
     mapCaption:
       "Map shows the tour region. Your guide confirms exact timing and order on the day.",
@@ -742,6 +746,10 @@ export const en = {
       "south-tangerang": "South Tangerang",
       airport: "Soekarno-Hatta",
     },
+    comingSoonTitle: "Car rental coming soon",
+    comingSoonBody:
+      "We are getting the fleet checkout ready. Tell us your dates and route — our team can arrange a car and driver in the meantime.",
+    comingSoonCta: "Contact us",
   },
   inspirationPage: {
     eyebrow: "Inspiration",
@@ -966,6 +974,84 @@ export const en = {
         {
           q: "Hotel pickup?",
           a: "Pickup within Jakarta hotel zones is included.",
+        },
+      ],
+    },
+    "jakarta-half-day-lunch": {
+      relatedInspiration: ["kota-tua-walking", "monas-first-visit", "wayang-first-timers", "jakarta-coffee"],
+      reviews: [
+        {
+          author: "Elena V.",
+          dateLabel: "April 2026",
+          rating: 5,
+          body: "Lunch break landed at the right time — we kept energy for Kota Tua and still had a long studio visit without rushing.",
+          verified: true,
+        },
+        {
+          author: "Rudi & Sinta",
+          dateLabel: "March 2026",
+          rating: 5,
+          body: "Set menu was tasty and fast. Kids loved the puppet stories after lunch.",
+          verified: true,
+        },
+      ],
+      stops: [
+        {
+          title: "Merdeka Square & Monas",
+          body: "Ceremonial heart of the capital and independence dioramas.",
+          lat: -6.175392,
+          lng: 106.827153,
+          mapQuery: "National Monument Monas Jakarta",
+        },
+        {
+          title: "Istiqlal & Jakarta Cathedral",
+          body: "Landmarks of harmony across the street from one another.",
+          lat: -6.1692,
+          lng: 106.8317,
+          mapQuery: "Istiqlal Mosque Jakarta",
+        },
+        {
+          title: "Kota Tua",
+          body: "Colonial lanes and photo stops before lunch.",
+          lat: -6.1352,
+          lng: 106.8133,
+          mapQuery: "Fatahillah Museum Jakarta Old Town",
+        },
+        {
+          title: "Set local lunch",
+          body: "Curated Indonesian set menu — vegetarian options on request when possible.",
+          lat: -6.135,
+          lng: 106.814,
+          mapQuery: "Kota Tua Jakarta restaurants",
+        },
+        {
+          title: "Makutharama Puppet Studio",
+          body: "Craftsmen, wayang kulit & golek, and Ramayana stories where puppets are made.",
+          lat: -6.135992,
+          lng: 106.812144,
+          mapQuery: "Makutharama Puppet Studio Jakarta",
+        },
+        {
+          title: "Sunda Kelapa",
+          body: "Historic harbor and Phinisi schooners if time allows.",
+          lat: -6.1278,
+          lng: 106.8075,
+          mapQuery: "Sunda Kelapa Harbor Jakarta",
+        },
+      ],
+      excludes: ["Personal expenses", "Gratuities", "Drinks beyond lunch set"],
+      faq: [
+        {
+          q: "Is lunch included?",
+          a: "Yes — a set local lunch is included on this route (not on the half-day without lunch).",
+        },
+        {
+          q: "Private or shared?",
+          a: "Choose VIP private car or shared transport at checkout.",
+        },
+        {
+          q: "Dietary needs?",
+          a: "Tell us in special requests — we will note vegetarian or allergies for the restaurant.",
         },
       ],
     },

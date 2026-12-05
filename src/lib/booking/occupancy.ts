@@ -16,6 +16,8 @@ export type OccupancyResult = {
   date: string;
   packageSlug: string;
   transport: "vip" | "shared";
+  /** True when a row exists on the availability sheet for this day. */
+  configured: boolean;
   capacity: number;
   used: number;
   remaining: number;
@@ -79,7 +81,8 @@ function capacityOverride(
   return null;
 }
 
-function defaultCapacity(
+/** Suggested seats when opening a new day in admin (not used for public booking until saved). */
+export function templateCapacity(
   snapshot: OccupancySnapshot,
   packageSlug: string,
   transport: "vip" | "shared",
@@ -155,18 +158,33 @@ function occupancyFromSnapshot(
   packageSlug: string,
   transport: "vip" | "shared",
 ): OccupancyResult {
-  const capacity =
-    capacityOverride(snapshot, date, packageSlug, transport) ??
-    defaultCapacity(snapshot, packageSlug, transport);
+  const override = capacityOverride(snapshot, date, packageSlug, transport);
+  const configured = override !== null;
+  const capacity = configured ? override : 0;
   const used = computeUsed(snapshot, date, packageSlug, transport);
   return {
     date,
     packageSlug,
     transport,
+    configured,
     capacity,
     used,
     remaining: Math.max(0, capacity - used),
   };
+}
+
+export async function getCapacityTemplates(
+  packageSlugs: string[],
+): Promise<Map<string, { shared: number; vip: number }>> {
+  const snapshot = await loadSnapshot();
+  const map = new Map<string, { shared: number; vip: number }>();
+  for (const slug of packageSlugs) {
+    map.set(slug, {
+      shared: templateCapacity(snapshot, slug, "shared"),
+      vip: templateCapacity(snapshot, slug, "vip"),
+    });
+  }
+  return map;
 }
 
 export async function getOccupancy(

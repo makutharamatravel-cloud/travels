@@ -51,7 +51,7 @@ const SECTIONS: { id: string; title: string; hint?: string; fields: FieldDef[] }
   {
     id: "pricing",
     title: "Harga & kartu",
-    hint: "Isi harga awal + diskon % → harga jual terisi otomatis (atau sebaliknya). Disimpan ke Sheet untuk kartu & diskon di website.",
+    hint: "Harga tamu utama dari Admin → Prices → Tier IDR (grup). Field di bawah hanya fallback jika tier kosong, atau untuk badge promosi.",
     fields: [
       { key: "price_compare_at", label: "Harga awal (coret)", placeholder: "$320" },
       { key: "discount_percent", label: "Diskon %", placeholder: "12" },

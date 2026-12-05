@@ -20,6 +20,7 @@ export type CarRentalCard = {
   bags: number;
   usdPerDay: number;
   image: string;
+  description?: string;
 };
 
 type Labels = {
@@ -240,6 +241,9 @@ export function CarRentalBrowser({
                   {car.typeLabel}
                 </p>
                 <h2 className="font-display mt-1 text-2xl text-charcoal">{car.name}</h2>
+                {car.description ? (
+                  <p className="mt-2 font-sans text-sm leading-relaxed text-charcoal/72">{car.description}</p>
+                ) : null}
                 <p className="mt-2 font-sans text-sm text-charcoal/65">
                   {fill(labels.seats, { n: car.seats })}
                   <span className="mx-1.5 text-stone-300">·</span>

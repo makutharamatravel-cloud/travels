@@ -1,5 +1,6 @@
 import { getSheetValues } from "@/lib/sheets/append";
 import { getCachedSheetValues } from "@/lib/sheets/cached";
+import { bustSheetTabCache } from "@/lib/sheets/sheet-store-cache";
 
 export type OrderRecord = {
   orderId: string;
@@ -32,8 +33,16 @@ export type OrderLineRecord = {
   subtotal: string;
 };
 
-export async function listOrderLines(): Promise<OrderLineRecord[]> {
-  const lineRows = await getCachedSheetValues("order_lines");
+async function readOrderLinesSheet(fresh: boolean): Promise<string[][]> {
+  if (fresh) {
+    bustSheetTabCache("order_lines");
+    return getSheetValues("order_lines");
+  }
+  return getCachedSheetValues("order_lines");
+}
+
+export async function listOrderLines(options?: { fresh?: boolean }): Promise<OrderLineRecord[]> {
+  const lineRows = await readOrderLinesSheet(Boolean(options?.fresh));
   if (lineRows.length < 2) return [];
   const lineHeaders = lineRows[0].map((h) => h.trim().toLowerCase());
   return lineRows
@@ -49,8 +58,17 @@ export async function listOrderLines(): Promise<OrderLineRecord[]> {
     .filter((l) => l.orderId);
 }
 
-export async function listOrders(): Promise<OrderRecord[]> {
-  const rows = await getCachedSheetValues("orders");
+async function readOrdersSheet(fresh: boolean): Promise<string[][]> {
+  if (fresh) {
+    bustSheetTabCache("orders");
+    return getSheetValues("orders");
+  }
+  return getCachedSheetValues("orders");
+}
+
+/** Admin & post-mutation reads should pass `{ fresh: true }` to skip TTL cache. */
+export async function listOrders(options?: { fresh?: boolean }): Promise<OrderRecord[]> {
+  const rows = await readOrdersSheet(Boolean(options?.fresh));
   if (rows.length < 2) return [];
   const headers = rows[0].map((h) => h.trim().toLowerCase());
   const data = rows.slice(1).filter((r) => r.some((c) => String(c).trim()));

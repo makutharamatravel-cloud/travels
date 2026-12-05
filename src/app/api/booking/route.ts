@@ -4,6 +4,7 @@ import {
   type BookingInput,
   type CarRentalInput,
 } from "@/lib/booking/create-order";
+import { isCarRentalPublic } from "@/lib/car-rental/public-feature";
 import { getLocale } from "@/i18n/get-locale";
 import { rememberOrderCookie } from "@/lib/booking/order-cookie";
 import { sendOrderReceivedEmail } from "@/lib/mail/messages";
@@ -21,6 +22,12 @@ export async function POST(request: Request) {
     const origin = requestOrigin(request);
 
     if (body.product === "car_rental") {
+      if (!(await isCarRentalPublic())) {
+        return Response.json(
+          { ok: false, error: "Car rental is not available yet. Please contact us." },
+          { status: 503 },
+        );
+      }
       const order = await createCarRentalOrder({
         vehicleSlug: body.vehicleSlug ?? "",
         city: body.city ?? "jakarta",

@@ -12,6 +12,7 @@ import { getLanguageConfig } from "@/lib/i18n/language-config";
 type HeaderVariant = "default" | "cinema";
 
 type PrefsProps = {
+  mobile?: boolean;
   visitorLang: string;
   visitorCurrency: string;
   enabledLanguages: Awaited<ReturnType<typeof getLanguageConfig>>["enabled"];
@@ -23,7 +24,7 @@ type PrefsProps = {
   tone: "header" | "overlay";
 };
 
-function HeaderPrefsBar(props: PrefsProps) {
+function HeaderPrefsBar({ mobile: _mobile, ...props }: PrefsProps) {
   return (
     <HeaderPrefsSwitchers
       tone={props.tone}

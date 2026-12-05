@@ -20,6 +20,7 @@ import {
 import { TourBookingTrust } from "@/components/tours/TourBookingTrust";
 import { TourItineraryMap } from "@/components/tours/TourItineraryMap";
 import { formatMoneyLocalized } from "@/lib/currency/currency-fx";
+import { useTourQuote } from "@/lib/pricing/use-tour-quote";
 import type { TourGuestReview, TourItineraryStop } from "@/lib/tours/itinerary-types";
 import type { TourPackage } from "@/lib/sheets/packages";
 import { tourBookingDetailHref } from "@/lib/tours/tour-links";
@@ -75,6 +76,10 @@ export type JourneyDetailLabels = {
   mapTab: string;
   estimatedTotal: string;
   perGuest: string;
+  priceFromLargeGroup: string;
+  tierSavings: string;
+  tierChildNote: string;
+  quoteUpdating: string;
   includedBadge: string;
   mapCaption: string;
   openInMaps: string;
@@ -129,7 +134,6 @@ export function JourneyDetailView({
   packageSlug,
   dateLocale = "en-US",
   vipUpgradeAmount = 0,
-  childPriceRatio = 1,
 }: {
   pkg: TourPackage;
   displayPrice: string;
@@ -147,12 +151,11 @@ export function JourneyDetailView({
   dateLocale?: string;
   /** Visitor-currency amount added once when VIP is selected. */
   vipUpgradeAmount?: number;
-  /** 1 = child pays the adult fare. */
-  childPriceRatio?: number;
 }) {
   const searchParams = useSearchParams();
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
+  const { quote, loading: quoteLoading, error: quoteError } = useTourQuote(packageSlug, adults, children);
   const [date, setDate] = useState("");
   const [startTime, setStartTime] = useState("");
   const [timeSlots, setTimeSlots] = useState<TimeSlotRow[]>([]);
@@ -175,14 +178,28 @@ export function JourneyDetailView({
   const scrollSentinelRef = useRef<HTMLDivElement>(null);
 
   const guestCount = adults + children;
-  const childUnit = unitPrice * childPriceRatio;
+  const effectiveAdultUnit = quote?.adultUnit ?? unitPrice;
+  const effectiveChildUnit = quote?.childUnit ?? 0;
   const vipFee = transport === "vip" ? vipUpgradeAmount : 0;
   const vipUpgradeLabel =
     vipUpgradeAmount > 0 ? formatMoneyLocalized(vipUpgradeAmount, currency) : "";
+  const guestSubtotal =
+    quote?.guestTotal ??
+    (effectiveAdultUnit > 0
+      ? effectiveAdultUnit * adults + effectiveChildUnit * children
+      : unitPrice * adults);
   const totalLabel = useMemo(() => {
-    if (unitPrice <= 0 && vipFee <= 0) return "—";
-    return formatMoneyLocalized(unitPrice * adults + childUnit * children + vipFee, currency);
-  }, [unitPrice, adults, children, childUnit, vipFee, currency]);
+    if (guestSubtotal <= 0 && vipFee <= 0) return "—";
+    return formatMoneyLocalized(guestSubtotal + vipFee, currency);
+  }, [guestSubtotal, vipFee, currency]);
+
+  const tierSavingsLine = useMemo(() => {
+    if (!quote?.usesTiers || !quote.tierLabel || quote.savingsPercent <= 0) return null;
+    return fill(labels.tierSavings, {
+      tier: quote.tierLabel,
+      percent: quote.savingsPercent,
+    });
+  }, [quote, labels.tierSavings]);
 
   const minDate = useMemo(() => earliestBookableIso(), []);
 
@@ -451,7 +468,9 @@ export function JourneyDetailView({
               {labels.perGuest}
             </p>
             <p className="font-display text-2xl leading-tight text-charcoal tabular-nums sm:text-[2.35rem]">
-              {displayPrice}
+              {effectiveAdultUnit > 0
+                ? formatMoneyLocalized(effectiveAdultUnit, currency)
+                : displayPrice}
             </p>
             {displayCompareAt?.trim() ? (
               <p className="font-sans text-xs text-charcoal/45 line-through tabular-nums">{displayCompareAt}</p>
@@ -468,12 +487,19 @@ export function JourneyDetailView({
             formattedTourDate={startTime ? `${formattedTourDate} · ${startTime}` : formattedTourDate}
             adults={adults}
             children={children}
-            displayPrice={displayPrice}
-            childDisplayPrice={
-              childPriceRatio === 1 ? displayPrice : formatMoneyLocalized(childUnit, currency)
+            displayPrice={
+              effectiveAdultUnit > 0
+                ? formatMoneyLocalized(effectiveAdultUnit, currency)
+                : displayPrice
             }
-            unitPrice={unitPrice}
-            childUnitPrice={childUnit}
+            childDisplayPrice={
+              effectiveChildUnit > 0
+                ? formatMoneyLocalized(effectiveChildUnit, currency)
+                : displayPrice
+            }
+            unitPrice={effectiveAdultUnit}
+            childUnitPrice={effectiveChildUnit}
+            tierSavingsLine={tierSavingsLine}
             vipUpgradeLabel={transport === "vip" ? vipUpgradeLabel : ""}
             currency={currency}
             totalLabel={totalLabel}
@@ -506,6 +532,19 @@ export function JourneyDetailView({
                 </div>
               </label>
             </div>
+
+            {quoteLoading ? (
+              <p className="mt-2 font-sans text-xs text-charcoal/45">{labels.quoteUpdating}</p>
+            ) : null}
+            {quoteError ? (
+              <p className="mt-2 font-sans text-xs text-red-700/80">{quoteError}</p>
+            ) : null}
+            {tierSavingsLine ? (
+              <p className="mt-2 font-sans text-xs text-emerald-800/90">{tierSavingsLine}</p>
+            ) : null}
+            {children > 0 && quote?.usesTiers ? (
+              <p className="mt-1 font-sans text-[11px] text-charcoal/50">{labels.tierChildNote}</p>
+            ) : null}
 
             <TourBookingCalendar
               packageSlug={packageSlug}
@@ -1008,6 +1047,7 @@ function TourAvailabilitySummary({
   features,
   detailHref,
   onChangeSelection,
+  tierSavingsLine = null,
 }: {
   labels: JourneyDetailLabels;
   formattedTourDate: string;
@@ -1017,6 +1057,7 @@ function TourAvailabilitySummary({
   childDisplayPrice: string;
   unitPrice: number;
   childUnitPrice: number;
+  tierSavingsLine?: string | null;
   vipUpgradeLabel: string;
   currency: string;
   totalLabel: string;
@@ -1033,6 +1074,9 @@ function TourAvailabilitySummary({
 
   return (
     <div className="mt-5">
+      {tierSavingsLine ? (
+        <p className="mb-2 font-sans text-xs text-emerald-800/90">{tierSavingsLine}</p>
+      ) : null}
       <BookingDetailRecap
         formattedTourDate={formattedTourDate}
         adults={adults}

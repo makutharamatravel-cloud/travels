@@ -142,10 +142,17 @@ export async function DELETE(
     return Response.json({ ok: false, error: "Order not found" }, { status: 404 });
   }
 
-  const removed = await deleteOrderFromSheets(orderId);
-  if (!removed) {
-    return Response.json({ ok: false, error: "Could not remove order row" }, { status: 500 });
+  try {
+    const removed = await deleteOrderFromSheets(orderId);
+    if (!removed) {
+      return Response.json(
+        { ok: false, error: "Order row not found in sheet (id mismatch?)" },
+        { status: 404 },
+      );
+    }
+    return Response.json({ ok: true });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Delete failed";
+    return Response.json({ ok: false, error: message }, { status: 500 });
   }
-
-  return Response.json({ ok: true });
 }

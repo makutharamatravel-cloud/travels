@@ -1,54 +1,81 @@
 import { getGoogleSheetsClient, getSpreadsheetId } from "@/lib/google-sheets";
 import { getSheetValues } from "@/lib/sheets/append";
+import { maxColumnCount, sheetClearTailRange, sheetWriteRange } from "@/lib/sheets/range";
+import { bustSheetTabCache } from "@/lib/sheets/sheet-store-cache";
 
-async function removeRowsWhere(
+async function removeRowsWhereIds(
   tab: string,
-  match: (headers: string[], row: string[]) => boolean,
-): Promise<boolean> {
-  const all = await getSheetValues(tab);
-  if (all.length < 1) return false;
+  idColumn: "id" | "order_id",
+  orderIds: Set<string>,
+): Promise<string[]> {
+  if (orderIds.size === 0) return [];
 
-  const headers = all[0].map((h) => h.toLowerCase());
+  const all = await getSheetValues(tab);
+  if (all.length < 1) return [];
+
+  const headers = all[0].map((h) => String(h).trim().toLowerCase());
+  const idIdx = headers.indexOf(idColumn);
+  if (idIdx < 0) {
+    throw new Error(`Tab "${tab}" has no "${idColumn}" column — cannot delete.`);
+  }
+
+  const removed: string[] = [];
   const kept: string[][] = [all[0]];
-  let removed = false;
+
   for (let i = 1; i < all.length; i++) {
-    if (match(headers, all[i])) {
-      removed = true;
+    const row = [...all[i]];
+    while (row.length < headers.length) row.push("");
+    const cellId = String(row[idIdx] ?? "").trim();
+    if (cellId && orderIds.has(cellId)) {
+      removed.push(cellId);
       continue;
     }
-    kept.push(all[i]);
+    kept.push(row);
   }
-  if (!removed) return false;
+
+  if (removed.length === 0) return [];
 
   const sheets = await getGoogleSheetsClient();
   const spreadsheetId = getSpreadsheetId();
+  const colCount = maxColumnCount(all);
+
   await sheets.spreadsheets.values.update({
     spreadsheetId,
-    range: `${tab}!A1:Z${Math.max(kept.length, 2)}`,
+    range: sheetWriteRange(tab, kept),
     valueInputOption: "USER_ENTERED",
     requestBody: { values: kept },
   });
+
   if (kept.length < all.length) {
     await sheets.spreadsheets.values.clear({
       spreadsheetId,
-      range: `${tab}!A${kept.length + 1}:Z${all.length}`,
+      range: sheetClearTailRange(tab, kept.length + 1, all.length, colCount),
     });
   }
-  return true;
+
+  bustSheetTabCache(tab);
+  return removed;
 }
 
 export async function deleteOrderFromSheets(orderId: string): Promise<boolean> {
-  const idIdxFrom = (headers: string[]) => headers.indexOf("id");
-  const orderIdxFrom = (headers: string[]) => headers.indexOf("order_id");
+  const id = orderId.trim();
+  if (!id) return false;
+  const want = new Set([id]);
+  const removed = await removeRowsWhereIds("orders", "id", want);
+  await removeRowsWhereIds("order_lines", "order_id", want);
+  return removed.includes(id);
+}
 
-  const orderRemoved = await removeRowsWhere("orders", (headers, row) => {
-    const idIdx = idIdxFrom(headers);
-    return idIdx >= 0 && row[idIdx] === orderId;
-  });
-  await removeRowsWhere("order_lines", (headers, row) => {
-    const orderIdx = orderIdxFrom(headers);
-    return orderIdx >= 0 && row[orderIdx] === orderId;
-  });
+export async function deleteOrdersFromSheets(
+  orderIds: string[],
+): Promise<{ deleted: string[]; failed: string[] }> {
+  const want = new Set(orderIds.map((id) => id.trim()).filter(Boolean));
+  if (want.size === 0) return { deleted: [], failed: [] };
 
-  return orderRemoved;
+  const removedFromOrders = await removeRowsWhereIds("orders", "id", want);
+  await removeRowsWhereIds("order_lines", "order_id", want);
+
+  const deleted = [...new Set(removedFromOrders)];
+  const failed = [...want].filter((id) => !deleted.includes(id));
+  return { deleted, failed };
 }

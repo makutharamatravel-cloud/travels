@@ -2,7 +2,7 @@ import { getGoogleSheetsClient, getSpreadsheetId } from "@/lib/google-sheets";
 import { appendSheetRows, getSheetValues } from "@/lib/sheets/append";
 import { maxColumnCount, sheetClearTailRange, sheetWriteRange } from "@/lib/sheets/range";
 
-async function writeTabRows(tab: string, rows: string[][]): Promise<void> {
+export async function writeTabRows(tab: string, rows: string[][]): Promise<void> {
   const sheets = await getGoogleSheetsClient();
   const spreadsheetId = getSpreadsheetId();
   const colCount = maxColumnCount(rows);

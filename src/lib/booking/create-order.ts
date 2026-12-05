@@ -1,5 +1,4 @@
 import { earliestBookableIso } from "@/lib/booking/lead-time";
-import { parsePriceDisplay } from "@/lib/booking/prices";
 import {
   eachRentalDate,
   getRentalVehicle,
@@ -16,7 +15,9 @@ import { getPackages, type TourPackage } from "@/lib/sheets/packages";
 import { getOrderById } from "@/lib/booking/get-order";
 import { assertStartTime } from "@/lib/booking/time-occupancy";
 import { isStartTime, slotsForBucket, withStartTime } from "@/lib/booking/time-slots";
-import { getPriceAdjustments, tourTotal } from "@/lib/pricing/adjustments";
+import { getPriceAdjustments } from "@/lib/pricing/adjustments";
+import { getTourQuote } from "@/lib/pricing/get-tour-quote";
+import { getPackageTierMap } from "@/lib/sheets/package-price-tiers";
 
 export type BookingLineInput = {
   packageSlug: string;
@@ -74,6 +75,10 @@ export function validateBooking(input: BookingInput): string | null {
       return "Book at least one day ahead. Same-day tours are closed.";
     }
     if (line.qty < 1 || line.qty > 30) return "Guest count must be between 1 and 30.";
+    const adults = line.adults && line.adults > 0 ? line.adults : line.qty;
+    const children = line.children && line.children > 0 ? line.children : 0;
+    if (children > 0 && adults < 1) return "Children must travel with at least one adult.";
+    if (adults + children > 30) return "Guest count must be between 1 and 30.";
   }
   if (!input.startTime || !isStartTime(input.startTime)) return "Pick a pickup time.";
   return null;
@@ -83,41 +88,43 @@ async function buildOrderPayload(input: BookingInput) {
   const packages = await getPackages();
   const bySlug = packageMap(packages);
   const adjustments = await getPriceAdjustments();
+  const tierMap = await getPackageTierMap();
   const resolvedLines: CreatedOrder["lines"] = [];
   let total = 0;
 
   for (const line of input.lines) {
     const pkg = bySlug.get(line.packageSlug);
     if (!pkg) throw new Error(`Unknown package: ${line.packageSlug}`);
-    const unit = parsePriceDisplay(pkg.price);
     const adults = line.adults && line.adults > 0 ? line.adults : line.qty;
     const children = line.children && line.children > 0 ? line.children : 0;
-    const priced = tourTotal({
-      adultUnit: unit,
+    const quote = await getTourQuote({
+      packageSlug: line.packageSlug,
       adults,
       children,
+      legacyPriceDisplay: pkg.price,
       childPricePercent: adjustments.childPricePercent,
-      vip: false,
-      vipFee: 0,
+      tierTable: tierMap.get(line.packageSlug) ?? null,
     });
-    total += priced.guestTotal;
+    const lineUsd = Math.round(quote.guestTotalUsd * 100) / 100;
+    total += lineUsd;
     resolvedLines.push({
       packageSlug: line.packageSlug,
       title: pkg.name,
       tourDate: line.tourDate,
       qty: adults + children,
-      subtotal: priced.guestTotal,
+      subtotal: lineUsd,
     });
   }
 
   if (input.transport === "vip" && adjustments.vipUpgradeUsd > 0 && resolvedLines[0]) {
-    total += adjustments.vipUpgradeUsd;
+    const vipCharge = adjustments.vipUpgradeUsd;
+    total += vipCharge;
     resolvedLines.push({
       packageSlug: "adjust:vip",
       title: "VIP private car",
       tourDate: resolvedLines[0].tourDate,
       qty: 1,
-      subtotal: adjustments.vipUpgradeUsd,
+      subtotal: vipCharge,
     });
   }
 
@@ -159,10 +166,6 @@ export async function createBookingOrder(input: BookingInput): Promise<CreatedOr
       for (const line of input.lines) {
         const pkg = bySlug.get(line.packageSlug);
         if (!pkg) throw new Error(`Unknown package: ${line.packageSlug}`);
-        const offered = slotsForBucket(pkg.durationBucket);
-        if (!offered.some((slot) => slot.time === input.startTime)) {
-          throw new Error("That pickup time is not offered for this tour.");
-        }
         await assertStartTime({
           date: line.tourDate,
           packageSlug: line.packageSlug,

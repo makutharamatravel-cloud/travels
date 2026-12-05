@@ -8,7 +8,8 @@ import { isBookableDate } from "@/lib/booking/lead-time";
 import { listTimeSlots } from "@/lib/booking/time-occupancy";
 import { formatMoneyLocalized } from "@/lib/currency/currency-fx";
 import { getVisitorPackageQuotes, getVisitorPricing } from "@/lib/currency/visitor-pricing";
-import { getPriceAdjustments, tourTotal } from "@/lib/pricing/adjustments";
+import { getPriceAdjustments } from "@/lib/pricing/adjustments";
+import { getTourQuote, roundVisitorMoney, vipFeeInVisitorCurrency } from "@/lib/pricing/get-tour-quote";
 import { fill } from "@/lib/strings/fill-template";
 import { parseTourBookingQuery } from "@/lib/tours/booking-query";
 import { tourBookingEditHref } from "@/lib/tours/tour-links";
@@ -58,26 +59,26 @@ export default async function BookingDetailPage({ searchParams }: Props) {
 
   const pricing = await getVisitorPricing();
   const quotes = await getVisitorPackageQuotes([pkg]);
-  const unitPrice = quotes.unitBySlug[parsed.packageSlug] ?? 0;
-  const displayPrice = pricing.formatPrice(pkg.price);
 
   const dateLocale = locale === "id" ? "id-ID" : "en-US";
   const formattedTourDate = formatTourDate(parsed.date, dateLocale);
 
   const adjustments = await getPriceAdjustments();
-  const perUsd = pricing.unitInVisitorCurrency("1") || 1;
-  const vipFee = parsed.transport === "vip" ? Math.round(adjustments.vipUpgradeUsd * perUsd) : 0;
-  const priced = tourTotal({
-    adultUnit: unitPrice,
+  const quote = await getTourQuote({
+    packageSlug: parsed.packageSlug,
     adults: parsed.adults,
     children: parsed.children,
+    legacyPriceDisplay: pkg.price,
     childPricePercent: adjustments.childPricePercent,
-    vip: parsed.transport === "vip",
-    vipFee,
   });
-  const subtotalLabel =
-    unitPrice > 0 ? formatMoneyLocalized(priced.guestTotal, quotes.currency) : "—";
-  const totalLabel = formatMoneyLocalized(priced.total, quotes.currency);
+  const unitPrice = roundVisitorMoney(quote.adultUnit);
+  const displayPrice =
+    unitPrice > 0 ? formatMoneyLocalized(unitPrice, quote.currency) : pricing.formatPrice(pkg.price);
+  const vipFee =
+    parsed.transport === "vip" ? await vipFeeInVisitorCurrency(adjustments.vipUpgradeUsd) : 0;
+  const guestTotal = roundVisitorMoney(quote.guestTotal);
+  const subtotalLabel = guestTotal > 0 ? formatMoneyLocalized(guestTotal, quote.currency) : "—";
+  const totalLabel = formatMoneyLocalized(guestTotal + vipFee, quote.currency);
   const vipFeeLabel = vipFee > 0 ? formatMoneyLocalized(vipFee, quotes.currency) : null;
 
   const slots = await listTimeSlots({
@@ -142,7 +143,7 @@ export default async function BookingDetailPage({ searchParams }: Props) {
             formattedTourDate={formattedTourDate}
             displayPrice={displayPrice}
             unitPrice={unitPrice}
-            currency={quotes.currency}
+            currency={quote.currency}
             subtotalLabel={subtotalLabel}
             totalLabel={totalLabel}
             vipFeeLabel={vipFeeLabel}

@@ -345,6 +345,10 @@ export const id = {
     mapTab: "Peta",
     estimatedTotal: "Estimasi total",
     perGuest: "per tamu",
+    priceFromLargeGroup: "Mulai dari (grup terbaik)",
+    tierSavings: "Harga grup ({tier}): hemat {percent}% vs 1 tamu",
+    tierChildNote: "Anak tarif tetap (tanpa diskon grup).",
+    quoteUpdating: "Memperbarui harga…",
     includedBadge: "Termasuk",
     mapCaption:
       "Peta menunjukkan wilayah tur. Pemandu mengonfirmasi urutan dan waktu di hari tur.",
@@ -736,6 +740,10 @@ export const id = {
       "south-tangerang": "Tangerang Selatan",
       airport: "Soekarno-Hatta",
     },
+    comingSoonTitle: "Sewa mobil segera hadir",
+    comingSoonBody:
+      "Kami sedang menyiapkan checkout armada. Ceritakan tanggal dan rute Anda — tim kami bisa bantu mobil dan sopir sementara.",
+    comingSoonCta: "Hubungi kami",
   },
   inspirationPage: {
     eyebrow: "Inspirasi",
@@ -954,6 +962,75 @@ export const id = {
         { q: "Jemput hotel?", a: "Jemput area hotel Jakarta termasuk." },
       ],
     },
+    "jakarta-half-day-lunch": {
+      relatedInspiration: ["kota-tua-walking", "monas-first-visit", "wayang-first-timers", "jakarta-coffee"],
+      reviews: [
+        {
+          author: "Elena V.",
+          dateLabel: "April 2026",
+          rating: 5,
+          body: "Jeda makan siang pas waktunya — masih bertenaga untuk Kota Tua dan studio wayang tanpa terburu.",
+          verified: true,
+        },
+        {
+          author: "Rudi & Sinta",
+          dateLabel: "Maret 2026",
+          rating: 5,
+          body: "Menu set enak dan cepat. Anak-anak suka cerita wayang setelah makan.",
+          verified: true,
+        },
+      ],
+      stops: [
+        {
+          title: "Monas & Lapangan Merdeka",
+          body: "Ikon kota dan diorama kemerdekaan.",
+          lat: -6.175392,
+          lng: 106.827153,
+          mapQuery: "Monumen Nasional Monas Jakarta",
+        },
+        {
+          title: "Istiqlal & Katedral",
+          body: "Landmark harmoni bersebelahan.",
+          lat: -6.1692,
+          lng: 106.8317,
+          mapQuery: "Masjid Istiqlal Jakarta",
+        },
+        {
+          title: "Kota Tua",
+          body: "Jalan kolonial dan foto sebelum makan siang.",
+          lat: -6.1352,
+          lng: 106.8133,
+          mapQuery: "Museum Fatahillah Kota Tua Jakarta",
+        },
+        {
+          title: "Makan siang set lokal",
+          body: "Menu Indonesia pilihan — opsi vegetarian jika diminta lebih awal.",
+          lat: -6.135,
+          lng: 106.814,
+          mapQuery: "Restoran Kota Tua Jakarta",
+        },
+        {
+          title: "Studio Wayang Makutharama",
+          body: "Pengrajin, kulit & golek, cerita Ramayana di tempat wayang dibuat.",
+          lat: -6.135992,
+          lng: 106.812144,
+          mapQuery: "Makutharama Puppet Studio Jl Kali Besar Timur Jakarta",
+        },
+        {
+          title: "Sunda Kelapa",
+          body: "Pelabuhan bersejarah jika waktu memungkinkan.",
+          lat: -6.1278,
+          lng: 106.8075,
+          mapQuery: "Pelabuhan Sunda Kelapa Jakarta",
+        },
+      ],
+      excludes: ["Pengeluaran pribadi", "Tip", "Minuman di luar menu set"],
+      faq: [
+        { q: "Makan siang termasuk?", a: "Ya — menu set lokal termasuk (tidak ada di paket setengah hari tanpa makan siang)." },
+        { q: "Privat atau berbagi?", a: "Pilih VIP atau mobil berbagi saat checkout." },
+        { q: "Kebutuhan makanan?", a: "Tulis di permintaan khusus — vegetarian/alergi akan kami sampaikan ke restoran." },
+      ],
+    },
     "jakarta-full-day": {
       relatedInspiration: ["jakarta-coffee", "family-jakarta-tips", "studio-visit-checklist", "souvenirs-kota-tua"],
       reviews: [
@@ -1094,7 +1171,6 @@ export const id = {
     paymentTitle: "Bagaimana Anda ingin membayar?",
     payNow: "Bayar sekarang",
     payNowHint: "Pembayaran kartu aman — Visa, Mastercard, dan American Express lewat Midtrans.",
-    payNowHint: "Salin nomor pembayaran, bayar, lalu kirim bukti lewat WhatsApp.",
     payCash: "Bayar tunai",
     payCashHint: "Pada hari tur, bayar langsung ke pemandu atau sopir",
     priceDetailsHeading: "Rincian harga",
@@ -1112,7 +1188,6 @@ export const id = {
   },
   paymentPage: {
     eyebrow: "Pembayaran aman",
-    eyebrow: "Pembayaran",
     title: "Transfer pembayaran",
     orderLine: "Pesanan {orderId} · Total {total}",
     reserveNote:
@@ -1241,7 +1316,6 @@ export const id = {
     total: "Estimasi total",
     submit: "Lanjut ke pembayaran",
     paymentNote: "Langkah berikutnya: pembayaran aman (Midtrans).",
-    paymentNote: "Langkah berikutnya: transfer nominalnya dan kirim bukti.",
     slotsLeft: "{remaining} dari {capacity} {unit} tersisa pada tanggal ini.",
     fullyBooked:
       "Tanggal ini penuh untuk transport Anda — pilih tanggal lain atau ganti VIP/shared.",

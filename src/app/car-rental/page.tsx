@@ -5,6 +5,7 @@ import { SiteShell } from "@/components/SiteShell";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getLocale } from "@/i18n/get-locale";
 import { RENTAL_VEHICLES } from "@/lib/car-rental/catalog";
+import { isCarRentalPublic } from "@/lib/car-rental/public-feature";
 import { getVisitorPricing } from "@/lib/currency/visitor-pricing";
 import { getPriceAdjustments } from "@/lib/pricing/adjustments";
 
@@ -32,22 +33,45 @@ function rentalNeedle(query: string): string {
 export default async function CarRentalPage({ searchParams }: Props) {
   const locale = await getLocale();
   const page = getDictionary(locale).carRentalPage;
+  const rentalPublic = await isCarRentalPublic();
+
+  if (!rentalPublic) {
+    return (
+      <SiteShell>
+        <section className="px-6 py-14 lg:px-8 lg:py-20">
+          <div className="mx-auto max-w-2xl text-center">
+            <PageIntro eyebrow={page.eyebrow} title={page.comingSoonTitle} subtitle={page.comingSoonBody} />
+            <Link href="/contact" className="laora-dest-cta laora-dest-cta--charcoal mt-10 inline-block px-6 py-3">
+              {page.comingSoonCta}
+            </Link>
+          </div>
+        </section>
+      </SiteShell>
+    );
+  }
+
   const query = ((await searchParams).q ?? "").trim();
   const needle = rentalNeedle(query);
   const pricing = await getVisitorPricing();
   const perUsd = pricing.unitInVisitorCurrency("1") || 1;
   const adjustments = await getPriceAdjustments();
-  const rateBySlug = new Map(adjustments.cars.map((car) => [car.slug, car.usdPerDay]));
+  const carBySlug = new Map(adjustments.cars.map((car) => [car.slug, car]));
 
-  const catalog = RENTAL_VEHICLES.map((car) => ({
-    slug: car.slug,
-    name: car.name,
-    typeLabel: locale === "id" ? car.typeId : car.typeEn,
-    seats: car.seats,
-    bags: car.bags,
-    usdPerDay: rateBySlug.get(car.slug) ?? car.usdPerDay,
-    image: car.image,
-  }));
+  const catalog = RENTAL_VEHICLES.map((car) => {
+    const row = carBySlug.get(car.slug);
+    const description =
+      locale === "id" ? (row?.descId ?? "").trim() : (row?.descEn ?? "").trim();
+    return {
+      slug: car.slug,
+      name: car.name,
+      typeLabel: locale === "id" ? car.typeId : car.typeEn,
+      seats: car.seats,
+      bags: car.bags,
+      usdPerDay: row?.usdPerDay ?? car.usdPerDay,
+      image: row?.image ?? car.image,
+      description: description || undefined,
+    };
+  });
   const matched = needle
     ? catalog.filter(
         (car) =>

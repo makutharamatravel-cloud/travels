@@ -8,9 +8,10 @@ Create **tabs** (sheets) with **row 1 = headers** exactly as below. Row 2+ = dat
 
 ## `packages`
 
-| slug | title_en | title_id | price_display | price_compare_at | discount_percent | rating | review_count | duration_bucket | duration_label | location | day_type | badge | price_note | description_en | description_id | features | features_id | popular | active | cta | cta_id | hero_image_url |
+| slug | title_en | title_id | price_display | price_compare_at | discount_percent | rating | review_count | duration_bucket | duration_label | location | day_type | badge | price_note | description_en | description_id | features | features_id | popular | popular_rank | active | cta | cta_id | hero_image_url |
 |------|----------|---------------|------------|----------|---------|--------|-----|
-| jakarta-half-day | Jakarta City Half Day Tour | $185 | per guest | Private guide\|Studio visit\|Museum stops | false | true | Book Now |
+| jakarta-half-day | Jakarta City Half Day Tour | … | per guest | … | false | true | Book Now |
+| jakarta-half-day-lunch | Jakarta City Half-Day Tour with Lunch | … | lunch included | … | false | true | Book Now |
 | jakarta-full-day | Jakarta City Full Day Tour | $285 | most popular | Full-day guide\|Lunch included\|All fees | true | true | Book Now |
 
 `features`: separate items with `|` (pipe).
@@ -18,6 +19,27 @@ Create **tabs** (sheets) with **row 1 = headers** exactly as below. Row 2+ = dat
 `duration_bucket` (untuk filter pencarian): `half` | `full` | `multi`. Jika kosong, website menebak dari `slug` (mis. `jakarta-half-day` → half, `jakarta-full-day` → full).
 
 `hero_image_url`: foto besar di `/journeys/[slug]` — upload via admin, path `/journeys/{slug}.jpg`, URL eksternal, kosong = file lokal `public/journeys/{slug}.*`, atau `none` tanpa gambar.
+
+`price_display` / `discount_percent`: dipakai hanya jika tab **`package_price_tiers`** kosong untuk slug itu, atau untuk badge promosi. Harga checkout utama = tier IDR.
+
+## `package_price_tiers`
+
+Harga operasional **IDR** — website mengonversi ke mata uang tamu (USD/IDR dll.) via `idr_per_usd` / Admin → Currencies.
+
+| package_slug | guest_type | tier | price_idr |
+|--------------|------------|------|-----------|
+| jakarta-half-day | adult | solo | 1600000 |
+| jakarta-half-day | adult | pax_2_4 | 1000000 |
+| jakarta-half-day | child | flat | 300000 |
+
+`guest_type`: `adult` | `child`
+
+`tier` (dewasa): `solo` | `solo_one_child` | `pax_2_4` | `pax_5_8` | `pax_9_14` | `pax_15_plus`  
+`tier` (anak): `flat` — tarif anak tetap, tidak ikut diskon grup.
+
+Pilih tier dewasa dari jumlah **dewasa** (1 pax; 1 dewasa + anak → `solo_one_child`; 2–4 → `pax_2_4`; …). Kelola lewat **Admin → Prices → Tier IDR**.
+
+Seed: `node scripts/fix-spreadsheet.mjs` (jika tab belum berisi data).
 
 ## `characters`
 
@@ -82,11 +104,16 @@ Email: each submission also notifies `EMAIL_STUDIO` (and sends a receipt to the 
 
 | order_id | package_slug | tour_date | qty | subtotal |
 
-## `availability` (optional overrides)
+## `availability` (hari dibuka untuk booking)
 
-| date | package_slug | transport | capacity | booked |
+| date | package_slug | transport | capacity | departure_times | booked |
 
-Leave `booked` for the website; edit `capacity` to cap guests/cars per day.
+- **Tanpa baris untuk tanggal itu** → website menampilkan **0 slot** (hari tutup).
+- `capacity` = kursi **per jam jemput** (bukan total harian).
+- `departure_times` = jam yang ditawarkan, pisah koma, mis. `08:00,09:00,13:00,14:00`. Kosong = default tur (`duration_bucket`).
+- `booked` = opsional / legacy; jangan taruh jam jemput di sini.
+
+Atur lewat **Admin → Capacity** (kalender); atau edit baris di Sheet.
 
 ## `vehicles` / `guides`
 
@@ -94,7 +121,9 @@ Leave `booked` for the website; edit `capacity` to cap guests/cars per day.
 
 ---
 
-**Tip:** You can delete empty `Sheet1` after tabs exist, or rename `Sheet1` to `README` with a note.
+**Tampilan Sheet (UI):** jalankan `node scripts/format-spreadsheet.mjs` — README di depan, header rapi, filter, zebra rows, tab lama disembunyikan.
+
+**Tip:** You can delete empty `Sheet1` after tabs exist. Use tab `README` as the in-sheet guide.
 
 ## Re-sync from local Excel
 

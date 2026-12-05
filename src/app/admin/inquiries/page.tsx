@@ -9,7 +9,7 @@ export const instant = false;
 export default async function AdminInquiriesPage() {
   if (!(await isAdminAuthenticated())) redirect("/admin/login");
 
-  const inquiries = await listInquiries();
+  const inquiries = await listInquiries({ fresh: true });
   const unread = inquiries.filter((i) => i.status !== "read").length;
 
   return (
