@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { OccupancyResult } from "@/lib/booking/occupancy";
 import { parseDepartureTimesInput } from "@/lib/booking/departure-times";
-import { slotsForBucket } from "@/lib/booking/time-slots";
+import { normalizeStartTime, slotsForBucket } from "@/lib/booking/time-slots";
 import type { DurationBucket } from "@/lib/sheets/packages";
 import { AdminTableWrap } from "@/components/admin/admin-ui";
 
@@ -127,31 +127,84 @@ function PickupTimeChips({
   onChange: (next: Set<string>) => void;
   disabled?: boolean;
 }) {
+  const [draft, setDraft] = useState("");
+  const [timeError, setTimeError] = useState<string | null>(null);
+  const shown = useMemo(() => {
+    return [...new Set([...times, ...selected])].sort();
+  }, [times, selected]);
+
+  function addDraft() {
+    const time = normalizeStartTime(draft);
+    if (!time) {
+      setTimeError("Pakai format 07:30 atau 10:00.");
+      return;
+    }
+    const next = new Set(selected);
+    next.add(time);
+    onChange(next);
+    setDraft("");
+    setTimeError(null);
+  }
+
   return (
-    <div className="flex flex-wrap gap-2">
-      {times.map((time) => {
-        const on = selected.has(time);
-        return (
-          <button
-            key={time}
-            type="button"
-            disabled={disabled}
-            onClick={() => {
-              const next = new Set(selected);
-              if (on) next.delete(time);
-              else next.add(time);
-              onChange(next);
-            }}
-            className={`rounded-full border px-3 py-1 font-mono text-xs tabular-nums transition ${
-              on
-                ? "border-charcoal bg-charcoal text-parchment"
-                : "border-stone-300 bg-white text-charcoal hover:border-gold"
-            } disabled:opacity-50`}
-          >
-            {time}
-          </button>
-        );
-      })}
+    <div>
+      <div className="flex flex-wrap gap-2">
+        {shown.map((time) => {
+          const on = selected.has(time);
+          const custom = !times.includes(time);
+          return (
+            <button
+              key={time}
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                const next = new Set(selected);
+                if (on) next.delete(time);
+                else next.add(time);
+                onChange(next);
+              }}
+              className={`rounded-full border px-3 py-1 font-mono text-xs tabular-nums transition ${
+                on
+                  ? "border-charcoal bg-charcoal text-parchment"
+                  : "border-stone-300 bg-white text-charcoal hover:border-gold"
+              } disabled:opacity-50`}
+              title={custom ? "Jam yang Anda tambahkan" : undefined}
+            >
+              {time}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <input
+          type="time"
+          step={300}
+          disabled={disabled}
+          value={draft}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setTimeError(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              addDraft();
+            }
+          }}
+          className="input-admin h-9 w-32 font-mono text-xs"
+          aria-label="Tambah jam jemput"
+        />
+        <button
+          type="button"
+          disabled={disabled || !draft}
+          onClick={addDraft}
+          className="rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-charcoal hover:border-charcoal disabled:opacity-50"
+        >
+          Tambah jam
+        </button>
+        <span className="text-[11px] text-charcoal/45">Klik chip untuk nyalakan atau matikan.</span>
+      </div>
+      {timeError ? <p className="mt-1 text-xs text-red-700">{timeError}</p> : null}
     </div>
   );
 }
