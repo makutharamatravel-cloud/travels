@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdminVercelSheetsBanner } from "@/components/admin/AdminVercelSheetsBanner";
 
 export const metadata: Metadata = {
   title: "Admin | Makutharama",
@@ -9,5 +10,10 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <>
+      <AdminVercelSheetsBanner />
+      {children}
+    </>
+  );
 }

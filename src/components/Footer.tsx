@@ -1,13 +1,10 @@
-import Image from "next/image";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { FooterContactBar } from "@/components/footer/FooterContactBar";
-import { FooterPartnerLogos } from "@/components/footer/FooterPartnerLogos";
 import { FooterPaymentCardMarks } from "@/components/footer/FooterPaymentCardMarks";
 import { FooterSocialLinks } from "@/components/footer/FooterSocialLinks";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getLocale } from "@/i18n/get-locale";
-import { brandAssets } from "@/lib/brand";
 
 function FooterLinkList({
   title,
@@ -77,26 +74,6 @@ export async function Footer() {
             </p>
             <p className="mt-1 font-sans text-[10px] text-parchment/55">{footer.paymentSub}</p>
             <FooterPaymentCardMarks className="mt-3" />
-            <p className="mt-8 font-sans text-[9px] font-bold tracking-[0.16em] text-parchment/45 uppercase">
-              {footer.partnersHeading}
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <Image
-                src={brandAssets.tripadvisor.src}
-                alt={brandAssets.tripadvisor.alt}
-                width={brandAssets.tripadvisor.width}
-                height={brandAssets.tripadvisor.height}
-                className="h-14 w-auto max-w-[9.5rem] object-contain"
-              />
-              <Image
-                src={brandAssets.travelers10k.src}
-                alt={brandAssets.travelers10k.alt}
-                width={brandAssets.travelers10k.width}
-                height={brandAssets.travelers10k.height}
-                className="h-11 w-auto max-w-[8.5rem] object-contain"
-              />
-            </div>
-            <FooterPartnerLogos className="mt-4" />
           </div>
         </div>
 

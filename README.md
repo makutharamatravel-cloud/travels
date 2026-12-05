@@ -23,7 +23,10 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ```env
 GOOGLE_SHEETS_ID=
+# Local: path to JSON file
 GOOGLE_APPLICATION_CREDENTIALS=./.secrets/google-service-account.json
+# Vercel / serverless: paste the full service account JSON on one line (file paths do not deploy)
+GOOGLE_SERVICE_ACCOUNT_JSON=
 # Opsional — autocomplete jemput & drop-off di /booking/detail (Geoapify, gratis)
 GEOAPIFY_API_KEY=
 # Opsional — admin destinasi (Google Places)

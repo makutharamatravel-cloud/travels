@@ -11,6 +11,7 @@ export type TourCalendarLabels = {
   legendAvailable: string;
   legendLimited: string;
   legendFull: string;
+  legendClosed: string;
   spotsLeft: string;
   usage: string;
   legendBooked: string;
@@ -25,13 +26,14 @@ type CalendarDeparture = { time: string; remaining: number };
 
 type DayOcc = {
   date: string;
+  configured?: boolean;
   capacity: number;
   used: number;
   remaining: number;
   departures?: CalendarDeparture[];
 };
 
-type DayTone = "past" | "full" | "limited" | "available" | "unknown";
+type DayTone = "past" | "closed" | "full" | "limited" | "available" | "unknown";
 
 function fill(template: string, vars: Record<string, string | number>) {
   return Object.entries(vars).reduce(
@@ -53,7 +55,9 @@ function toneForDay(
 ): DayTone {
   if (iso < todayIso) return "past";
   if (loadError) return "unknown";
-  if (!occ || occ.remaining <= 0) return "full";
+  const open = occ ? (occ.configured ?? occ.capacity > 0) : false;
+  if (!occ || !open) return "closed";
+  if (occ.remaining <= 0) return "full";
   if (occ.remaining < guestNeed) return "full";
   if (occ.remaining <= 2 || occ.remaining / Math.max(1, occ.capacity) <= 0.25) return "limited";
   return "available";
@@ -69,6 +73,7 @@ function toneDotClass(tone: DayTone): string {
   if (tone === "full") return "bg-red-300 ring-red-400/70";
   if (tone === "limited") return "bg-amber-300 ring-amber-400/60";
   if (tone === "available") return "bg-white ring-stone-300";
+  if (tone === "closed") return "bg-stone-300/80 ring-stone-400/50";
   if (tone === "unknown") return "bg-stone-200 ring-stone-300";
   return "bg-transparent ring-transparent";
 }
@@ -318,13 +323,19 @@ export function TourBookingCalendar({
             const tone = toneForDay(cell.iso, occ, todayIso, need, loadError);
             const selected = value === cell.iso && cell.iso >= todayIso;
             const disabled =
-              tone === "past" || cell.iso < todayIso || tone === "unknown" || tone === "full";
+              tone === "past" ||
+              cell.iso < todayIso ||
+              tone === "unknown" ||
+              tone === "closed" ||
+              tone === "full";
 
             const toneClass =
               tone === "full"
                 ? "border-red-200/80 bg-red-50/90 text-red-900/55"
                 : tone === "limited"
                   ? "border-amber-300/80 bg-amber-50/90 text-charcoal"
+                  : tone === "closed"
+                    ? "border-stone-200/70 bg-stone-100/90 text-charcoal/35"
                   : tone === "unknown"
                     ? "border-stone-200/60 bg-stone-50/80 text-charcoal/40"
                     : tone === "past"
@@ -350,7 +361,7 @@ export function TourBookingCalendar({
                 } ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
               >
                 <span className="font-sans text-sm font-semibold tabular-nums leading-none">{cell.day}</span>
-                {tone !== "past" && tone !== "unknown" ? (
+                {tone !== "past" && tone !== "unknown" && tone !== "closed" ? (
                   <span
                     className={`h-1.5 w-1.5 shrink-0 rounded-full ring-1 ${toneDotClass(tone)}`}
                     aria-hidden
@@ -398,6 +409,10 @@ export function TourBookingCalendar({
           <li className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-red-200 ring-1 ring-red-300/80" />
             {labels.legendFull}
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-stone-300 ring-1 ring-stone-400/60" />
+            {labels.legendClosed}
           </li>
           <li className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-gold ring-1 ring-gold/50" />

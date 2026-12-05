@@ -192,6 +192,7 @@ export default async function JourneyDetailPage({ params }: Props) {
             legendAvailable: detail.calendarLegendAvailable,
             legendLimited: detail.calendarLegendLimited,
             legendFull: detail.calendarLegendFull,
+            legendClosed: detail.calendarLegendClosed,
             spotsLeft: detail.calendarSpotsLeft,
             usage: detail.calendarUsage,
             legendBooked: detail.calendarLegendBooked,

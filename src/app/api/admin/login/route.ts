@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   }
 
   const jar = await cookies();
-  jar.set(adminSessionCookieName, adminSessionToken(), adminSessionCookieOptions());
+  jar.set(adminSessionCookieName, adminSessionToken(), adminSessionCookieOptions(request));
 
   return Response.json({ ok: true });
 }

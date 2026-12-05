@@ -43,6 +43,7 @@ export function fallbackCalendarMonth(
     const remaining = isBookableDate(iso) ? cap : 0;
     days.push({
       date: iso,
+      configured: isBookableDate(iso),
       capacity: cap,
       used: 0,
       remaining,

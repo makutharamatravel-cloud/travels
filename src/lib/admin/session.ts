@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { requestIsHttps } from "@/lib/admin/request-https";
 
 const COOKIE = "makutharama_admin";
 const SESSION_SALT = "makutharama-admin-session-v1";
@@ -38,7 +39,7 @@ export async function isAdminAuthenticated(): Promise<boolean> {
 
 export const adminSessionCookieName = COOKIE;
 
-export function adminSessionCookieOptions(): {
+export function adminSessionCookieOptions(request: Request): {
   httpOnly: boolean;
   sameSite: "lax";
   secure: boolean;
@@ -48,7 +49,8 @@ export function adminSessionCookieOptions(): {
   return {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    // Secure cookies are ignored on plain HTTP — that caused login loops on http://www...
+    secure: requestIsHttps(request),
     path: "/",
     maxAge: 60 * 60 * 8,
   };

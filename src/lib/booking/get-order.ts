@@ -1,6 +1,7 @@
 import { getSheetValues } from "@/lib/sheets/append";
 import { getCachedSheetValues } from "@/lib/sheets/cached";
 import { bustSheetTabCache } from "@/lib/sheets/sheet-store-cache";
+import { trySheetRows } from "@/lib/sheets/try-sheet-read";
 
 export type OrderRecord = {
   orderId: string;
@@ -36,9 +37,9 @@ export type OrderLineRecord = {
 async function readOrderLinesSheet(fresh: boolean): Promise<string[][]> {
   if (fresh) {
     bustSheetTabCache("order_lines");
-    return getSheetValues("order_lines");
+    return trySheetRows(() => getSheetValues("order_lines"), "read order_lines (fresh)");
   }
-  return getCachedSheetValues("order_lines");
+  return trySheetRows(() => getCachedSheetValues("order_lines"), "read order_lines");
 }
 
 export async function listOrderLines(options?: { fresh?: boolean }): Promise<OrderLineRecord[]> {
@@ -61,9 +62,9 @@ export async function listOrderLines(options?: { fresh?: boolean }): Promise<Ord
 async function readOrdersSheet(fresh: boolean): Promise<string[][]> {
   if (fresh) {
     bustSheetTabCache("orders");
-    return getSheetValues("orders");
+    return trySheetRows(() => getSheetValues("orders"), "read orders (fresh)");
   }
-  return getCachedSheetValues("orders");
+  return trySheetRows(() => getCachedSheetValues("orders"), "read orders");
 }
 
 /** Admin & post-mutation reads should pass `{ fresh: true }` to skip TTL cache. */

@@ -39,10 +39,16 @@ function headerIndex(headers: string[], name: string): number {
 }
 
 async function loadBusyByDate(): Promise<Map<string, Busy[]>> {
-  const [orders, lines] = await Promise.all([
-    getCachedSheetValues("orders"),
-    getCachedSheetValues("order_lines"),
-  ]);
+  let orders: string[][] = [];
+  let lines: string[][] = [];
+  try {
+    [orders, lines] = await Promise.all([
+      getCachedSheetValues("orders"),
+      getCachedSheetValues("order_lines"),
+    ]);
+  } catch {
+    return new Map();
+  }
   const byDate = new Map<string, Busy[]>();
   if (orders.length < 2 || lines.length < 2) return byDate;
 
@@ -108,6 +114,8 @@ export type CalendarDepartureRemaining = { time: string; remaining: number };
 
 export type VisitorCalendarDay = {
   date: string;
+  /** True when this package/transport/day is opened in Admin → Capacity. */
+  configured: boolean;
   capacity: number;
   used: number;
   /** Best remaining among departures that can fit typical need (for day tone). */
@@ -186,13 +194,18 @@ export async function getCalendarDaysForMonth(
       transport,
       occ.date,
     );
-    const remaining = bestDayRemaining(departureRows);
+    let remaining = bestDayRemaining(departureRows);
+    // Align with admin occupancy when slot-level overlap data is empty but the day is open.
+    if (occ.configured && occ.capacity > 0 && remaining === 0 && occ.remaining > 0) {
+      remaining = occ.remaining;
+    }
     return {
       date: occ.date,
+      configured: occ.configured,
       capacity: occ.capacity,
       used: occ.used,
-      remaining,
-      departures: departureRows,
+      remaining: occ.configured ? remaining : 0,
+      departures: occ.configured ? departureRows : [],
     };
   });
 }

@@ -30,21 +30,32 @@ type OccupancySnapshot = {
   orderLines: string[][];
 };
 
+const EMPTY_OCCUPANCY_SNAPSHOT: OccupancySnapshot = {
+  settings: new Map(),
+  availabilityRows: [],
+  orders: [],
+  orderLines: [],
+};
+
 async function loadSnapshot(): Promise<OccupancySnapshot> {
-  const [settingsRows, availabilityRows, orders, orderLines] = await Promise.all([
-    getCachedSheetValues("settings"),
-    getCachedSheetValues("availability"),
-    getCachedSheetValues("orders"),
-    getCachedSheetValues("order_lines"),
-  ]);
+  try {
+    const [settingsRows, availabilityRows, orders, orderLines] = await Promise.all([
+      getCachedSheetValues("settings"),
+      getCachedSheetValues("availability"),
+      getCachedSheetValues("orders"),
+      getCachedSheetValues("order_lines"),
+    ]);
 
-  const settings = new Map<string, string>();
-  for (let i = 1; i < settingsRows.length; i++) {
-    const key = (settingsRows[i][0] ?? "").toLowerCase();
-    if (key) settings.set(key, settingsRows[i][1] ?? "");
+    const settings = new Map<string, string>();
+    for (let i = 1; i < settingsRows.length; i++) {
+      const key = (settingsRows[i][0] ?? "").toLowerCase();
+      if (key) settings.set(key, settingsRows[i][1] ?? "");
+    }
+
+    return { settings, availabilityRows, orders, orderLines };
+  } catch {
+    return EMPTY_OCCUPANCY_SNAPSHOT;
   }
-
-  return { settings, availabilityRows, orders, orderLines };
 }
 
 function settingNumber(settings: Map<string, string>, key: string, fallback: number): number {
@@ -69,9 +80,10 @@ function capacityOverride(
   const capIdx = headers.indexOf("capacity");
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
+    const slug = String(row[pkgIdx] ?? "").trim();
     if (
       sheetDateIso(row[dateIdx]) === date &&
-      row[pkgIdx] === packageSlug &&
+      slug === packageSlug &&
       (row[transportIdx] ?? "").toLowerCase() === transport
     ) {
       const cap = Number.parseInt(row[capIdx] ?? "", 10);
@@ -141,7 +153,8 @@ function computeUsed(
     const meta = activeOrders.get(orderId);
     if (!meta || !ACTIVE_STATUSES.has(meta.status)) continue;
     if (meta.transport !== transport) continue;
-    if (sheetDateIso(row[lineDateIdx]) !== date || row[linePkgIdx] !== packageSlug) continue;
+    if (sheetDateIso(row[lineDateIdx]) !== date || String(row[linePkgIdx] ?? "").trim() !== packageSlug)
+      continue;
 
     if (transport === "shared") {
       used += Number.parseInt(row[lineQtyIdx] ?? "0", 10) || 0;

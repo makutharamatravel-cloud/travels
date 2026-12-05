@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { HeroTrustBadges } from "@/components/hero/HeroTrustBadges";
 import { HeroWayangShowcase } from "@/components/hero/HeroWayangShowcase";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getLocale } from "@/i18n/get-locale";
@@ -36,9 +35,7 @@ export async function Hero() {
             </Link>
           </div>
 
-          <HeroTrustBadges className="mt-4 lg:mt-5" />
-
-          <ul className="mt-3 hidden flex-wrap gap-x-4 gap-y-1 font-sans text-[9px] tracking-[0.12em] text-parchment/75 uppercase sm:flex lg:mt-4 lg:text-[10px]">
+          <ul className="mt-4 hidden flex-wrap gap-x-4 gap-y-1 font-sans text-[9px] tracking-[0.12em] text-parchment/75 uppercase sm:flex lg:mt-5 lg:text-[10px]">
             {hero.trust.map((item) => (
               <li key={item} className="flex items-center gap-1.5">
                 <span className="h-1 w-1 rounded-full bg-gold" aria-hidden />

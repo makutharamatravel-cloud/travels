@@ -2,6 +2,7 @@ type CalendarDeparture = { time: string; remaining: number };
 
 export type CalendarMonthDay = {
   date: string;
+  configured?: boolean;
   capacity: number;
   used: number;
   remaining: number;

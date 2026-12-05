@@ -40,7 +40,10 @@ export default function AdminLoginPage() {
       >
         <BrandLogo variant="full" className="h-12 w-auto max-w-full" />
         <h1 className="mt-4 font-display text-2xl">Studio admin</h1>
-        <p className="mt-2 font-sans text-sm text-parchment/65">Orders from Google Sheets</p>
+        <p className="mt-2 font-sans text-sm text-parchment/65">
+          Orders from Google Sheets. Use{" "}
+          <span className="text-parchment/90">https://</span> on this domain so sign-in cookies work.
+        </p>
         <label className="mt-6 block">
           <span className="font-sans text-[10px] tracking-[0.2em] text-gold uppercase">Password</span>
           <input

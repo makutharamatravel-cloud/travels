@@ -8,6 +8,7 @@ import {
   normalizeInquiryCreatedAt,
   type Inquiry,
 } from "@/lib/sheets/inquiry-id";
+import { trySheetRows } from "@/lib/sheets/try-sheet-read";
 
 export type { Inquiry } from "@/lib/sheets/inquiry-id";
 export { inquiryRowKey } from "@/lib/sheets/inquiry-id";
@@ -39,8 +40,8 @@ export async function listInquiries(options?: { fresh?: boolean }): Promise<Inqu
     bustSheetTabCache(INQUIRIES_TAB);
   }
   const rows = options?.fresh
-    ? await getSheetValues(INQUIRIES_TAB)
-    : await getCachedSheetValues(INQUIRIES_TAB);
+    ? await trySheetRows(() => getSheetValues(INQUIRIES_TAB), "read inquiries (fresh)")
+    : await trySheetRows(() => getCachedSheetValues(INQUIRIES_TAB), "read inquiries");
   if (rows.length < 2) return [];
   const headers = rows[0].map((h) => h.toLowerCase());
   const idx = (name: string) => headers.indexOf(name);

@@ -31,7 +31,7 @@ export function buildAvailabilityScheduleIndex(rows: string[][]): Map<string, Av
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
     const date = sheetDateIso(row[dateIdx] ?? "");
-    const packageSlug = row[pkgIdx] ?? "";
+    const packageSlug = String(row[pkgIdx] ?? "").trim();
     if (!date || !packageSlug) continue;
     const transport = (row[transportIdx] ?? "shared").toLowerCase() === "vip" ? "vip" : "shared";
     const capRaw = capIdx >= 0 ? row[capIdx] ?? "" : "";
