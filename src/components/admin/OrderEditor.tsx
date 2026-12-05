@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { Guide, Vehicle } from "@/lib/admin/resources";
 import type { OrderLineRecord, OrderRecord } from "@/lib/booking/get-order";
 
 const STATUSES = [
@@ -20,13 +19,9 @@ type LineForm = { package_slug: string; tour_date: string; qty: number };
 export function OrderEditor({
   order,
   lines,
-  vehicles,
-  guides,
 }: {
   order: OrderRecord;
   lines: OrderLineRecord[];
-  vehicles: Vehicle[];
-  guides: Guide[];
 }) {
   const router = useRouter();
   const [name, setName] = useState(order.name);
@@ -35,8 +30,6 @@ export function OrderEditor({
   const [pickup, setPickup] = useState(order.pickup);
   const [transport, setTransport] = useState(order.transport.toLowerCase());
   const [status, setStatus] = useState(order.status);
-  const [vehicleId, setVehicleId] = useState(order.vehicleId);
-  const [guideId, setGuideId] = useState(order.guideId);
   const [notes, setNotes] = useState(order.notes);
   const [lineState, setLineState] = useState<LineForm[]>(() =>
     lines.map((line) => ({
@@ -66,8 +59,6 @@ export function OrderEditor({
         pickup,
         transport,
         status: nextStatus,
-        vehicle_id: vehicleId,
-        guide_id: guideId,
         notes,
         lines: lineState,
       }),
@@ -207,36 +198,6 @@ export function OrderEditor({
             {STATUSES.map((s) => (
               <option key={s} value={s}>
                 {s.replace(/_/g, " ")}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="mt-4 block">
-          <span className="label-xs">Vehicle</span>
-          <select
-            className="input-admin mt-1 w-full"
-            value={vehicleId}
-            onChange={(e) => setVehicleId(e.target.value)}
-          >
-            <option value="">Unassigned</option>
-            {vehicles.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.id} — {v.name} ({v.type}, cap {v.capacity})
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="mt-4 block">
-          <span className="label-xs">Guide</span>
-          <select
-            className="input-admin mt-1 w-full"
-            value={guideId}
-            onChange={(e) => setGuideId(e.target.value)}
-          >
-            <option value="">Unassigned</option>
-            {guides.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.id} — {g.name}
               </option>
             ))}
           </select>

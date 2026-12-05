@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { fill } from "@/lib/strings/fill-template";
 
 type Labels = {
@@ -64,22 +64,6 @@ export function ManualPayment({
   const [file, setFile] = useState<File | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [origin, setOrigin] = useState("");
-
-  useEffect(() => {
-    setOrigin(window.location.origin);
-  }, []);
-
-  function whatsappHref(proofPath: string) {
-    return `${whatsappBase}?text=${encodeURIComponent(
-      fill(labels.whatsappText, {
-        orderId,
-        name: guestName,
-        amount: idrTotalLabel,
-        proof: `${origin}${proofPath}`,
-      }),
-    )}`;
-  }
 
   async function copyText(value: string, which: "number" | "order") {
     try {
@@ -112,15 +96,6 @@ export function ManualPayment({
       return;
     }
     setProof(data.proofUrl);
-    const href = `${whatsappBase}?text=${encodeURIComponent(
-      fill(labels.whatsappText, {
-        orderId,
-        name: guestName,
-        amount: idrTotalLabel,
-        proof: `${window.location.origin}${data.proofUrl}`,
-      }),
-    )}`;
-    window.open(href, "_blank", "noopener,noreferrer");
   }
 
   const labelKicker =
@@ -189,11 +164,7 @@ export function ManualPayment({
 
       <div className="mt-8 border-t border-stone-200/80 px-5 py-6 sm:px-6">
         {proof ? (
-          <ProofSubmitted
-            labels={labels}
-            proof={proof}
-            whatsappHref={whatsappHref(proof)}
-          />
+          <ProofSubmitted labels={labels} proof={proof} />
         ) : (
           <>
             <p className={labelKicker}>{labels.stepUpload}</p>
@@ -260,36 +231,20 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ProofSubmitted({
-  labels,
-  proof,
-  whatsappHref,
-}: {
-  labels: Labels;
-  proof: string;
-  whatsappHref: string;
-}) {
+function ProofSubmitted({ labels, proof }: { labels: Labels; proof: string }) {
   return (
-    <div className="rounded-xl border border-gold/30 bg-gold/5 px-4 py-5 sm:px-5">
+    <div className="rounded-xl border border-stone-300 bg-white px-4 py-5 sm:px-5">
       <h2 className="font-display text-2xl text-charcoal">{labels.sentTitle}</h2>
-      <p className="mt-3 font-sans text-sm leading-relaxed text-charcoal/75">{labels.waiting}</p>
-      <p className="mt-2 font-sans text-sm leading-relaxed text-charcoal/65">{labels.sentBody}</p>
+      <p className="mt-3 font-sans text-sm leading-relaxed text-charcoal">{labels.waiting}</p>
+      <p className="mt-2 font-sans text-sm leading-relaxed text-charcoal">{labels.sentBody}</p>
       <a
         href={proof}
         target="_blank"
         rel="noreferrer"
-        className="mt-5 block overflow-hidden rounded-lg border border-stone-200/90 bg-white shadow-sm"
+        className="mt-5 block overflow-hidden rounded-lg border border-stone-300 bg-white shadow-sm"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={proof} alt={labels.upload} className="max-h-80 w-full object-contain" />
-      </a>
-      <a
-        href={whatsappHref}
-        target="_blank"
-        rel="noreferrer"
-        className="laora-dest-cta laora-dest-cta--charcoal mt-5 inline-flex px-6 py-3"
-      >
-        {labels.resend}
       </a>
     </div>
   );

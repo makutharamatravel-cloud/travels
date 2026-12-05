@@ -32,19 +32,15 @@ export function WhatsAppFab({ title, subtitle, hint, ariaLabel }: Props) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={ariaLabel ?? `${title} — ${subtitle}`}
-      className="fixed bottom-5 right-5 z-40 flex max-w-[min(92vw,17.5rem)] items-center gap-3 rounded-full border border-white/25 bg-[#25D366] py-2.5 pr-4 pl-2.5 text-white shadow-[0_8px_28px_rgba(37,211,102,0.45)] transition hover:brightness-105 hover:shadow-[0_10px_32px_rgba(37,211,102,0.55)]"
+      className="fixed bottom-5 right-5 z-40 inline-flex w-fit max-w-[11.5rem] items-center gap-2 rounded-full border border-white/25 bg-[#25D366] py-1.5 pr-3.5 pl-1.5 text-white shadow-[0_8px_24px_rgba(37,211,102,0.4)] transition hover:brightness-105"
     >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/95 text-[#25D366] shadow-sm">
-        <WhatsAppIcon className="h-6 w-6" />
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/95 text-[#25D366] shadow-sm">
+        <WhatsAppIcon className="h-5 w-5" />
       </span>
-      <span className="min-w-0 text-left leading-tight">
-        <span className="block font-sans text-[11px] font-bold tracking-[0.06em] uppercase sm:text-xs">
-          {title}
-        </span>
-        <span className="mt-0.5 block font-sans text-[10px] font-medium tracking-[0.02em] text-white/92 sm:text-[11px]">
-          {subtitle}
-        </span>
+      <span className="min-w-0 truncate font-sans text-[11px] font-bold tracking-[0.08em] uppercase">
+        {title}
       </span>
+      <span className="sr-only">{subtitle}</span>
     </a>
   );
 }

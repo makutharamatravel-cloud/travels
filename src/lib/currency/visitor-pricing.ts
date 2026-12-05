@@ -5,7 +5,6 @@ import { formatUsdPriceForVisitor } from "@/lib/currency/currency-fx";
 import { getCurrencyConfig } from "@/lib/currency/currency-config";
 import { getVisitorCurrency } from "@/lib/currency/get-currency";
 import { getListingPriceForPackage } from "@/lib/pricing/get-tour-quote";
-import { getPriceAdjustments } from "@/lib/pricing/adjustments";
 import type { VisitorPackageQuotes } from "@/lib/currency/visitor-pricing-types";
 import type { TourPackage } from "@/lib/sheets/packages";
 
@@ -33,19 +32,16 @@ export async function getVisitorPricing(): Promise<VisitorPricing> {
 
 export async function getVisitorPackageQuotes(packages: TourPackage[]): Promise<VisitorPackageQuotes> {
   const pricing = await getVisitorPricing();
-  const adjustments = await getPriceAdjustments();
   const priceBySlug: Record<string, string> = {};
   const unitBySlug: Record<string, number> = {};
   const compareBySlug: Record<string, string | null> = {};
+  const discountBySlug: Record<string, number | null> = {};
   for (const pkg of packages) {
-    const listing = await getListingPriceForPackage(
-      pkg.slug,
-      pkg.price,
-      adjustments.childPricePercent,
-    );
+    const listing = await getListingPriceForPackage(pkg.slug, pkg.price, pkg.cardPriceTier);
     priceBySlug[pkg.slug] = listing.displayPrice || pricing.formatPrice(pkg.price);
     unitBySlug[pkg.slug] = listing.unitFrom || pricing.unitInVisitorCurrency(pkg.price);
     compareBySlug[pkg.slug] = listing.compareAt;
+    discountBySlug[pkg.slug] = listing.discountPercent;
   }
-  return { currency: pricing.currency, priceBySlug, unitBySlug, compareBySlug };
+  return { currency: pricing.currency, priceBySlug, unitBySlug, compareBySlug, discountBySlug };
 }

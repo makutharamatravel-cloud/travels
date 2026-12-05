@@ -4,7 +4,6 @@ import { listGuestFeedbackAdmin } from "@/lib/sheets/guest-feedback";
 import { listInquiries } from "@/lib/sheets/inquiries";
 
 const ACTIVE = new Set(["pending_payment", "proof_submitted", "paid", "confirmed", "assigned", "completed"]);
-const NEEDS_OPS = new Set(["paid", "confirmed", "assigned"]);
 
 function isoToday(): string {
   return new Date().toISOString().slice(0, 10);
@@ -24,8 +23,6 @@ export type UpcomingRow = {
   qty: number;
   transport: string;
   status: string;
-  vehicleId: string;
-  guideId: string;
 };
 
 export type FunnelStats = {
@@ -56,7 +53,6 @@ export type OverviewStats = {
   revenueUsd: number;
   toursToday: number;
   guestsToday: number;
-  needsAssignment: number;
   upcoming: UpcomingRow[];
   tightCapacity: { date: string; packageSlug: string; transport: string; remaining: number }[];
   recentOrders: OrderRecord[];
@@ -90,16 +86,12 @@ export async function getOverviewStats(packageSlugs: string[]): Promise<Overview
   };
 
   let revenueUsd = 0;
-  let needsAssignment = 0;
 
   for (const o of orders) {
     const s = (o.status || "pending_payment").toLowerCase() as keyof typeof counts;
     if (s in counts) counts[s] += 1;
     if (["paid", "confirmed", "assigned", "completed"].includes(s)) {
       revenueUsd += Number.parseFloat(o.total) || 0;
-    }
-    if (NEEDS_OPS.has(s) && (!o.vehicleId.trim() || !o.guideId.trim())) {
-      needsAssignment += 1;
     }
   }
 
@@ -157,8 +149,6 @@ export async function getOverviewStats(packageSlugs: string[]): Promise<Overview
         qty,
         transport: order.transport,
         status: order.status,
-        vehicleId: order.vehicleId,
-        guideId: order.guideId,
       });
     }
 
@@ -214,7 +204,6 @@ export async function getOverviewStats(packageSlugs: string[]): Promise<Overview
     revenueUsd,
     toursToday,
     guestsToday,
-    needsAssignment,
     upcoming: upcoming.slice(0, 8),
     tightCapacity,
     recentOrders,

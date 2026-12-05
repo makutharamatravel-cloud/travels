@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   syncPackagePricing,
   type PricingTouch,
@@ -10,6 +11,7 @@ import {
 import { AdminToggle } from "@/components/admin/AdminToggle";
 import { GuestFavoritesOrderPanel } from "@/components/admin/GuestFavoritesOrderPanel";
 import { PackageFeaturesField } from "@/components/admin/PackageFeaturesField";
+import { PackagePageContentFields } from "@/components/admin/PackagePageContentFields";
 import { PackageHeroCropModal } from "@/components/admin/PackageHeroCropModal";
 import {
   type Row,
@@ -24,6 +26,24 @@ import {
 } from "@/lib/admin/package-duration";
 import { ensureUniquePackageSlug, slugifyPackageTitle } from "@/lib/admin/package-slug";
 import { splitPipeList } from "@/lib/pipe-list";
+import { parseIdrAmount } from "@/lib/pricing/parse-idr";
+import { ADULT_TIER_CODES, ADULT_TIER_LABELS } from "@/lib/pricing/tier-codes";
+import type { AdultTierCode } from "@/lib/pricing/tier-codes";
+import {
+  defaultCardTierCode,
+  discountVersusBase,
+  formatDiscountPercent,
+  hasTierPricing,
+  listedCardTierPrice,
+  type PackageTierTable,
+} from "@/lib/pricing/tier-prices";
+import {
+  collapseToSingleLocale,
+  compactPackagePageFields,
+  validatePackagePageContent,
+  withPageSeed,
+  type PackagePageSeed,
+} from "@/lib/tours/package-page-content";
 
 type EditorTab = "package" | "home-order";
 
@@ -39,7 +59,7 @@ const SECTIONS: { id: string; title: string; hint?: string; fields: FieldDef[] }
   {
     id: "core",
     title: "Paket",
-    hint: "Judul & deskripsi Inggris wajib. Untuk tamu Bahasa Indonesia, isi juga kolom ID di bawah (Google Translate hanya untuk bahasa tamu lain, bukan ID).",
+    hint: "Cukup satu bahasa. Teks ini tampil di situs, dan bahasa lain diterjemahkan otomatis.",
     fields: [],
   },
   {
@@ -51,18 +71,141 @@ const SECTIONS: { id: string; title: string; hint?: string; fields: FieldDef[] }
   {
     id: "pricing",
     title: "Harga & kartu",
-    hint: "Harga tamu utama dari Admin → Prices → Tier IDR (grup). Field di bawah hanya fallback jika tier kosong, atau untuk badge promosi.",
+    hint: "Pilih harga yang tampil di kartu tamu. Angka harganya diubah di menu Prices.",
     fields: [
-      { key: "price_compare_at", label: "Harga awal (coret)", placeholder: "$320" },
-      { key: "discount_percent", label: "Diskon %", placeholder: "12" },
-      { key: "price_display", label: "Harga jual (tamu)", required: true, placeholder: "$285" },
-      { key: "price_note", label: "Catatan harga", placeholder: "per guest" },
       { key: "rating", label: "Rating", placeholder: "4.9" },
       { key: "review_count", label: "Jumlah ulasan", placeholder: "86" },
       { key: "location", label: "Lokasi", placeholder: "Jakarta" },
     ],
   },
 ];
+
+type AdminTier = {
+  adult: Partial<Record<AdultTierCode, string>>;
+  childFlatIdr: string;
+  extras?: { code: string; label: string; minPax: string; maxPax: string; priceIdr: string }[];
+};
+
+function toTierTable(tier: AdminTier): PackageTierTable {
+  const adult: PackageTierTable["adult"] = {};
+  for (const code of ADULT_TIER_CODES) {
+    const amount = parseIdrAmount(tier.adult[code] ?? "");
+    if (amount > 0) adult[code] = amount;
+  }
+  return {
+    adult,
+    childFlatIdr: parseIdrAmount(tier.childFlatIdr),
+    extras: (tier.extras ?? []).map((extra) => ({
+      code: extra.code,
+      label: extra.label,
+      minAdults: Number.parseInt(extra.minPax, 10) || 1,
+      maxAdults: extra.maxPax.trim() ? Number.parseInt(extra.maxPax, 10) || null : null,
+      priceIdr: parseIdrAmount(extra.priceIdr),
+    })),
+  };
+}
+
+function TierDiscountTable({
+  tier,
+  selected,
+  onSelect,
+}: {
+  tier?: AdminTier;
+  selected: string;
+  onSelect: (code: string) => void;
+}) {
+  const base = parseIdrAmount(tier?.adult.solo);
+  const rows = [
+    ...ADULT_TIER_CODES.map((code) => ({
+      key: code,
+      label: ADULT_TIER_LABELS[code],
+      price: tier?.adult[code] ?? "",
+      base: code === "solo",
+    })),
+    ...(tier?.extras ?? []).map((extra) => ({
+      key: extra.code,
+      label: `${extra.label} (${extra.minPax}–${extra.maxPax || "…"} pax)`,
+      price: extra.priceIdr,
+      base: false,
+    })),
+  ].filter((row) => parseIdrAmount(row.price) > 0);
+  const childPriced = parseIdrAmount(tier?.childFlatIdr) > 0;
+  const table = tier ? toTierTable(tier) : null;
+  const fallback = table && hasTierPricing(table) ? defaultCardTierCode(table) : "";
+  const chosen =
+    table && listedCardTierPrice(table, selected) > 0 ? selected : fallback;
+
+  if (!tier || (rows.length === 0 && !childPriced)) {
+    return (
+      <p className="mt-3 text-xs text-charcoal/50">
+        Paket ini belum punya harga tier. Isi dulu di menu Prices.
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-4 overflow-x-auto">
+      <table className="min-w-full text-sm">
+        <thead>
+          <tr className="border-b border-stone-200 text-left text-xs text-charcoal/55">
+            <th className="py-2 pr-3 font-medium">Tampil di kartu</th>
+            <th className="py-2 pr-4 font-medium">Tier</th>
+            <th className="py-2 pr-4 font-medium">Harga</th>
+            <th className="py-2 font-medium">Diskon</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const percent = row.base ? null : discountVersusBase(base, parseIdrAmount(row.price));
+            const active = chosen === row.key;
+            return (
+              <tr key={row.key} className={`border-b border-stone-100 ${active ? "bg-gold/10" : ""}`}>
+                <td className="py-2 pr-3">
+                  <input
+                    type="radio"
+                    name="card-price-tier"
+                    checked={active}
+                    aria-label={`Tampilkan ${row.label} di kartu tamu`}
+                    onChange={() => onSelect(row.key)}
+                  />
+                </td>
+                <td className="py-2 pr-4">{row.label}</td>
+                <td className="py-2 pr-4 font-mono text-xs">
+                  Rp {parseIdrAmount(row.price).toLocaleString("id-ID")}
+                </td>
+                <td className="py-2 font-medium text-charcoal/70">
+                  {row.base ? "Harga dasar" : percent == null ? "—" : percent === 0 ? "0%" : formatDiscountPercent(percent)}
+                </td>
+              </tr>
+            );
+          })}
+          {childPriced ? (
+            <tr className={chosen === "child" ? "bg-gold/10" : ""}>
+              <td className="py-2 pr-3">
+                <input
+                  type="radio"
+                  name="card-price-tier"
+                  checked={chosen === "child"}
+                  aria-label="Tampilkan harga anak di kartu tamu"
+                  onChange={() => onSelect("child")}
+                />
+              </td>
+              <td className="py-2 pr-4">Anak</td>
+              <td className="py-2 pr-4 font-mono text-xs">
+                Rp {parseIdrAmount(tier.childFlatIdr).toLocaleString("id-ID")}
+              </td>
+              <td className="py-2 text-charcoal/40">—</td>
+            </tr>
+          ) : null}
+        </tbody>
+      </table>
+      <p className="mt-3 text-[11px] leading-relaxed text-charcoal/50">
+        Kartu di situs menampilkan harga yang dipilih. Kalau lebih murah dari 1 pax, harga 1 pax
+        dicoret dan diskonnya ikut. Simpan paket supaya perubahan tampil.
+      </p>
+    </div>
+  );
+}
 
 function emptyRow(): Row {
   return {
@@ -101,27 +244,56 @@ const CUSTOM_PRICING_KEYS = new Set(["duration_bucket", "duration_label"]);
 export function PackagesEditor({
   rows,
   heroPreviews,
+  pageSeeds = {},
 }: {
   rows: Row[];
   heroPreviews: Record<string, string | null>;
+  pageSeeds?: Record<string, PackagePageSeed>;
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<string | null>(rows[0]?.slug ?? null);
   const [originalSlug, setOriginalSlug] = useState<string | null>(rows[0]?.slug ?? null);
-  const [draft, setDraft] = useState<Row>(() => ({ ...(rows[0] ?? emptyRow()) }));
+  const [draft, setDraft] = useState<Row>(() =>
+    collapseToSingleLocale(withPageSeed({ ...(rows[0] ?? emptyRow()) }, pageSeeds)),
+  );
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<EditorTab>("package");
   const [slugLocked, setSlugLocked] = useState(Boolean(rows[0]?.slug));
   const [cropOpen, setCropOpen] = useState(false);
   const [cropSource, setCropSource] = useState<File | string | null>(null);
+  const [tiersBySlug, setTiersBySlug] = useState<
+    Record<
+      string,
+      {
+        adult: Partial<Record<AdultTierCode, string>>;
+        childFlatIdr: string;
+        extras?: { code: string; label: string; minPax: string; maxPax: string; priceIdr: string }[];
+      }
+    >
+  >({});
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/admin/package-tiers")
+      .then((res) => res.json())
+      .then((data: { tiersBySlug?: typeof tiersBySlug }) => {
+        if (!cancelled) setTiersBySlug(data.tiersBySlug ?? {});
+      })
+      .catch(() => {
+        if (!cancelled) setTiersBySlug({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const featureItems = useMemo(() => splitPipeList(draft.features ?? ""), [draft.features]);
 
   function pick(slug: string | null, row?: Row) {
     setSelected(slug);
     setOriginalSlug(slug);
-    setDraft({ ...(row ?? emptyRow()) });
+    setDraft(collapseToSingleLocale(withPageSeed({ ...(row ?? emptyRow()) }, pageSeeds)));
     setSlugLocked(Boolean(slug));
     setMessage(null);
   }
@@ -250,6 +422,20 @@ export function PackagesEditor({
     }
     setBusy(true);
     setMessage(null);
+    const single = collapseToSingleLocale({
+      ...draft,
+      features: featureItems.join("|"),
+    });
+    const pageFields = compactPackagePageFields(single);
+    const pageError = validatePackagePageContent({
+      ...single,
+      ...pageFields,
+    });
+    if (pageError) {
+      setMessage(pageError);
+      setBusy(false);
+      return;
+    }
     const slugRenamedSave = Boolean(originalSlug) && originalSlug !== slug;
     if (
       slugRenamedSave &&
@@ -260,17 +446,27 @@ export function PackagesEditor({
       setBusy(false);
       return;
     }
+    const tierRaw = tiersBySlug[slug];
+    const tierTable = tierRaw ? toTierTable(tierRaw) : null;
+    const requestedTier = (single.card_price_tier ?? "").trim();
+    const cardPriceTier =
+      tierTable && hasTierPricing(tierTable)
+        ? listedCardTierPrice(tierTable, requestedTier) > 0
+          ? requestedTier
+          : defaultCardTierCode(tierTable)
+        : requestedTier;
     const res = await fetch("/api/admin/packages", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        ...draft,
+        ...single,
         slug,
+        card_price_tier: cardPriceTier,
         duration_bucket: durationBucket,
         duration_label:
           draft.duration_label?.trim() || defaultDurationLabelForBucket(durationBucket),
         cta: "",
-        features: featureItems.join("|"),
+        ...pageFields,
         previous_slug: originalSlug && rows.some((r) => r.slug === originalSlug) ? originalSlug : undefined,
       }),
     });
@@ -283,7 +479,7 @@ export function PackagesEditor({
     setMessage("Tersimpan ke Google Sheets.");
     setSelected(slug);
     setOriginalSlug(slug);
-    setDraft((prev) => ({ ...prev, slug }));
+    setDraft((prev) => ({ ...prev, slug, card_price_tier: cardPriceTier }));
     setSlugLocked(true);
     router.refresh();
   }
@@ -431,8 +627,8 @@ export function PackagesEditor({
         }}
       >
         <p className="text-sm text-charcoal/55">
-          Disinkronkan ke tab <strong>packages</strong>. Tidak perlu kolom bahasa Indonesia terpisah — cukup isi
-          konten berbahasa Inggris; tamu dengan bahasa lain memakai pilihan bahasa di header (Google Translate).
+          Disinkronkan ke tab <strong>packages</strong>. Cukup isi sekali. Teks yang sama tampil di situs, dan bahasa
+          selain Inggris serta Indonesia diterjemahkan lewat pilihan bahasa di header.
         </p>
 
         <div className="rounded-lg border border-stone-100 bg-stone-50/80 p-4">
@@ -536,22 +732,13 @@ export function PackagesEditor({
                 </div>
                 <div className="mb-3 grid gap-3 sm:col-span-2 sm:grid-cols-2">
                   <label className="block text-sm sm:col-span-2">
-                    <span className="text-xs text-charcoal/55">Judul (English) *</span>
+                    <span className="text-xs text-charcoal/55">Judul *</span>
                     <input
                       className="input-admin mt-1 w-full"
                       value={draft.title_en ?? ""}
                       onChange={(e) => setTitleEn(e.target.value)}
                       required
                       placeholder="Jakarta City Half Day Tour"
-                    />
-                  </label>
-                  <label className="block text-sm sm:col-span-2">
-                    <span className="text-xs text-charcoal/55">Judul (Bahasa Indonesia)</span>
-                    <input
-                      className="input-admin mt-1 w-full"
-                      value={draft.title_id ?? ""}
-                      onChange={(e) => setField("title_id", e.target.value)}
-                      placeholder="Tur Jakarta Setengah Hari"
                     />
                   </label>
                   <div className="rounded-md border border-stone-200 bg-stone-50/90 px-3 py-2.5 sm:col-span-2">
@@ -578,7 +765,7 @@ export function PackagesEditor({
                     </details>
                   </div>
                   <label className="block text-sm sm:col-span-2">
-                    <span className="text-xs text-charcoal/55">Deskripsi (English)</span>
+                    <span className="text-xs text-charcoal/55">Deskripsi / overview *</span>
                     <textarea
                       className="input-admin mt-1 w-full resize-y"
                       rows={3}
@@ -586,16 +773,23 @@ export function PackagesEditor({
                       onChange={(e) => setField("description_en", e.target.value)}
                     />
                   </label>
-                  <label className="block text-sm sm:col-span-2">
-                    <span className="text-xs text-charcoal/55">Deskripsi (Bahasa Indonesia)</span>
-                    <textarea
-                      className="input-admin mt-1 w-full resize-y"
-                      rows={3}
-                      value={draft.description_id ?? ""}
-                      onChange={(e) => setField("description_id", e.target.value)}
+                  <PackageFeaturesField
+                    items={featureItems}
+                    onChange={setFeatures}
+                    disabled={busy}
+                    label="Yang termasuk *"
+                    hint="Satu poin per bullet di halaman tur."
+                    placeholder="Jemput hotel di Jakarta"
+                  />
+                  <div className="sm:col-span-2">
+                    <PackagePageContentFields
+                      stopsJson={draft.stops_json ?? ""}
+                      excludesEn={draft.excludes_en ?? ""}
+                      faqJson={draft.faq_json ?? ""}
+                      disabled={busy}
+                      onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
                     />
-                  </label>
-                  <PackageFeaturesField items={featureItems} onChange={setFeatures} disabled={busy} />
+                  </div>
                 </div>
               </>
             ) : null}
@@ -632,6 +826,43 @@ export function PackagesEditor({
                     Contoh: «4 hours» tetap boleh. Filter di website mengikuti Half / Full day di atas.
                   </p>
                 </label>
+                <div className="border-t border-stone-200/80 pt-5">
+                  <p className="text-sm text-charcoal/70">
+                    Pilih satu harga yang tampil di kartu tamu. Mau ubah angkanya, edit di menu{" "}
+                    <Link href="/admin/pricing" className="font-medium text-charcoal underline">
+                      Prices
+                    </Link>
+                    .
+                  </p>
+                  <label className="mt-4 block text-sm">
+                    <span className="text-xs font-medium text-charcoal/60">Paket</span>
+                    <select
+                      className="input-admin mt-2 block w-full max-w-md"
+                      value={rows.some((row) => row.slug === draft.slug) ? draft.slug : ""}
+                      disabled={busy}
+                      onChange={(e) => {
+                        const row = rows.find((item) => item.slug === e.target.value);
+                        if (row?.slug) pick(row.slug, row);
+                      }}
+                    >
+                      {!rows.some((row) => row.slug === draft.slug) ? (
+                        <option value="">Paket baru — simpan dulu, lalu atur harga di Prices</option>
+                      ) : null}
+                      {rows
+                        .filter((row) => row.slug)
+                        .map((row) => (
+                          <option key={row.slug} value={row.slug}>
+                            {row.title_en || row.title_id || row.slug}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <TierDiscountTable
+                    tier={draft.slug ? tiersBySlug[draft.slug] : undefined}
+                    selected={draft.card_price_tier ?? ""}
+                    onSelect={(code) => setField("card_price_tier", code)}
+                  />
+                </div>
               </div>
             ) : null}
             {section.id === "home" ? (

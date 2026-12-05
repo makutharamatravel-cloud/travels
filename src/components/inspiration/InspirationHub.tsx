@@ -60,7 +60,10 @@ export function InspirationHub({ copy }: { copy: InspirationPageCopy }) {
   const pageSlice = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
   const spotlight = carouselPosts[0] ?? copy.posts[0];
-  const popular = copy.posts.filter((p) => p.slug !== spotlight?.slug).slice(0, 4);
+  const usesPopularFlag = copy.posts.some((p) => typeof p.popular === "boolean");
+  const popular = usesPopularFlag
+    ? copy.posts.filter((p) => p.popular)
+    : copy.posts.filter((p) => p.slug !== spotlight?.slug).slice(0, 4);
 
   const pushParams = useCallback(
     (patch: Record<string, string | null>) => {
@@ -249,23 +252,25 @@ export function InspirationHub({ copy }: { copy: InspirationPageCopy }) {
 
           <aside className="space-y-6 lg:sticky lg:top-[calc(var(--site-header-offset)+1rem)] lg:self-start">
             {spotlight ? <SpotlightCard post={spotlight} copy={copy} /> : null}
-            <div className="rounded-xl border border-stone-200 bg-white/90 p-5">
-              <p className="font-sans text-[10px] font-bold tracking-[0.18em] text-gold uppercase">{copy.popularTitle}</p>
-              <ul className="mt-4 space-y-4">
-                {popular.map((post) => (
-                  <li key={post.slug}>
-                    <Link href={`/inspiration/${post.slug}`} className="group block">
-                      <p className="font-sans text-[10px] text-charcoal/50">
-                        #{categoryLabel(copy, post.categorySlug)} · {post.dateLabel}
-                      </p>
-                      <p className="mt-1 font-display text-base leading-snug text-charcoal group-hover:text-gold">
-                        {post.title}
-                      </p>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {popular.length > 0 ? (
+              <div className="rounded-xl border border-stone-200 bg-white/90 p-5">
+                <p className="font-sans text-[10px] font-bold tracking-[0.18em] text-gold uppercase">{copy.popularTitle}</p>
+                <ul className="mt-4 space-y-4">
+                  {popular.map((post) => (
+                    <li key={post.slug}>
+                      <Link href={`/inspiration/${post.slug}`} className="group block">
+                        <p className="font-sans text-[10px] text-charcoal/50">
+                          #{categoryLabel(copy, post.categorySlug)} · {post.dateLabel}
+                        </p>
+                        <p className="mt-1 font-display text-base leading-snug text-charcoal group-hover:text-gold">
+                          {post.title}
+                        </p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </aside>
         </div>
       </div>

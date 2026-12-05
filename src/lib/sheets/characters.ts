@@ -1,6 +1,7 @@
 import type { Locale } from "@/i18n/config";
 import { defaultLocale } from "@/i18n/config";
 import { normalizeImageUrl } from "@/lib/image-url";
+import { isSheetFlagOn } from "@/lib/sheets/sheet-flag";
 import { getSheetRows } from "@/lib/sheets/rows";
 import { localWayangImagePath } from "@/lib/wayang-local";
 import {
@@ -80,7 +81,7 @@ export async function getCharacters(locale: Locale = defaultLocale): Promise<Way
   const rows = await getSheetRows("characters");
 
   return rows
-    .filter((row) => row.active?.toLowerCase() !== "false")
+    .filter((row) => isSheetFlagOn(row.active, true))
     .map((row) => mapCharacter(row, locale))
     .filter((c): c is WayangCharacter => c !== null)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.nama.localeCompare(b.nama));

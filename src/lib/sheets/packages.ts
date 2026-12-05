@@ -4,7 +4,9 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { parsePriceDisplay } from "@/lib/booking/prices";
 import { resolvePackageHeroImage } from "@/lib/package-images";
 import { splitPipeList } from "@/lib/pipe-list";
+import { isSheetFlagOn } from "@/lib/sheets/sheet-flag";
 import { getSheetRows, isTruthy } from "@/lib/sheets/rows";
+import { localizePackagePage, type LocalizedPackagePage } from "@/lib/tours/package-page-content";
 
 export type PackageBadge = "top_choice" | "featured" | null;
 
@@ -16,6 +18,8 @@ export type TourPackage = {
   price: string;
   priceCompareAt: string | null;
   discountPercent: number | null;
+  /** Tier code shown on public tour cards. Empty until an admin saves a choice. */
+  cardPriceTier: string;
   rating: number;
   reviewCount: number;
   durationBucket: DurationBucket;
@@ -25,6 +29,9 @@ export type TourPackage = {
   priceNote: string;
   description: string;
   features: string[];
+  stops: LocalizedPackagePage["stops"];
+  excludes: string[];
+  faq: LocalizedPackagePage["faq"];
   popular: boolean;
   popularRank: number | null;
   badge: PackageBadge;
@@ -198,6 +205,7 @@ function mapRow(row: Record<string, string>, locale: Locale): TourPackage {
   }
 
   const defaultCta = locale === "id" ? "Pesan sekarang" : "Book now";
+  const page = localizePackagePage(row, locale);
 
   return {
     slug,
@@ -205,6 +213,7 @@ function mapRow(row: Record<string, string>, locale: Locale): TourPackage {
     price,
     priceCompareAt,
     discountPercent,
+    cardPriceTier: (row.card_price_tier ?? "").trim(),
     rating: parseRating(row.rating),
     reviewCount: Number.parseInt(row.review_count || "0", 10) || 0,
     durationBucket,
@@ -214,6 +223,9 @@ function mapRow(row: Record<string, string>, locale: Locale): TourPackage {
     priceNote: localizePriceNote(row.price_note || "", locale),
     description,
     features: splitPipeList(featuresRaw),
+    stops: page.stops,
+    excludes: page.excludes,
+    faq: page.faq,
     popular,
     popularRank,
     badge: parseBadge(row.badge, popular),
@@ -234,6 +246,7 @@ function fromContentFallback(locale: Locale): TourPackage[] {
       price: pkg.price,
       priceCompareAt: isFull ? null : "$205",
       discountPercent: isFull ? null : 10,
+      cardPriceTier: "",
       rating: isFull ? 4.9 : 4.8,
       reviewCount: isFull ? 128 : 86,
       durationBucket,
@@ -243,6 +256,9 @@ function fromContentFallback(locale: Locale): TourPackage[] {
       priceNote: pkg.priceNote,
       description: "",
       features: [...pkg.features],
+      stops: [],
+      excludes: [],
+      faq: [],
       popular: pkg.popular,
       popularRank: index + 1,
       badge: isFull ? ("top_choice" as const) : ("featured" as const),
@@ -255,7 +271,7 @@ function fromContentFallback(locale: Locale): TourPackage[] {
 export async function getPackages(locale: Locale = defaultLocale): Promise<TourPackage[]> {
   const rows = await getSheetRows("packages");
   const fromSheet = rows
-    .filter((row) => row.active?.toLowerCase() !== "false")
+    .filter((row) => isSheetFlagOn(row.active, true))
     .map((row) => mapRow(row, locale))
     .filter((pkg) => pkg.name && pkg.price);
 

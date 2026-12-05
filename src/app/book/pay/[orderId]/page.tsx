@@ -8,6 +8,7 @@ import { getOrderById } from "@/lib/booking/get-order";
 import { formatMoneyLocalized } from "@/lib/currency/currency-fx";
 import { getVisitorPricing } from "@/lib/currency/visitor-pricing";
 import { fill } from "@/lib/strings/fill-template";
+import { emailStoredPaymentProofOnce } from "@/lib/mail/messages";
 import { getWhatsAppUrl } from "@/lib/site-contact";
 import { getNumberSetting, getSetting } from "@/lib/sheets/settings";
 
@@ -64,6 +65,17 @@ export default async function PayOrderPage({ params }: Props) {
     ""
   ).trim();
   const proofUrl = record.order.paymentRef.startsWith("/payment-proofs/") ? record.order.paymentRef : "";
+  if (proofUrl) {
+    await emailStoredPaymentProofOnce({
+      locale,
+      guestEmail: record.order.email,
+      guestName: record.order.name,
+      orderId: record.order.orderId,
+      amountLabel: idrTotalLabel,
+      pickup: record.order.pickup,
+      proofUrl,
+    });
+  }
 
   return (
     <SiteShell>

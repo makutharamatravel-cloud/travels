@@ -60,7 +60,7 @@ export default async function CarRentalPage({ searchParams }: Props) {
   const catalog = RENTAL_VEHICLES.map((car) => {
     const row = carBySlug.get(car.slug);
     const description =
-      locale === "id" ? (row?.descId ?? "").trim() : (row?.descEn ?? "").trim();
+      (locale === "id" ? row?.descId || row?.descEn : row?.descEn || row?.descId)?.trim() ?? "";
     return {
       slug: car.slug,
       name: car.name,

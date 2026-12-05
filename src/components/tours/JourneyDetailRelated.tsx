@@ -17,12 +17,14 @@ export function JourneyDetailRelated({
   packages,
   priceBySlug,
   compareBySlug,
+  discountBySlug,
   labels,
 }: {
   title: string;
   packages: TourPackage[];
   priceBySlug: Record<string, string>;
   compareBySlug: Record<string, string | null>;
+  discountBySlug?: Record<string, number | null>;
   labels: CardLabels;
 }) {
   if (packages.length === 0) return null;
@@ -39,6 +41,7 @@ export function JourneyDetailRelated({
                 labels={labels}
                 displayPrice={priceBySlug[pkg.slug]}
                 displayCompareAt={compareBySlug[pkg.slug] ?? null}
+                displayDiscountPercent={discountBySlug?.[pkg.slug] ?? 0}
               />
             </li>
           ))}

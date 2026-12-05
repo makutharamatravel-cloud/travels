@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   const publicPath = `/car-rental/${filename}`;
   await upsertSetting(carImageKey(slug), publicPath);
   revalidatePath("/car-rental");
-  revalidatePath("/admin/pricing");
+  revalidatePath("/admin/car-rental");
 
   return Response.json({ ok: true, image_url: publicPath });
 }

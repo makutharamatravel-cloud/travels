@@ -3,7 +3,7 @@ import "server-only";
 import { parseIdrAmount } from "@/lib/pricing/parse-idr";
 import type { AdultTierCode } from "@/lib/pricing/tier-codes";
 import { ADULT_TIER_CODES } from "@/lib/pricing/tier-codes";
-import type { PackageTierTable } from "@/lib/pricing/tier-prices";
+import type { ExtraAdultTier, PackageTierTable } from "@/lib/pricing/tier-prices";
 import { getSheetRows } from "@/lib/sheets/rows";
 
 const TAB = "package_price_tiers";
@@ -32,7 +32,11 @@ function normTier(raw: string): AdultTierCode | null {
 }
 
 function emptyTable(): PackageTierTable {
-  return { adult: {}, childFlatIdr: 0 };
+  return { adult: {}, childFlatIdr: 0, extras: [] };
+}
+
+function readOptional(row: Record<string, string>, key: string): string {
+  return (row[key] ?? "").trim();
 }
 
 export async function getPackageTierMap(): Promise<Map<string, PackageTierTable>> {
@@ -53,6 +57,21 @@ export async function getPackageTierMap(): Promise<Map<string, PackageTierTable>
       const tier = normTier(row.tier ?? "solo");
       if (tier) {
         table = { ...table, adult: { ...table.adult, [tier]: price } };
+      } else {
+        const code = (row.tier ?? "").trim();
+        const minAdults = Number.parseInt(readOptional(row, "min_pax"), 10);
+        const maxRaw = readOptional(row, "max_pax");
+        const maxAdults = maxRaw ? Number.parseInt(maxRaw, 10) : null;
+        if (code && Number.isFinite(minAdults) && minAdults >= 1) {
+          const extra: ExtraAdultTier = {
+            code,
+            label: readOptional(row, "label") || code,
+            minAdults,
+            maxAdults: maxAdults != null && Number.isFinite(maxAdults) ? maxAdults : null,
+            priceIdr: price,
+          };
+          table = { ...table, extras: [...table.extras, extra] };
+        }
       }
     }
     map.set(slug, table);
@@ -67,23 +86,44 @@ export async function getPackageTierTable(slug: string): Promise<PackageTierTabl
 }
 
 export const PACKAGE_PRICE_TIERS_TAB = TAB;
-export const PACKAGE_PRICE_TIER_HEADERS = ["package_slug", "guest_type", "tier", "price_idr"] as const;
+export const PACKAGE_PRICE_TIER_HEADERS = [
+  "package_slug",
+  "guest_type",
+  "tier",
+  "price_idr",
+  "label",
+  "min_pax",
+  "max_pax",
+] as const;
 
 /** Serialize admin grid → sheet rows. */
 export function tierRowsFromAdmin(
   slug: string,
   adult: Partial<Record<AdultTierCode, number>>,
   childFlatIdr: number,
+  extras: ExtraAdultTier[] = [],
 ): string[][] {
   const out: string[][] = [];
   for (const code of ADULT_TIER_CODES) {
     const price = adult[code];
     if (price && price > 0) {
-      out.push([slug, "adult", code, String(Math.round(price))]);
+      out.push([slug, "adult", code, String(Math.round(price)), "", "", ""]);
     }
   }
+  for (const extra of extras) {
+    if (extra.priceIdr <= 0 || extra.minAdults < 1) continue;
+    out.push([
+      slug,
+      "adult",
+      extra.code,
+      String(Math.round(extra.priceIdr)),
+      extra.label,
+      String(extra.minAdults),
+      extra.maxAdults == null ? "" : String(extra.maxAdults),
+    ]);
+  }
   if (childFlatIdr > 0) {
-    out.push([slug, "child", "flat", String(Math.round(childFlatIdr))]);
+    out.push([slug, "child", "flat", String(Math.round(childFlatIdr)), "", "", ""]);
   }
   return out;
 }

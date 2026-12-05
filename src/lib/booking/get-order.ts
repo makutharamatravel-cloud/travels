@@ -17,8 +17,6 @@ export type OrderRecord = {
   notes: string;
   paymentRef: string;
   idempotencyKey: string;
-  vehicleId: string;
-  guideId: string;
 };
 
 function col(row: string[], headers: string[], name: string): string {
@@ -87,8 +85,6 @@ export async function listOrders(options?: { fresh?: boolean }): Promise<OrderRe
     notes: col(row, headers, "notes"),
     paymentRef: col(row, headers, "payment_ref"),
     idempotencyKey: col(row, headers, "idempotency_key"),
-    vehicleId: col(row, headers, "vehicle_id"),
-    guideId: col(row, headers, "guide_id"),
   }));
 }
 

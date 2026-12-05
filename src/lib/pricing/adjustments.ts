@@ -8,6 +8,7 @@ import {
   carDescIdKey,
   carImageKey,
 } from "@/lib/pricing/car-settings-keys";
+import { isTruthy } from "@/lib/sheets/rows";
 import { getNumberSetting, getSetting } from "@/lib/sheets/settings";
 
 export {
@@ -18,9 +19,8 @@ export {
 } from "@/lib/pricing/car-settings-keys";
 
 export const VIP_UPGRADE_USD_KEY = "vip_upgrade_usd";
-export const CHILD_PRICE_PERCENT_KEY = "child_price_percent";
+export const VIP_UPGRADE_ENABLED_KEY = "vip_upgrade_enabled";
 export const DEFAULT_VIP_UPGRADE_USD = 40;
-export const DEFAULT_CHILD_PRICE_PERCENT = 100;
 
 export type RentalCarAdminRow = {
   slug: string;
@@ -34,8 +34,9 @@ export type RentalCarAdminRow = {
 };
 
 export type PriceAdjustments = {
+  /** When false, guests only book a shared car. */
+  vipEnabled: boolean;
   vipUpgradeUsd: number;
-  childPricePercent: number;
   cars: RentalCarAdminRow[];
 };
 
@@ -51,12 +52,11 @@ function resolveCarImageUrl(slug: string, fromSetting: string, fallback: string)
 }
 
 export async function getPriceAdjustments(): Promise<PriceAdjustments> {
+  const vipEnabled = isTruthy(await getSetting(VIP_UPGRADE_ENABLED_KEY, "true"));
   const vipUpgradeUsd = Math.max(
     0,
     await getNumberSetting(VIP_UPGRADE_USD_KEY, DEFAULT_VIP_UPGRADE_USD),
   );
-  const childRaw = await getNumberSetting(CHILD_PRICE_PERCENT_KEY, DEFAULT_CHILD_PRICE_PERCENT);
-  const childPricePercent = Math.min(100, Math.max(0, childRaw));
   const cars = await Promise.all(
     RENTAL_VEHICLES.map(async (vehicle) => {
       const imageSetting = await getSetting(carImageKey(vehicle.slug), "");
@@ -72,24 +72,5 @@ export async function getPriceAdjustments(): Promise<PriceAdjustments> {
       };
     }),
   );
-  return { vipUpgradeUsd, childPricePercent, cars };
-}
-
-export function childUnit(adultUnit: number, childPricePercent: number): number {
-  return adultUnit * (childPricePercent / 100);
-}
-
-/** Guest fares plus one VIP car fee when selected. Amounts are in the same currency as adultUnit. */
-export function tourTotal(input: {
-  adultUnit: number;
-  adults: number;
-  children: number;
-  childPricePercent: number;
-  vip: boolean;
-  vipFee: number;
-}): { guestTotal: number; vipFee: number; total: number } {
-  const guests =
-    input.adultUnit * input.adults + childUnit(input.adultUnit, input.childPricePercent) * input.children;
-  const vipFee = input.vip ? input.vipFee : 0;
-  return { guestTotal: guests, vipFee, total: guests + vipFee };
+  return { vipEnabled, vipUpgradeUsd, cars };
 }

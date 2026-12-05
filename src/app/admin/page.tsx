@@ -17,9 +17,6 @@ export default async function AdminOverviewPage() {
   const { counts, funnel, weekTransport } = stats;
 
   const attention: { text: string; href: string }[] = [];
-  if (stats.needsAssignment > 0) {
-    attention.push({ text: `${stats.needsAssignment} paid tour(s) need vehicle or guide`, href: "/admin/orders" });
-  }
   if (stats.inquiriesUnread > 0) {
     attention.push({
       text: `${stats.inquiriesUnread} unread inquiry message(s)`,
@@ -111,12 +108,8 @@ export default async function AdminOverviewPage() {
                             {row.packageSlug} · {row.qty} pax · {row.transport}
                           </div>
                         </td>
-                        <td className="px-4 py-2.5 text-xs">
-                          {!row.vehicleId || !row.guideId ? (
-                            <span className="font-medium text-red-700">Assign fleet</span>
-                          ) : (
-                            <span className="text-charcoal/50">Ready</span>
-                          )}
+                        <td className="px-4 py-2.5 text-xs capitalize text-charcoal/70">
+                          {row.status.replace(/_/g, " ")}
                         </td>
                       </tr>
                     ))}
@@ -166,11 +159,6 @@ export default async function AdminOverviewPage() {
             <div className="grid grid-cols-2 gap-2">
               <AdminKpi label="Tours" value={String(stats.toursToday)} />
               <AdminKpi label="Guests" value={String(stats.guestsToday)} />
-              <AdminKpi
-                label="Assign"
-                value={String(stats.needsAssignment)}
-                emphasis={stats.needsAssignment > 0 ? "warn" : "default"}
-              />
               <AdminKpi
                 label="Inbox"
                 value={String(stats.inquiriesUnread)}

@@ -1,4 +1,3 @@
-import { getPriceAdjustments } from "@/lib/pricing/adjustments";
 import { getTourQuote, roundVisitorMoney } from "@/lib/pricing/get-tour-quote";
 import { formatMoneyLocalized } from "@/lib/currency/currency-fx";
 import { getPackageBySlug } from "@/lib/sheets/packages";
@@ -20,10 +19,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const [pkg, adjustments] = await Promise.all([
-      getPackageBySlug(packageSlug),
-      getPriceAdjustments(),
-    ]);
+    const pkg = await getPackageBySlug(packageSlug);
     if (!pkg) {
       return Response.json({ ok: false, error: "Unknown package" }, { status: 404 });
     }
@@ -33,7 +29,6 @@ export async function GET(request: Request) {
       adults,
       children,
       legacyPriceDisplay: pkg.price,
-      childPricePercent: adjustments.childPricePercent,
     });
 
     const adultUnit = roundVisitorMoney(quote.adultUnit);

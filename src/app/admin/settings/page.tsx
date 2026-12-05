@@ -12,7 +12,7 @@ export default async function AdminSettingsPage() {
   const settings = Object.fromEntries(map.entries());
 
   return (
-    <AdminShell title="Site settings" description="Key–value settings tab — capacity defaults, branding, FX rate.">
+    <AdminShell title="Site settings" description="Rekening pembayaran, kurs, dan angka saran kapasitas.">
       <SettingsEditor settings={settings} />
     </AdminShell>
   );

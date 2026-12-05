@@ -1,6 +1,10 @@
 import { revalidatePath } from "next/cache";
 import { isAdminAuthenticated } from "@/lib/admin/session";
 import { deleteRowByKey, upsertRowByKey } from "@/lib/sheets/sheet-crud";
+import {
+  compactPackagePageFields,
+  validatePackagePageContent,
+} from "@/lib/tours/package-page-content";
 
 type PackageBody = Record<string, string>;
 
@@ -18,8 +22,13 @@ export async function POST(request: Request) {
   }
 
   const { previous_slug: _prev, ...rest } = body;
+  const editingPage = "stops_json" in body || "faq_json" in body || "excludes_en" in body;
+  const pageFields = editingPage ? compactPackagePageFields(rest) : {};
+  const pageError = editingPage ? validatePackagePageContent({ ...rest, ...pageFields }) : null;
+  if (pageError) return Response.json({ ok: false, error: pageError }, { status: 400 });
   await upsertRowByKey("packages", "slug", slug, {
     ...rest,
+    ...pageFields,
     slug,
     active: body.active ?? "true",
   });

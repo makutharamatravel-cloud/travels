@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/SiteShell";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getLocale } from "@/i18n/get-locale";
+import { getInspirationPageCopy } from "@/lib/sheets/inspiration";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -13,7 +14,8 @@ export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const locale = await getLocale();
   const dict = getDictionary(locale);
-  const post = dict.inspirationPage.posts.find((p) => p.slug === slug);
+  const pageCopy = await getInspirationPageCopy(locale);
+  const post = pageCopy.posts.find((p) => p.slug === slug);
   if (!post) return { title: dict.inspirationPage.title };
   return { title: `${post.title} | ${dict.site.name}`, description: post.excerpt };
 }
@@ -28,8 +30,7 @@ function categoryLabel(
 export default async function InspirationArticlePage({ params }: Props) {
   const { slug } = await params;
   const locale = await getLocale();
-  const dict = getDictionary(locale);
-  const page = dict.inspirationPage;
+  const page = await getInspirationPageCopy(locale);
   const post = page.posts.find((p) => p.slug === slug);
   if (!post) notFound();
 
@@ -70,7 +71,7 @@ export default async function InspirationArticlePage({ params }: Props) {
               </div>
 
               <div className="mt-8 font-sans text-base leading-relaxed text-charcoal/85">
-                <p>{post.excerpt}</p>
+                <p className="whitespace-pre-line">{post.body?.trim() || post.excerpt}</p>
                 <p className="mt-6 text-charcoal/65">
                   {page.articleCta}{" "}
                   <Link

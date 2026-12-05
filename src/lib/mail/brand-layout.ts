@@ -20,7 +20,11 @@ export function whatsappDigits(): string {
 
 export function whatsappLabel(): string {
   const digits = whatsappDigits();
-  if (digits.startsWith("62")) return `+62 ${digits.slice(2)}`;
+  if (digits.startsWith("62")) {
+    const local = digits.slice(2);
+    if (local.length === 10) return `+62 ${local.slice(0, 4)}-${local.slice(4, 7)}-${local.slice(7)}`;
+    return `+62 ${local}`;
+  }
   return `+${digits}`;
 }
 
@@ -31,7 +35,7 @@ export function whatsappHref(): string {
 export function emailRow(label: string, value: string): string {
   return `<tr>
     <td style="padding:8px 12px 8px 0;width:42%;font-family:Arial,sans-serif;font-size:12px;letter-spacing:0.04em;text-transform:uppercase;color:${GOLD};vertical-align:top;">${esc(label)}</td>
-    <td style="padding:8px 0;font-family:Georgia,serif;font-size:15px;line-height:1.45;color:${CHARCOAL};">${esc(value)}</td>
+    <td style="padding:8px 0;font-family:Georgia,serif;font-size:15px;line-height:1.45;color:${CHARCOAL};">${esc(value).replaceAll("\n", "<br/>")}</td>
   </tr>`;
 }
 
@@ -54,15 +58,16 @@ export function brandEmailHtml(inner: string): string {
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;background:${CARD};border:1px solid ${LINE};">
         <tr><td style="background:${CHARCOAL};padding:28px 32px 24px;">
           <p style="margin:0;font-family:Georgia,serif;font-size:13px;letter-spacing:0.28em;text-transform:uppercase;color:${GOLD};">Makutharama Travel</p>
-          <p style="margin:8px 0 0;font-family:Arial,sans-serif;font-size:12px;line-height:1.5;color:#f5f0e8;">Official travel desk of Makutharama Puppet Studio</p>
+          <p style="margin:8px 0 0;font-family:Arial,sans-serif;font-size:12px;line-height:1.5;color:#f5f0e8;">Official Travel Agency of Makutharama Puppet Studio</p>
         </td></tr>
         <tr><td style="padding:28px 32px 36px;">
           ${inner}
         </td></tr>
         <tr><td style="background:${CHARCOAL};padding:22px 32px;">
           <p style="margin:0;font-family:Georgia,serif;font-size:14px;color:${GOLD};">Makutharama Travel</p>
-          <p style="margin:8px 0 0;font-family:Arial,sans-serif;font-size:12px;line-height:1.55;color:#f5f0e8;">Kerta Niaga Kota Tua, Jl. Kali Besar Tim. Gedung No.8, Pinangsia, Taman Sari, Jakarta Barat 11230</p>
-          <p style="margin:8px 0 0;font-family:Arial,sans-serif;font-size:12px;line-height:1.55;color:#f5f0e8;">WhatsApp: <a href="${esc(whatsappHref())}" style="color:${GOLD};text-decoration:none;">${esc(wa)}</a> &nbsp;·&nbsp; <a href="https://www.makutharamatravel.com" style="color:${GOLD};text-decoration:none;">www.makutharamatravel.com</a></p>
+          <p style="margin:6px 0 0;font-family:Arial,sans-serif;font-size:12px;line-height:1.55;color:#f5f0e8;">Official Travel Agency of Makutharama Puppet Studio</p>
+          <p style="margin:8px 0 0;font-family:Arial,sans-serif;font-size:12px;line-height:1.55;color:#f5f0e8;">Address: Kerta Niaga Kota Tua, Jl. Kali Besar Tim. Gedung No.8, RT.3/RW.6, Pinangsia, Kec. Taman Sari, Kota Jakarta Barat, Daerah Khusus Ibukota Jakarta 11230</p>
+          <p style="margin:8px 0 0;font-family:Arial,sans-serif;font-size:12px;line-height:1.55;color:#f5f0e8;">WhatsApp: <a href="${esc(whatsappHref())}" style="color:${GOLD};text-decoration:none;">${esc(wa)}</a> &nbsp;|&nbsp; Website: <a href="https://www.makutharamatravel.com" style="color:${GOLD};text-decoration:none;">www.makutharamatravel.com</a></p>
         </td></tr>
       </table>
     </td></tr>

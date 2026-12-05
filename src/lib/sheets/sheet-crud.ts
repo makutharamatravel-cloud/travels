@@ -1,6 +1,8 @@
 import { getGoogleSheetsClient, getSpreadsheetId } from "@/lib/google-sheets";
 import { appendSheetRows, getSheetValues } from "@/lib/sheets/append";
 import { maxColumnCount, sheetClearTailRange, sheetWriteRange } from "@/lib/sheets/range";
+import { sheetBooleanCell } from "@/lib/sheets/sheet-flag";
+import { bustSheetTabCache } from "@/lib/sheets/sheet-store-cache";
 
 export async function writeTabRows(tab: string, rows: string[][]): Promise<void> {
   const sheets = await getGoogleSheetsClient();
@@ -19,6 +21,7 @@ export async function writeTabRows(tab: string, rows: string[][]): Promise<void>
       range: sheetClearTailRange(tab, rows.length + 1, prevLen, colCount),
     });
   }
+  bustSheetTabCache(tab);
 }
 
 /** Merge values into row matching keyColumn === keyValue, or append a new row. */
@@ -53,7 +56,7 @@ export async function upsertRowByKey(
       for (const [k, v] of Object.entries(values)) {
         const col = headersLower.indexOf(k.toLowerCase());
         if (col === -1) continue;
-        row[col] = v;
+        row[col] = sheetBooleanCell(v);
       }
     }
     next.push(row);
@@ -64,7 +67,7 @@ export async function upsertRowByKey(
     for (const [k, v] of Object.entries(values)) {
       const col = headersLower.indexOf(k.toLowerCase());
       if (col === -1) continue;
-      row[col] = v;
+      row[col] = sheetBooleanCell(v);
     }
     row[keyIdx] = keyValue;
     next.push(row);
@@ -117,8 +120,8 @@ export async function upsertSetting(key: string, value: string): Promise<void> {
     if (rowKey.toLowerCase() === keyNorm.toLowerCase()) {
       if (!wrote) {
         row[keyIdx] = keyNorm;
-        if (valIdx >= 0) row[valIdx] = value;
-        else if (row.length > 1) row[1] = value;
+        if (valIdx >= 0) row[valIdx] = sheetBooleanCell(value);
+        else if (row.length > 1) row[1] = sheetBooleanCell(value);
         kept.push(row);
         wrote = true;
       }
@@ -130,8 +133,8 @@ export async function upsertSetting(key: string, value: string): Promise<void> {
   if (!wrote) {
     const row = new Array(headers.length).fill("");
     row[keyIdx] = keyNorm;
-    if (valIdx >= 0) row[valIdx] = value;
-    else row[1] = value;
+    if (valIdx >= 0) row[valIdx] = sheetBooleanCell(value);
+    else row[1] = sheetBooleanCell(value);
     kept.push(row);
   }
 

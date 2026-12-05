@@ -1,14 +1,13 @@
+import { isSheetFlagOn } from "@/lib/sheets/sheet-flag";
+
 export type Row = Record<string, string>;
 
 export function isTruthyPopular(raw: string | undefined): boolean {
-  const v = raw?.trim().toLowerCase();
-  return v === "true" || v === "1" || v === "yes";
+  return isSheetFlagOn(raw, false);
 }
 
 export function isTruthyActive(raw: string | undefined): boolean {
-  const v = raw?.trim().toLowerCase();
-  if (!v) return true;
-  return v !== "false" && v !== "0" && v !== "no";
+  return isSheetFlagOn(raw, true);
 }
 
 export function sortPopularRows(rows: Row[]): Row[] {

@@ -6,15 +6,13 @@ import { getVisitorCurrency } from "@/lib/currency/get-currency";
 import { parsePriceDisplay } from "@/lib/booking/prices";
 import { idrToUsd, usdToVisitorAmount, visitorToUsd } from "@/lib/pricing/idr-fx";
 import {
-  bestAdultUnitIdr,
+  cardDisplayFromTier,
   hasTierPricing,
   quoteTourGuestsIdr,
   type PackageTierTable,
 } from "@/lib/pricing/tier-prices";
-import { ADULT_TIER_LABELS } from "@/lib/pricing/tier-codes";
 import { getNumberSetting } from "@/lib/sheets/settings";
 import { getPackageTierMap, getPackageTierTable } from "@/lib/sheets/package-price-tiers";
-import { childUnit, DEFAULT_CHILD_PRICE_PERCENT } from "@/lib/pricing/adjustments";
 
 export type TourQuote = {
   currency: string;
@@ -47,7 +45,6 @@ export async function getTourQuote(input: {
   children: number;
   /** Flat USD display fallback from packages.price_display */
   legacyPriceDisplay?: string;
-  childPricePercent?: number;
   tierTable?: PackageTierTable | null;
 }): Promise<TourQuote> {
   const [currency, config, idrRate] = await Promise.all([
@@ -56,7 +53,6 @@ export async function getTourQuote(input: {
     idrPerUsd(),
   ]);
   const fx = config.fxPerUsd;
-  const childPct = input.childPricePercent ?? DEFAULT_CHILD_PRICE_PERCENT;
 
   let table = input.tierTable;
   if (table === undefined) {
@@ -89,7 +85,7 @@ export async function getTourQuote(input: {
       soloAdultUnit,
       savingsPercent: idrQuote.savingsPercent,
       adultTier: idrQuote.adultTier,
-      tierLabel: ADULT_TIER_LABELS[idrQuote.adultTier],
+      tierLabel: idrQuote.tierLabel,
       usesTiers: true,
     };
   }
@@ -97,7 +93,7 @@ export async function getTourQuote(input: {
   const legacyUsd = parsePriceDisplay(input.legacyPriceDisplay ?? "");
   const rate = currency === "USD" ? 1 : fx[currency] ?? 1;
   const adultUnit = legacyUsd * rate;
-  const childUnitAmount = childUnit(legacyUsd, childPct) * rate;
+  const childUnitAmount = adultUnit;
   const guestTotal =
     adultUnit * Math.max(1, input.adults) + childUnitAmount * Math.max(0, input.children);
 
@@ -106,7 +102,7 @@ export async function getTourQuote(input: {
     adultUnit,
     childUnit: childUnitAmount,
     guestTotal,
-    guestTotalUsd: legacyUsd * Math.max(1, input.adults) + childUnit(legacyUsd, childPct) * Math.max(0, input.children),
+    guestTotalUsd: legacyUsd * Math.max(1, input.adults) + legacyUsd * Math.max(0, input.children),
     soloAdultUnit: adultUnit > 0 ? adultUnit : null,
     savingsPercent: 0,
     adultTier: null,
@@ -118,8 +114,14 @@ export async function getTourQuote(input: {
 export async function getListingPriceForPackage(
   slug: string,
   legacyPriceDisplay: string,
-  childPricePercent: number,
-): Promise<{ displayPrice: string; compareAt: string | null; unitFrom: number; currency: string }> {
+  cardTier?: string,
+): Promise<{
+  displayPrice: string;
+  compareAt: string | null;
+  unitFrom: number;
+  currency: string;
+  discountPercent: number | null;
+}> {
   const [currency, config, idrRate, tierMap] = await Promise.all([
     getVisitorCurrency(),
     getCurrencyConfig(),
@@ -130,16 +132,20 @@ export async function getListingPriceForPackage(
   const table = tierMap.get(slug);
 
   if (table && hasTierPricing(table)) {
-    const fromIdr = bestAdultUnitIdr(table);
-    const soloIdr = table.adult.solo ?? fromIdr;
-    const fromVisitor = usdToVisitorAmount(idrToUsd(fromIdr, idrRate), currency, fx);
-    const soloVisitor = usdToVisitorAmount(idrToUsd(soloIdr, idrRate), currency, fx);
-    return {
-      currency,
-      unitFrom: fromVisitor,
-      displayPrice: formatMoneyLocalized(fromVisitor, currency),
-      compareAt: soloVisitor > fromVisitor ? formatMoneyLocalized(soloVisitor, currency) : null,
-    };
+    const card = cardDisplayFromTier(table, cardTier);
+    if (card) {
+      const fromVisitor = usdToVisitorAmount(idrToUsd(card.priceIdr, idrRate), currency, fx);
+      const compareVisitor = card.compareIdr
+        ? usdToVisitorAmount(idrToUsd(card.compareIdr, idrRate), currency, fx)
+        : 0;
+      return {
+        currency,
+        unitFrom: fromVisitor,
+        displayPrice: formatMoneyLocalized(fromVisitor, currency),
+        compareAt: compareVisitor > fromVisitor ? formatMoneyLocalized(compareVisitor, currency) : null,
+        discountPercent: card.discountPercent,
+      };
+    }
   }
 
   const rate = currency === "USD" ? 1 : fx[currency] ?? 1;
@@ -149,6 +155,7 @@ export async function getListingPriceForPackage(
     unitFrom: unit,
     displayPrice: unit > 0 ? formatMoneyLocalized(unit, currency) : legacyPriceDisplay,
     compareAt: null,
+    discountPercent: null,
   };
 }
 

@@ -1,7 +1,11 @@
 import "server-only";
 
+import { existsSync } from "fs";
+import { mkdir, readFile, writeFile } from "fs/promises";
+import path from "path";
+
 import { vehicleFromPackageSlug } from "@/lib/car-rental/catalog";
-import type { getOrderById } from "@/lib/booking/get-order";
+import { getOrderById } from "@/lib/booking/get-order";
 import { readStartWindow } from "@/lib/booking/time-slots";
 import { renderBookingConfirmation, type ConfirmationLine } from "@/lib/mail/booking-confirmation";
 import {
@@ -13,7 +17,8 @@ import {
   mailParagraph,
   mailSignoff,
 } from "@/lib/mail/brand-layout";
-import { sendEmail } from "@/lib/mail/send";
+import { mailConfigured, sendEmail } from "@/lib/mail/send";
+import { getPublicEmail } from "@/lib/site-contact";
 import { getPackages } from "@/lib/sheets/packages";
 
 function formatMailDate(iso: string, locale: string): string {
@@ -296,4 +301,93 @@ export async function sendInquiryEmails(input: {
     `),
     bcc: null,
   });
+}
+
+export async function sendPaymentProofEmails(input: {
+  locale: string;
+  guestEmail: string;
+  guestName: string;
+  orderId: string;
+  amountLabel: string;
+  pickup: string;
+  filename: string;
+  contentBase64: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const id = input.locale === "id";
+  const studio = process.env.EMAIL_STUDIO?.trim() || process.env.EMAIL_REPLY_TO?.trim() || getPublicEmail();
+  const attachment = [{ filename: input.filename, content: input.contentBase64 }];
+  const notice = id
+    ? "Struk transfer terlampir di email ini. Tanggal ini tetap ditahan sampai studio mengonfirmasi pembayaran."
+    : "Your transfer receipt is attached to this email. This date stays reserved until the studio confirms the payment.";
+  const record = await getOrderById(input.orderId);
+  const mail = record ? await paymentMailFromRecord(record, input.locale, false) : null;
+  const rendered = mail ? await renderBookingConfirmation({ ...mail, paid: false, notice }) : null;
+  const studioLead = id
+    ? `Tamu ${input.guestName} mengunggah bukti transfer untuk ${input.orderId}. Struknya terlampir, dan detail pemesanan lengkap ada di bawah.`
+    : `${input.guestName} uploaded a transfer receipt for ${input.orderId}. The image is attached, and the full booking details are below.`;
+  const studioRendered = mail
+    ? await renderBookingConfirmation({ ...mail, paid: false, notice, preface: studioLead })
+    : null;
+  const studioResult = await sendEmail({
+    to: studio,
+    replyTo: input.guestEmail,
+    bcc: null,
+    subject: id
+      ? `Bukti pembayaran ${input.orderId} — Makutharama Tour and Travel`
+      : `Payment proof ${input.orderId} — Makutharama Tour and Travel`,
+    text: studioRendered ? studioRendered.text : `${studioLead}\n\n${input.orderId}\n${input.amountLabel}`,
+    html: studioRendered
+      ? studioRendered.html
+      : brandEmailHtml(`${mailGreeting(id ? "Halo tim Makutharama," : "Hello Makutharama team,")}${mailParagraph(studioLead)}${mailSignoff(id)}`),
+    attachments: attachment,
+  });
+  if (!studioResult.ok) return studioResult;
+
+  const guest = input.guestEmail.trim();
+  if (guest.includes("@") && guest.toLowerCase() !== studio.toLowerCase() && rendered) {
+    await sendEmail({
+      to: guest,
+      bcc: null,
+      subject: rendered.subject,
+      text: rendered.text,
+      html: rendered.html,
+      attachments: attachment,
+    });
+  }
+  return { ok: true };
+}
+
+function proofMailMarker(filename: string): string {
+  return path.join(process.cwd(), ".data", "payment-proof-mailed", filename);
+}
+
+export async function emailStoredPaymentProofOnce(input: {
+  locale: string;
+  guestEmail: string;
+  guestName: string;
+  orderId: string;
+  amountLabel: string;
+  pickup: string;
+  proofUrl: string;
+}): Promise<void> {
+  if (!mailConfigured()) return;
+  const filename = path.basename(input.proofUrl);
+  if (!filename || filename !== path.basename(input.proofUrl) || !input.proofUrl.startsWith("/payment-proofs/")) return;
+  const imagePath = path.join(process.cwd(), "public", "payment-proofs", filename);
+  const marker = proofMailMarker(filename);
+  if (existsSync(marker) || !existsSync(imagePath)) return;
+  const bytes = await readFile(imagePath);
+  const mailed = await sendPaymentProofEmails({
+    locale: input.locale,
+    guestEmail: input.guestEmail,
+    guestName: input.guestName,
+    orderId: input.orderId,
+    amountLabel: input.amountLabel,
+    pickup: input.pickup,
+    filename,
+    contentBase64: bytes.toString("base64"),
+  });
+  if (!mailed.ok) return;
+  await mkdir(path.dirname(marker), { recursive: true });
+  await writeFile(marker, new Date().toISOString());
 }

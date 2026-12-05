@@ -102,7 +102,6 @@ async function buildOrderPayload(input: BookingInput) {
       adults,
       children,
       legacyPriceDisplay: pkg.price,
-      childPricePercent: adjustments.childPricePercent,
       tierTable: tierMap.get(line.packageSlug) ?? null,
     });
     const lineUsd = Math.round(quote.guestTotalUsd * 100) / 100;
@@ -116,7 +115,8 @@ async function buildOrderPayload(input: BookingInput) {
     });
   }
 
-  if (input.transport === "vip" && adjustments.vipUpgradeUsd > 0 && resolvedLines[0]) {
+  const transport = adjustments.vipEnabled && input.transport === "vip" ? "vip" : "shared";
+  if (transport === "vip" && adjustments.vipUpgradeUsd > 0 && resolvedLines[0]) {
     const vipCharge = adjustments.vipUpgradeUsd;
     total += vipCharge;
     resolvedLines.push({
@@ -156,6 +156,8 @@ export async function createBookingOrder(input: BookingInput): Promise<CreatedOr
     }
   }
 
+  const adjustments = await getPriceAdjustments();
+  const transport = adjustments.vipEnabled && input.transport === "vip" ? "vip" : "shared";
   const maxAttempts = 3;
   let lastError: Error | null = null;
 
@@ -169,10 +171,10 @@ export async function createBookingOrder(input: BookingInput): Promise<CreatedOr
         await assertStartTime({
           date: line.tourDate,
           packageSlug: line.packageSlug,
-          transport: input.transport,
+          transport,
           bucket: pkg.durationBucket,
           startTime: input.startTime!,
-          need: input.transport === "vip" ? 1 : line.qty,
+          need: transport === "vip" ? 1 : line.qty,
         });
       }
       const { resolvedLines, total } = await buildOrderPayload(input);
@@ -196,7 +198,7 @@ export async function createBookingOrder(input: BookingInput): Promise<CreatedOr
           input.phone.trim(),
           input.email.trim(),
           input.pickup.trim(),
-          input.transport,
+          transport,
           packageSlugs,
           String(total),
           withStartTime(

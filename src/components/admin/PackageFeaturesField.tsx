@@ -6,10 +6,16 @@ export function PackageFeaturesField({
   items,
   onChange,
   disabled,
+  label = "Yang termasuk dalam paket",
+  hint = "Tambah poin satu per satu — tampil sebagai bullet di halaman journey.",
+  placeholder = "Contoh: Private guide",
 }: {
   items: string[];
   onChange: (items: string[]) => void;
   disabled?: boolean;
+  label?: string;
+  hint?: string;
+  placeholder?: string;
 }) {
   const [pending, setPending] = useState("");
 
@@ -22,10 +28,8 @@ export function PackageFeaturesField({
 
   return (
     <div className="sm:col-span-2">
-      <p className="text-xs text-charcoal/55">Yang termasuk dalam paket</p>
-      <p className="mt-0.5 text-[11px] text-charcoal/45">
-        Tambah poin satu per satu — tampil sebagai bullet di halaman journey.
-      </p>
+      <p className="text-xs text-charcoal/55">{label}</p>
+      <p className="mt-0.5 text-[11px] text-charcoal/45">{hint}</p>
       <ul className="mt-2 space-y-2">
         {items.map((item, index) => (
           <li key={`${index}-${item}`} className="flex gap-2">
@@ -55,7 +59,7 @@ export function PackageFeaturesField({
           className="input-admin min-w-0 flex-1"
           value={pending}
           disabled={disabled}
-          placeholder="Contoh: Private guide"
+          placeholder={placeholder}
           onChange={(e) => setPending(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {

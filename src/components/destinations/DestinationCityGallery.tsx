@@ -21,9 +21,10 @@ export function DestinationCityGallery({
   items: CityGalleryItem[];
   labels: SectionLabels;
 }) {
+  const slides = items.filter((item) => item.image.trim());
   const [index, setIndex] = useState(0);
-  const total = items.length;
-  const current = items[index];
+  const total = slides.length;
+  const current = slides[index];
 
   const go = useCallback(
     (delta: number) => {
@@ -56,7 +57,7 @@ export function DestinationCityGallery({
 
         <div className="relative mt-8">
           <figure className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-parchment/15 bg-charcoal/80 sm:aspect-[2/1]">
-            {items.map((g, i) => (
+            {slides.map((g, i) => (
               <div
                 key={`${g.title}-${g.image}`}
                 className={`absolute inset-0 transition-opacity duration-500 ${
@@ -107,7 +108,7 @@ export function DestinationCityGallery({
             role="tablist"
             aria-label={galleryTitle}
           >
-            {items.map((g, i) => (
+            {slides.map((g, i) => (
               <button
                 key={`thumb-${g.image}`}
                 type="button"

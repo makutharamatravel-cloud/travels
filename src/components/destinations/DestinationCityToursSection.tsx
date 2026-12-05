@@ -18,7 +18,10 @@ type Props = {
   viewAllHref: string;
   viewAllLabel: string;
   cardLabels: React.ComponentProps<typeof PopularTourCard>["labels"];
-  priced: Record<string, { displayPrice: string; displayCompareAt: string | null }>;
+  priced: Record<
+    string,
+    { displayPrice: string; displayCompareAt: string | null; displayDiscountPercent?: number | null }
+  >;
   tabAll: string;
   tabDay: string;
   tabMulti: string;
@@ -101,6 +104,7 @@ export function DestinationCityToursSection({
                 labels={cardLabels}
                 displayPrice={priced[pkg.slug]?.displayPrice}
                 displayCompareAt={priced[pkg.slug]?.displayCompareAt}
+                displayDiscountPercent={priced[pkg.slug]?.displayDiscountPercent}
               />
             ))}
           </div>

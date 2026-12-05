@@ -1,7 +1,13 @@
 "use client";
 
+import { DestinationProfileImageField } from "@/components/admin/DestinationProfileImageField";
 import type {
+  CityGalleryItem,
+  CityLandmark,
   CityProfileFact,
+  CityTestimonial,
+  CityTransportMode,
+  CityTravelerInsight,
   CityWeatherSeasonTip,
   DestinationCityProfile,
 } from "@/lib/destinations/city-profile-types";
@@ -22,13 +28,6 @@ type Props = {
   onMessage: (msg: string | null) => void;
   onSetBusy: (v: boolean) => void;
 };
-
-function linesToJson(text: string): string[] {
-  return text
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean);
-}
 
 function Section({
   title,
@@ -57,6 +56,98 @@ function inputClass() {
   return "input-admin mt-1 w-full text-sm";
 }
 
+function moveItem<T>(list: T[], index: number, dir: -1 | 1): T[] {
+  const next = index + dir;
+  if (next < 0 || next >= list.length) return list;
+  const copy = [...list];
+  const [item] = copy.splice(index, 1);
+  copy.splice(next, 0, item as T);
+  return copy;
+}
+
+function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-md border border-dashed border-stone-300 px-3 py-1.5 text-xs font-semibold text-charcoal/60 hover:border-gold/50 hover:text-charcoal"
+    >
+      + {label}
+    </button>
+  );
+}
+
+function RowActions({
+  index,
+  total,
+  onMove,
+  onRemove,
+}: {
+  index: number;
+  total: number;
+  onMove: (dir: -1 | 1) => void;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        disabled={index === 0}
+        onClick={() => onMove(-1)}
+        className="text-[10px] font-semibold text-charcoal/45 disabled:opacity-30"
+      >
+        Naik
+      </button>
+      <button
+        type="button"
+        disabled={index >= total - 1}
+        onClick={() => onMove(1)}
+        className="text-[10px] font-semibold text-charcoal/45 disabled:opacity-30"
+      >
+        Turun
+      </button>
+      <button type="button" onClick={onRemove} className="text-[10px] font-semibold text-charcoal/45 hover:text-red-700">
+        Hapus
+      </button>
+    </div>
+  );
+}
+
+function StringItemList({
+  items,
+  onChange,
+  addLabel,
+  placeholder,
+}: {
+  items: string[];
+  onChange: (items: string[]) => void;
+  addLabel: string;
+  placeholder: string;
+}) {
+  return (
+    <div className="space-y-2">
+      {items.map((item, index) => (
+        <div key={index} className="flex items-center gap-2">
+          <input
+            className={inputClass()}
+            value={item}
+            placeholder={placeholder}
+            onChange={(e) => onChange(items.map((row, i) => (i === index ? e.target.value : row)))}
+          />
+          <button
+            type="button"
+            onClick={() => onChange(items.filter((_, i) => i !== index))}
+            className="shrink-0 text-[10px] font-semibold text-charcoal/45 hover:text-red-700"
+          >
+            Hapus
+          </button>
+        </div>
+      ))}
+      <AddButton label={addLabel} onClick={() => onChange([...items, ""])} />
+    </div>
+  );
+}
+
 function patchEn(
   profile: DestinationCityProfile,
   patch: Partial<DestinationCityProfile>,
@@ -74,9 +165,9 @@ function emptyWeatherTip(id: string): CityWeatherSeasonTip {
   return { id, title: "", body: "", pack: [] };
 }
 
-function normalizeWeatherTips(tips: CityWeatherSeasonTip[] | undefined): CityWeatherSeasonTip[] {
-  const byId = new Map((tips ?? []).map((t) => [t.id, t]));
-  return WEATHER_TIP_IDS.map((id) => byId.get(id) ?? emptyWeatherTip(id));
+function weatherTipsForEditor(tips: CityWeatherSeasonTip[] | undefined): CityWeatherSeasonTip[] {
+  if (tips) return tips;
+  return WEATHER_TIP_IDS.map((id) => emptyWeatherTip(id));
 }
 
 function FactsEditor({
@@ -173,7 +264,7 @@ function WeatherTipsEditor({
   onChange: (tips: CityWeatherSeasonTip[]) => void;
   locale: "EN" | "ID";
 }) {
-  const list = normalizeWeatherTips(tips);
+  const list = weatherTipsForEditor(tips);
 
   const idLabel: Record<string, string> =
     locale === "EN"
@@ -187,14 +278,21 @@ function WeatherTipsEditor({
   return (
     <div className="space-y-4">
       <p className="text-[11px] text-charcoal/50">
-        Muncul di section cuaca & persiapan di halaman destinasi. Daftar «bawaan» satu item per baris.
+        Tiap kartu musim punya judul, penjelasan, dan daftar barang bawaan. Tambah item satu per satu.
       </p>
-      {list.map((tip) => (
+      {list.map((tip, index) => (
         <div key={tip.id} className="rounded-md border border-stone-200/90 bg-parchment/30 p-3">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-gold">
-            {idLabel[tip.id] ?? tip.id}{" "}
-            <span className="font-mono font-normal text-charcoal/40">({tip.id})</span>
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-gold">
+              {idLabel[tip.id] ?? `Musim ${index + 1}`}
+            </p>
+            <RowActions
+              index={index}
+              total={list.length}
+              onMove={(dir) => onChange(moveItem(list, index, dir))}
+              onRemove={() => onChange(list.filter((row) => row.id !== tip.id))}
+            />
+          </div>
           <label className="mt-2 block">
             <span className={labelClass()}>Judul</span>
             <input
@@ -212,22 +310,23 @@ function WeatherTipsEditor({
               onChange={(e) => updateTip(tip.id, { body: e.target.value })}
             />
           </label>
-          <label className="mt-2 block">
-            <span className={labelClass()}>Bawaan / pack list</span>
-            <textarea
-              className={`${inputClass()} resize-y font-mono text-xs`}
-              rows={4}
-              value={tip.pack.join("\n")}
-              onChange={(e) =>
-                updateTip(tip.id, {
-                  pack: linesToJson(e.target.value),
-                })
-              }
-              placeholder="Sunscreen&#10;Light umbrella"
-            />
-          </label>
+          <div className="mt-2">
+            <span className={labelClass()}>Barang bawaan</span>
+            <div className="mt-1">
+              <StringItemList
+                items={tip.pack}
+                onChange={(pack) => updateTip(tip.id, { pack })}
+                addLabel="Tambah barang"
+                placeholder="Sunscreen"
+              />
+            </div>
+          </div>
         </div>
       ))}
+      <AddButton
+        label="Tambah musim"
+        onClick={() => onChange([...list, emptyWeatherTip(`extra-${Date.now().toString(36)}`)])}
+      />
     </div>
   );
 }
@@ -264,19 +363,36 @@ export function DestinationCityProfileEditor({
   }
 
   function setEn(patch: Partial<DestinationCityProfile>) {
-    emit(patchEn(profileEn, patch), profileId);
+    const next = patchEn(profileEn, patch);
+    emit(next, next);
   }
 
-  function setId(patch: Partial<DestinationCityProfile>) {
-    emit(profileEn, patchEn(profileId, patch));
+  function setLandmarks(next: CityLandmark[]) {
+    setEn({ landmarks: next.map((item, index) => ({ ...item, rank: index + 1 })) });
+  }
+
+  function setGallery(next: CityGalleryItem[]) {
+    setEn({ gallery: next });
+  }
+
+  function setModes(next: CityTransportMode[]) {
+    setEn({ transportModes: next });
+  }
+
+  function setInsights(next: CityTravelerInsight[]) {
+    setEn({ travelerInsights: next });
+  }
+
+  function setStories(next: CityTestimonial[]) {
+    setEn({ testimonials: next });
   }
 
   async function enrichFromGoogle() {
     if (!slug.trim() || !cityNameEn.trim()) {
-      onMessage("Isi nama kota (EN) dan slug dulu.");
+      onMessage("Isi nama kota dan slug dulu.");
       return;
     }
-  if (!confirm("Isi ulang profil EN & ID dari Google + template? Data profil saat ini akan ditimpa.")) {
+  if (!confirm("Isi ulang profil dari Google + template? Data profil saat ini akan ditimpa.")) {
       return;
     }
     onSetBusy(true);
@@ -332,7 +448,7 @@ export function DestinationCityProfileEditor({
         </p>
       </div>
 
-      <Section title="Hero & kota sekilas (EN)" defaultOpen>
+      <Section title="Hero & kota sekilas" defaultOpen>
         <label className="block">
           <span className={labelClass()}>Judul hero</span>
           <input className={inputClass()} value={profileEn.heroTitle} onChange={(e) => setEn({ heroTitle: e.target.value })} />
@@ -394,72 +510,124 @@ export function DestinationCityProfileEditor({
         </label>
       </Section>
 
-      <Section title="Hero & kota sekilas (ID)">
+      <Section title="Jakarta at a glance" defaultOpen>
         <label className="block">
-          <span className={labelClass()}>Judul hero</span>
-          <input className={inputClass()} value={profileId.heroTitle} onChange={(e) => setId({ heroTitle: e.target.value })} />
-        </label>
-        <label className="block">
-          <span className={labelClass()}>Intro hero</span>
-          <textarea
-            className={`${inputClass()} resize-y`}
-            rows={3}
-            value={profileId.heroIntro}
-            onChange={(e) => setId({ heroIntro: e.target.value })}
-          />
-        </label>
-      </Section>
-
-      <Section title="Fakta kota (EN) — kota sekilas" defaultOpen>
-        <label className="block">
-          <span className={labelClass()}>Judul section profil</span>
+          <span className={labelClass()}>Judul section</span>
           <input
             className={inputClass()}
             value={profileEn.profileTitle}
             onChange={(e) => setEn({ profileTitle: e.target.value })}
           />
         </label>
-        <FactsEditor
-          facts={profileEn.facts}
-          onChange={(facts) =>
-            setEn({
-              facts: facts.filter((f) => f.label.trim() || f.value.trim() || (f.hint?.trim() ?? "")),
-            })
-          }
-          locale="EN"
-        />
+        <div>
+          <span className={labelClass()}>Foto kartu peta</span>
+          <p className="mt-1 text-[11px] text-charcoal/50">
+            Kalau kosong, situs memakai foto hero kota yang ada di atas form ini.
+          </p>
+          <div className="mt-2">
+            <DestinationProfileImageField
+              citySlug={slug}
+              imageSlot="glance"
+              slotPrefix="glance"
+              image={profileEn.glanceImage ?? ""}
+              fallbackImage={profileEn.glanceImage?.trim() ? undefined : heroImage}
+              fallbackHint="Tampilan saat ini memakai foto hero. Unggah untuk memakai foto sendiri di kartu ini."
+              busy={busy}
+              preset="wide"
+              onChange={(url) => setEn({ glanceImage: url })}
+              onError={onMessage}
+            />
+          </div>
+        </div>
+        <FactsEditor facts={profileEn.facts} onChange={(facts) => setEn({ facts })} locale="EN" />
       </Section>
 
-      <Section title="Fakta kota (ID)">
+      <Section title="Transportation options" defaultOpen>
         <label className="block">
-          <span className={labelClass()}>Judul section profil</span>
+          <span className={labelClass()}>Judul section</span>
           <input
             className={inputClass()}
-            value={profileId.profileTitle}
-            onChange={(e) => setId({ profileTitle: e.target.value })}
+            value={profileEn.transportTitle}
+            onChange={(e) => setEn({ transportTitle: e.target.value })}
           />
         </label>
         <label className="block">
-          <span className={labelClass()}>Intro profil</span>
+          <span className={labelClass()}>Pengantar</span>
           <textarea
             className={`${inputClass()} resize-y`}
             rows={2}
-            value={profileId.profileIntro}
-            onChange={(e) => setId({ profileIntro: e.target.value })}
+            value={profileEn.transportIntro}
+            onChange={(e) => setEn({ transportIntro: e.target.value })}
           />
         </label>
-        <FactsEditor
-          facts={profileId.facts}
-          onChange={(facts) =>
-            setId({
-              facts: facts.filter((f) => f.label.trim() || f.value.trim() || (f.hint?.trim() ?? "")),
-            })
-          }
-          locale="ID"
-        />
+        <div>
+          <span className={labelClass()}>Foto kartu sewa mobil</span>
+          <p className="mt-1 text-[11px] text-charcoal/50">
+            Kalau kosong, situs memakai foto hero kota.
+          </p>
+          <div className="mt-2">
+            <DestinationProfileImageField
+              citySlug={slug}
+              imageSlot="transport"
+              slotPrefix="transport"
+              image={profileEn.transportImage ?? ""}
+              fallbackImage={profileEn.transportImage?.trim() ? undefined : heroImage}
+              fallbackHint="Tampilan saat ini memakai foto hero. Unggah untuk memakai foto sendiri di kartu ini."
+              busy={busy}
+              preset="wide"
+              onChange={(url) => setEn({ transportImage: url })}
+              onError={onMessage}
+            />
+          </div>
+        </div>
+        <div className="space-y-3">
+          {profileEn.transportModes.map((mode, index) => (
+            <div key={index} className="rounded-md border border-stone-200/90 bg-parchment/40 p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-gold">Opsi {index + 1}</span>
+                <RowActions
+                  index={index}
+                  total={profileEn.transportModes.length}
+                  onMove={(dir) => setModes(moveItem(profileEn.transportModes, index, dir))}
+                  onRemove={() => setModes(profileEn.transportModes.filter((_, i) => i !== index))}
+                />
+              </div>
+              <label className="block">
+                <span className={labelClass()}>Nama</span>
+                <input
+                  className={inputClass()}
+                  value={mode.title}
+                  placeholder="MRT"
+                  onChange={(e) =>
+                    setModes(profileEn.transportModes.map((row, i) => (i === index ? { ...row, title: e.target.value } : row)))
+                  }
+                />
+              </label>
+              <label className="mt-2 block">
+                <span className={labelClass()}>Penjelasan</span>
+                <textarea
+                  className={`${inputClass()} resize-y`}
+                  rows={2}
+                  value={mode.body}
+                  onChange={(e) =>
+                    setModes(profileEn.transportModes.map((row, i) => (i === index ? { ...row, body: e.target.value } : row)))
+                  }
+                />
+              </label>
+            </div>
+          ))}
+          <AddButton label="Tambah opsi transport" onClick={() => setModes([...profileEn.transportModes, { title: "", body: "" }])} />
+        </div>
       </Section>
 
-      <Section title="Persiapan cuaca & musim (EN)" defaultOpen>
+      <Section title="Weather, time & packing">
+        <p className="text-[11px] leading-relaxed text-charcoal/55">
+          Angka cuaca dan jam kota di situs diambil otomatis dari latitude, longitude, dan timezone di bagian atas.
+          Teks musim dan daftar bawaan diatur di Seasons & packing. Tips praktis diatur di Good to know.
+        </p>
+      </Section>
+
+      <Section title="Seasons & packing" defaultOpen>
         <WeatherTipsEditor
           tips={profileEn.weatherSeasonTips}
           onChange={(weatherSeasonTips) => setEn({ weatherSeasonTips })}
@@ -467,124 +635,309 @@ export function DestinationCityProfileEditor({
         />
       </Section>
 
-      <Section title="Persiapan cuaca & musim (ID)">
-        <WeatherTipsEditor
-          tips={profileId.weatherSeasonTips}
-          onChange={(weatherSeasonTips) => setId({ weatherSeasonTips })}
-          locale="ID"
+      <Section title="Good to know" defaultOpen>
+        <div className="space-y-3">
+          {(profileEn.travelerInsights ?? []).map((item, index) => (
+            <div key={index} className="rounded-md border border-stone-200/90 bg-parchment/40 p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-gold">Tips {index + 1}</span>
+                <RowActions
+                  index={index}
+                  total={(profileEn.travelerInsights ?? []).length}
+                  onMove={(dir) => setInsights(moveItem(profileEn.travelerInsights ?? [], index, dir))}
+                  onRemove={() => setInsights((profileEn.travelerInsights ?? []).filter((_, i) => i !== index))}
+                />
+              </div>
+              <label className="block">
+                <span className={labelClass()}>Judul</span>
+                <input
+                  className={inputClass()}
+                  value={item.title}
+                  onChange={(e) =>
+                    setInsights(
+                      (profileEn.travelerInsights ?? []).map((row, i) =>
+                        i === index ? { ...row, title: e.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label className="mt-2 block">
+                <span className={labelClass()}>Penjelasan</span>
+                <textarea
+                  className={`${inputClass()} resize-y`}
+                  rows={2}
+                  value={item.body}
+                  onChange={(e) =>
+                    setInsights(
+                      (profileEn.travelerInsights ?? []).map((row, i) =>
+                        i === index ? { ...row, body: e.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+            </div>
+          ))}
+          <AddButton
+            label="Tambah tips"
+            onClick={() => setInsights([...(profileEn.travelerInsights ?? []), { title: "", body: "" }])}
+          />
+        </div>
+      </Section>
+
+      <Section title="District list" defaultOpen>
+        <label className="block">
+          <span className={labelClass()}>Judul section</span>
+          <input
+            className={inputClass()}
+            value={profileEn.districtsTitle}
+            onChange={(e) => setEn({ districtsTitle: e.target.value })}
+          />
+        </label>
+        <StringItemList
+          items={profileEn.districts}
+          onChange={(districts) => setEn({ districts })}
+          addLabel="Tambah distrik"
+          placeholder="Menteng"
         />
       </Section>
 
-      <Section title="Transportasi (EN)">
-        <textarea
-          className={`${inputClass()} resize-y font-mono text-xs`}
-          rows={8}
-          value={profileEn.transportModes.map((m) => `${m.title} | ${m.body}`).join("\n")}
-          onChange={(e) => {
-            const modes = e.target.value
-              .split("\n")
-              .map((line) => line.trim())
-              .filter(Boolean)
-              .map((line) => {
-                const [title, ...rest] = line.split("|");
-                return { title: title?.trim() ?? line, body: rest.join("|").trim() || "—" };
-              });
-            setEn({ transportModes: modes });
-          }}
-          placeholder="Judul | Deskripsi (satu baris per mode)"
-        />
+      <Section title="Must-visit attractions" defaultOpen>
+        <label className="block">
+          <span className={labelClass()}>Judul section</span>
+          <input
+            className={inputClass()}
+            value={profileEn.landmarksTitle}
+            onChange={(e) => setEn({ landmarksTitle: e.target.value })}
+          />
+        </label>
+        <div className="space-y-3">
+          {profileEn.landmarks.map((landmark, index) => {
+            const inherited =
+              landmark.image?.trim()
+                ? ""
+                : profileEn.gallery[landmark.rank - 1]?.image?.trim() || heroImage;
+            return (
+              <div key={`${landmark.imageSlot ?? "lm"}-${index}`} className="rounded-md border border-stone-200/90 bg-parchment/40 p-3">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-gold">Atraksi {index + 1}</span>
+                  <RowActions
+                    index={index}
+                    total={profileEn.landmarks.length}
+                    onMove={(dir) => setLandmarks(moveItem(profileEn.landmarks, index, dir))}
+                    onRemove={() => setLandmarks(profileEn.landmarks.filter((_, i) => i !== index))}
+                  />
+                </div>
+                <DestinationProfileImageField
+                  citySlug={slug}
+                  imageSlot={landmark.imageSlot}
+                  slotPrefix={`landmark-${index + 1}`}
+                  image={landmark.image ?? ""}
+                  fallbackImage={inherited || undefined}
+                  fallbackHint="Belum ada foto sendiri. Situs memakai foto galeri urutan yang sama, atau foto hero."
+                  busy={busy}
+                  preset="card"
+                  onChange={(url, imageSlot) =>
+                    setLandmarks(
+                      profileEn.landmarks.map((row, i) => (i === index ? { ...row, image: url, imageSlot } : row)),
+                    )
+                  }
+                  onError={onMessage}
+                />
+                <label className="mt-2 block">
+                  <span className={labelClass()}>Nama</span>
+                  <input
+                    className={inputClass()}
+                    value={landmark.title}
+                    onChange={(e) =>
+                      setLandmarks(
+                        profileEn.landmarks.map((row, i) => (i === index ? { ...row, title: e.target.value } : row)),
+                      )
+                    }
+                  />
+                </label>
+                <div className="mt-2 grid gap-2 sm:grid-cols-[6rem_1fr]">
+                  <label className="block">
+                    <span className={labelClass()}>Rating</span>
+                    <input
+                      className={inputClass()}
+                      type="number"
+                      min={0}
+                      max={5}
+                      step="0.1"
+                      value={landmark.rating ?? ""}
+                      onChange={(e) => {
+                        const raw = e.target.value.trim();
+                        const rating = raw ? Number(raw) : undefined;
+                        setLandmarks(
+                          profileEn.landmarks.map((row, i) =>
+                            i === index ? { ...row, rating: Number.isFinite(rating) ? rating : undefined } : row,
+                          ),
+                        );
+                      }}
+                    />
+                  </label>
+                  <label className="block">
+                    <span className={labelClass()}>Pencarian peta</span>
+                    <input
+                      className={inputClass()}
+                      value={landmark.mapsQuery ?? ""}
+                      placeholder={`${landmark.title || "Monas"} ${cityNameEn}`.trim()}
+                      onChange={(e) =>
+                        setLandmarks(
+                          profileEn.landmarks.map((row, i) => (i === index ? { ...row, mapsQuery: e.target.value } : row)),
+                        )
+                      }
+                    />
+                  </label>
+                </div>
+                <label className="mt-2 block">
+                  <span className={labelClass()}>Deskripsi</span>
+                  <textarea
+                    className={`${inputClass()} resize-y`}
+                    rows={2}
+                    value={landmark.body}
+                    onChange={(e) =>
+                      setLandmarks(
+                        profileEn.landmarks.map((row, i) => (i === index ? { ...row, body: e.target.value } : row)),
+                      )
+                    }
+                  />
+                </label>
+              </div>
+            );
+          })}
+          <AddButton
+            label="Tambah atraksi"
+            onClick={() =>
+              setLandmarks([
+                ...profileEn.landmarks,
+                { rank: profileEn.landmarks.length + 1, title: "", body: "", mapsQuery: "", image: "", imageSlot: "" },
+              ])
+            }
+          />
+        </div>
       </Section>
 
-      <Section title="Transportasi (ID)">
-        <textarea
-          className={`${inputClass()} resize-y font-mono text-xs`}
-          rows={8}
-          value={profileId.transportModes.map((m) => `${m.title} | ${m.body}`).join("\n")}
-          onChange={(e) => {
-            const modes = e.target.value
-              .split("\n")
-              .map((line) => line.trim())
-              .filter(Boolean)
-              .map((line) => {
-                const [title, ...rest] = line.split("|");
-                return { title: title?.trim() ?? line, body: rest.join("|").trim() || "—" };
-              });
-            setId({ transportModes: modes });
-          }}
-        />
-      </Section>
-
-      <Section title="Wilayah (distrik)">
-        <textarea
-          className={`${inputClass()} resize-y`}
-          rows={4}
-          value={profileEn.districts.join("\n")}
-          onChange={(e) => {
-            const districts = linesToJson(e.target.value);
-            setEn({ districts });
-            setId({ districts });
-          }}
-          placeholder="Satu nama per baris (sama EN & ID)"
-        />
-      </Section>
-
-      <Section title="Landmark (EN) — ringkas">
-        <textarea
-          className={`${inputClass()} resize-y font-mono text-xs`}
-          rows={10}
-          value={profileEn.landmarks
-            .map((l) => `${l.rank}. ${l.title}${l.rating ? ` ★${l.rating}` : ""} | ${l.body}`)
-            .join("\n")}
-          onChange={(e) => {
-            const landmarks = e.target.value
-              .split("\n")
-              .map((line) => line.trim())
-              .filter(Boolean)
-              .map((line, i) => {
-                const rankMatch = line.match(/^(\d+)\.\s*/);
-                const rank = rankMatch ? Number(rankMatch[1]) : i + 1;
-                const rest = rankMatch ? line.slice(rankMatch[0].length) : line;
-                const [titlePart, ...bodyParts] = rest.split("|");
-                const title = titlePart?.replace(/\s*★[\d.]+/, "").trim() ?? rest;
-                const ratingMatch = titlePart?.match(/★([\d.]+)/);
-                return {
-                  rank,
-                  title,
-                  rating: ratingMatch ? Number(ratingMatch[1]) : undefined,
-                  body: bodyParts.join("|").trim() || title,
-                  mapsQuery: `${title.replaceAll(" ", "+")}+${cityNameEn}`,
-                };
-              });
-            setEn({ landmarks });
-          }}
-        />
-      </Section>
-
-      <Section title="Galeri (judul | URL gambar)">
-        <textarea
-          className={`${inputClass()} resize-y font-mono text-xs`}
-          rows={6}
-          value={profileEn.gallery.map((g) => `${g.title} | ${g.image}`).join("\n")}
-          onChange={(e) => {
-            const gallery = e.target.value
-              .split("\n")
-              .map((line) => line.trim())
-              .filter(Boolean)
-              .map((line) => {
-                const [title, ...url] = line.split("|");
-                return { title: title?.trim() ?? "Photo", image: url.join("|").trim() };
-              })
-              .filter((g) => g.image);
-            setEn({ gallery });
-            setId({ gallery: gallery.map((g) => ({ ...g, title: g.title })) });
-          }}
-        />
-      </Section>
-
-      <Section title="JSON lanjutan (raw)">
-        <p className="text-[11px] text-charcoal/45">
-          Disimpan ke kolom <code>profile_json_en</code> / <code>profile_json_id</code> di Sheet. Form di atas mengubah JSON ini otomatis.
+      <Section title="Galeri foto" defaultOpen>
+        <label className="block">
+          <span className={labelClass()}>Judul section</span>
+          <input
+            className={inputClass()}
+            value={profileEn.galleryTitle}
+            onChange={(e) => setEn({ galleryTitle: e.target.value })}
+          />
+        </label>
+        <p className="text-[11px] text-charcoal/50">
+          Carousel di halaman kota. Foto galeri juga jadi cadangan thumbnail atraksi kalau atraksi itu belum punya foto sendiri.
         </p>
+        <div className="space-y-3">
+          {profileEn.gallery.map((item, index) => (
+            <div key={`${item.imageSlot ?? "g"}-${index}`} className="rounded-md border border-stone-200/90 bg-parchment/40 p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-gold">Foto {index + 1}</span>
+                <RowActions
+                  index={index}
+                  total={profileEn.gallery.length}
+                  onMove={(dir) => setGallery(moveItem(profileEn.gallery, index, dir))}
+                  onRemove={() => setGallery(profileEn.gallery.filter((_, i) => i !== index))}
+                />
+              </div>
+              <DestinationProfileImageField
+                citySlug={slug}
+                imageSlot={item.imageSlot}
+                slotPrefix={`gallery-${index + 1}`}
+                image={item.image}
+                busy={busy}
+                preset="wide"
+                onChange={(url, imageSlot) =>
+                  setGallery(profileEn.gallery.map((row, i) => (i === index ? { ...row, image: url, imageSlot } : row)))
+                }
+                onError={onMessage}
+              />
+              <label className="mt-2 block">
+                <span className={labelClass()}>Keterangan</span>
+                <input
+                  className={inputClass()}
+                  value={item.title}
+                  onChange={(e) =>
+                    setGallery(profileEn.gallery.map((row, i) => (i === index ? { ...row, title: e.target.value } : row)))
+                  }
+                />
+              </label>
+            </div>
+          ))}
+          <AddButton
+            label="Tambah foto"
+            onClick={() => setGallery([...profileEn.gallery, { title: "", image: "", imageSlot: "" }])}
+          />
+        </div>
+      </Section>
+
+      <Section title="Traveler stories">
+        <label className="block">
+          <span className={labelClass()}>Judul section</span>
+          <input
+            className={inputClass()}
+            value={profileEn.testimonialsTitle}
+            onChange={(e) => setEn({ testimonialsTitle: e.target.value })}
+          />
+        </label>
+        <div className="space-y-3">
+          {profileEn.testimonials.map((story, index) => (
+            <div key={index} className="rounded-md border border-stone-200/90 bg-parchment/40 p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-gold">Cerita {index + 1}</span>
+                <RowActions
+                  index={index}
+                  total={profileEn.testimonials.length}
+                  onMove={(dir) => setStories(moveItem(profileEn.testimonials, index, dir))}
+                  onRemove={() => setStories(profileEn.testimonials.filter((_, i) => i !== index))}
+                />
+              </div>
+              <label className="block">
+                <span className={labelClass()}>Kutipan</span>
+                <textarea
+                  className={`${inputClass()} resize-y`}
+                  rows={2}
+                  value={story.quote}
+                  onChange={(e) =>
+                    setStories(profileEn.testimonials.map((row, i) => (i === index ? { ...row, quote: e.target.value } : row)))
+                  }
+                />
+              </label>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <label className="block">
+                  <span className={labelClass()}>Nama</span>
+                  <input
+                    className={inputClass()}
+                    value={story.name}
+                    onChange={(e) =>
+                      setStories(profileEn.testimonials.map((row, i) => (i === index ? { ...row, name: e.target.value } : row)))
+                    }
+                  />
+                </label>
+                <label className="block">
+                  <span className={labelClass()}>Asal</span>
+                  <input
+                    className={inputClass()}
+                    value={story.place}
+                    onChange={(e) =>
+                      setStories(
+                        profileEn.testimonials.map((row, i) => (i === index ? { ...row, place: e.target.value } : row)),
+                      )
+                    }
+                  />
+                </label>
+              </div>
+            </div>
+          ))}
+          <AddButton
+            label="Tambah cerita"
+            onClick={() => setStories([...profileEn.testimonials, { quote: "", name: "", place: "" }])}
+          />
+        </div>
       </Section>
     </div>
   );

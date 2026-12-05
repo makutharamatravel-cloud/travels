@@ -95,7 +95,7 @@ export default async function ContactPage() {
               </div>
             </dl>
           </div>
-          <div className="paper-shadow border border-stone-200 bg-parchment p-8">
+          <div className="paper-shadow h-fit self-start border border-stone-200 bg-parchment p-8">
             <ContactForm copy={page.form} />
           </div>
         </div>

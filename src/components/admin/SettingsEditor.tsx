@@ -5,25 +5,48 @@ import { useMemo, useState } from "react";
 
 const SUGGESTED = [
   "site_name",
-  "currency",
   "shared_guests_per_day",
   "vip_cars_per_day",
   "usd_to_idr_rate",
-  "vip_upgrade_usd",
-  "child_price_percent",
   "payment_bank",
   "payment_account_name",
   "payment_number",
 ];
 
+/** Edited on Prices, Sewa mobil, Languages, Currencies, or Landing video. */
+const OWNED_ELSEWHERE = new Set([
+  "vip_upgrade_usd",
+  "vip_upgrade_enabled",
+  // Retired. Child fares come from the IDR tier table. Kept here so Save does not rewrite the old sheet cell.
+  "child_price_percent",
+  "locales_enabled",
+  "locales_order",
+  "locale_default",
+  "currencies_enabled",
+  "currencies_order",
+  "currency_default",
+  "currency",
+  "hero_video_playlist",
+]);
+
+function ownedElsewhere(key: string): boolean {
+  const name = key.trim().toLowerCase();
+  if (name.startsWith("car_")) return true;
+  return OWNED_ELSEWHERE.has(name);
+}
+
+function editableSettings(settings: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(settings).filter(([key]) => !ownedElsewhere(key)));
+}
+
 export function SettingsEditor({ settings }: { settings: Record<string, string> }) {
   const router = useRouter();
   const keys = useMemo(() => {
-    const merged = new Set([...SUGGESTED, ...Object.keys(settings)]);
+    const merged = new Set([...SUGGESTED, ...Object.keys(settings).filter((key) => !ownedElsewhere(key))]);
     return [...merged].sort();
   }, [settings]);
 
-  const [values, setValues] = useState<Record<string, string>>(() => ({ ...settings }));
+  const [values, setValues] = useState<Record<string, string>>(() => editableSettings(settings));
   const [newKey, setNewKey] = useState("");
   const [newVal, setNewVal] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -35,7 +58,7 @@ export function SettingsEditor({ settings }: { settings: Record<string, string> 
     const res = await fetch("/api/admin/settings", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ settings: values }),
+      body: JSON.stringify({ settings: editableSettings(values) }),
     });
     setBusy(false);
     if (!res.ok) {
@@ -49,6 +72,10 @@ export function SettingsEditor({ settings }: { settings: Record<string, string> 
   function addKey() {
     const k = newKey.trim();
     if (!k || values[k] !== undefined) return;
+    if (ownedElsewhere(k)) {
+      setMessage("Itu diubah lewat menu Prices, Sewa mobil, Languages, Currencies, atau Landing video.");
+      return;
+    }
     setValues((v) => ({ ...v, [k]: newVal }));
     setNewKey("");
     setNewVal("");
@@ -57,7 +84,7 @@ export function SettingsEditor({ settings }: { settings: Record<string, string> 
   return (
     <div className="max-w-xl space-y-4 rounded-lg border border-stone-200/90 bg-white p-5 shadow-sm">
       <p className="text-sm text-charcoal/55">
-        Key–value di tab <strong>settings</strong>. Dipakai kapasitas, nama situs, kurs, dll.
+        Rekening pembayaran, kurs, dan angka saran kapasitas. Harga tur, sewa mobil, bahasa, mata uang, dan video diubah di menu masing-masing.
       </p>
       <ul className="space-y-3">
         {keys.map((key) => (

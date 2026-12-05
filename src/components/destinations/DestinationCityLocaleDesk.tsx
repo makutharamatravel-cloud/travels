@@ -45,8 +45,8 @@ export async function DestinationCityLocaleDesk({
 }) {
   const tz = profile.timezone ?? "Asia/Jakarta";
   const weather = await fetchCityWeather(profile.latitude, profile.longitude, tz);
-  const tips = profile.weatherSeasonTips ?? [];
-  const insights = profile.travelerInsights ?? [];
+  const tips = (profile.weatherSeasonTips ?? []).filter((tip) => tip.title.trim() || tip.body.trim() || tip.pack.some((item) => item.trim()));
+  const insights = (profile.travelerInsights ?? []).filter((item) => item.title.trim() || item.body.trim());
 
   return (
     <section className="laora-dest-section relative overflow-hidden border-t border-stone-200 bg-parchment">
@@ -89,7 +89,7 @@ export async function DestinationCityLocaleDesk({
                     </div>
                   </div>
                   <ul className="mt-4 space-y-2 border-t border-stone-100 pt-4">
-                    {tip.pack.map((item) => (
+                    {tip.pack.filter((item) => item.trim()).map((item) => (
                       <li key={item} className="flex gap-2 laora-dest-body text-charcoal/80">
                         <span className="font-bold text-gold" aria-hidden>
                           ·
@@ -278,11 +278,11 @@ function DistrictsBlock({
           className="!mt-0"
         />
         <p className="laora-dest-kicker rounded-full border border-gold/35 bg-gold/10 px-3 py-1 !text-charcoal">
-          {formatAreasCount(ui.areasCount, profile.districts.length)}
+          {formatAreasCount(ui.areasCount, profile.districts.filter((d) => d.trim()).length)}
         </p>
       </div>
       <ul className="mt-5 flex flex-wrap gap-2">
-        {profile.districts.map((d, i) => (
+        {profile.districts.filter((d) => d.trim()).map((d, i) => (
           <li key={d}>
             <a
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${d}, ${cityName}`)}`}

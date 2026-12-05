@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getCachedSheetValues } from "@/lib/sheets/cached";
+import { isSheetFlagOn } from "@/lib/sheets/sheet-flag";
 
 export async function getSheetRows(tabName: string): Promise<Record<string, string>[]> {
   let rows: string[][] = [];
@@ -31,8 +32,5 @@ export async function getSheetRows(tabName: string): Promise<Record<string, stri
 }
 
 export function isTruthy(value: string | undefined): boolean {
-  if (!value) return false;
-  const v = value.toLowerCase();
-  if (["true", "1", "yes"].includes(v)) return true;
-  return !["false", "0", "no"].includes(v);
+  return isSheetFlagOn(value, false);
 }

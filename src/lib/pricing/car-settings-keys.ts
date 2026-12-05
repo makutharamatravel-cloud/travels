@@ -1,11 +1,10 @@
+import { isSheetFlagOn } from "@/lib/sheets/sheet-flag";
+
 export const CAR_RENTAL_PUBLIC_KEY = "car_rental_public";
 
 /** When unset, car rental stays visible (existing sites keep current behaviour). */
 export function parseCarRentalPublic(value: string): boolean {
-  const v = value.trim().toLowerCase();
-  if (!v) return true;
-  if (v === "false" || v === "0" || v === "no" || v === "off") return false;
-  return true;
+  return isSheetFlagOn(value, true);
 }
 
 export function carDailyUsdKey(slug: string): string {

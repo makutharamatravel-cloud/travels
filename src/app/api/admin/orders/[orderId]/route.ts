@@ -15,8 +15,6 @@ type PatchBody = {
   phone?: string;
   pickup?: string;
   transport?: string;
-  vehicle_id?: string;
-  guide_id?: string;
   notes?: string;
   lines?: LinePatch[];
 };
@@ -69,8 +67,6 @@ export async function PATCH(
   if (body.email !== undefined) patch.email = body.email;
   if (body.phone !== undefined) patch.phone = body.phone;
   if (body.pickup !== undefined) patch.pickup = body.pickup;
-  if (body.vehicle_id !== undefined) patch.vehicle_id = body.vehicle_id;
-  if (body.guide_id !== undefined) patch.guide_id = body.guide_id;
   if (body.notes !== undefined) patch.notes = body.notes;
 
   const transport =

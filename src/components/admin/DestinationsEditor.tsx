@@ -11,6 +11,7 @@ import { ensureUniquePackageSlug, slugifyPackageTitle } from "@/lib/admin/packag
 import type { HomeDestination } from "@/lib/destinations/types";
 import { DestinationCityProfileEditor } from "@/components/admin/DestinationCityProfileEditor";
 import { mapPositionForSlug } from "@/lib/destinations/map-layout";
+import { defaultCityProfile } from "@/lib/destinations/default-profiles";
 import { createCityProfileSkeleton } from "@/lib/destinations/profile-skeleton";
 import { mergeProfileForEditor, parseProfileJson } from "@/lib/destinations/profile-json";
 import type { DestinationCityProfile } from "@/lib/destinations/city-profile-types";
@@ -40,6 +41,19 @@ const EMPTY: HomeDestination = {
   mapY: 50,
   sortOrder: 1,
 };
+
+function editorProfileBase(
+  slug: string,
+  name: string,
+  body: string,
+  image: string,
+  locale: "en" | "id",
+): DestinationCityProfile {
+  const photo = image.trim() && image.toLowerCase() !== "none" ? image.trim() : "";
+  const defaults = slug ? defaultCityProfile(slug, locale) : null;
+  if (!defaults) return createCityProfileSkeleton(slug || "draft", name, body, photo, locale);
+  return { ...defaults, heroImage: photo || defaults.heroImage };
+}
 
 function toRow(
   d: HomeDestination,
@@ -98,8 +112,6 @@ export function DestinationsEditor({
   const [cropOpen, setCropOpen] = useState(false);
   const [cropSource, setCropSource] = useState<File | string | null>(null);
   const [imageVersion, setImageVersion] = useState(0);
-  const [titleId, setTitleId] = useState("");
-  const [descriptionId, setDescriptionId] = useState("");
   const [profileJsonEn, setProfileJsonEn] = useState("");
   const [profileJsonId, setProfileJsonId] = useState("");
   const [heroVideoUrl, setHeroVideoUrl] = useState("");
@@ -127,8 +139,8 @@ export function DestinationsEditor({
 
   const skeletonEn = useMemo(
     () =>
-      createCityProfileSkeleton(
-        draft.slug || "draft",
+      editorProfileBase(
+        draft.slug,
         draft.name,
         draft.body,
         draft.image?.split("?")[0] ?? "",
@@ -139,14 +151,14 @@ export function DestinationsEditor({
 
   const skeletonId = useMemo(
     () =>
-      createCityProfileSkeleton(
-        draft.slug || "draft",
-        titleId || draft.name,
-        descriptionId || draft.body,
+      editorProfileBase(
+        draft.slug,
+        draft.name,
+        draft.body,
         draft.image?.split("?")[0] ?? "",
         "id",
       ),
-    [draft.slug, draft.name, draft.body, draft.image, titleId, descriptionId],
+    [draft.slug, draft.name, draft.body, draft.image],
   );
 
   const editorProfileEn = useMemo(
@@ -174,13 +186,19 @@ export function DestinationsEditor({
 
   function loadSheetExtra(slug: string) {
     const sheet = sheetRows.find((r) => r.slug === slug);
-    setTitleId(sheet?.title_id ?? "");
-    setDescriptionId(sheet?.description_id ?? "");
-    setProfileJsonEn(sheet?.profile_json_en ?? "");
-    setProfileJsonId(sheet?.profile_json_id ?? "");
+    const profile = sheet?.profile_json_en?.trim() || sheet?.profile_json_id?.trim() || "";
+    setProfileJsonEn(profile);
+    setProfileJsonId(profile);
     setHeroVideoUrl(sheet?.hero_video_url ?? "");
     setHeroVideoPoster(sheet?.hero_video_poster ?? "");
   }
+
+  useEffect(() => {
+    const slug = initialDestinations[0]?.slug;
+    if (slug) loadSheetExtra(slug);
+    // Load the open destination once so save does not write an empty profile.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function pick(row: HomeDestination) {
     setSelected(row.slug);
@@ -205,8 +223,6 @@ export function DestinationsEditor({
     setSelected("");
     setOriginalSlug("");
     setDraft(row);
-    setTitleId("");
-    setDescriptionId("");
     setProfileJsonEn("");
     setProfileJsonId("");
     setHeroVideoUrl("");
@@ -246,9 +262,9 @@ export function DestinationsEditor({
         body: JSON.stringify({
           slug,
           cityNameEn: draft.name,
-          cityNameId: titleId || draft.name,
+          cityNameId: draft.name,
           introEn: draft.body,
-          introId: descriptionId || draft.body,
+          introId: draft.body,
           heroImage: draft.image?.split("?")[0] ?? "",
         }),
       });
@@ -303,10 +319,10 @@ export function DestinationsEditor({
     const payload = toRow(
       { ...draft, slug, image: imageForSave },
       {
-        title_id: titleId,
-        description_id: descriptionId,
+        title_id: draft.name,
+        description_id: draft.body,
         profile_json_en: profileJsonEn,
-        profile_json_id: profileJsonId,
+        profile_json_id: profileJsonEn || profileJsonId,
         hero_video_url: heroVideoUrl.trim(),
         hero_video_poster: heroVideoPoster.trim(),
       },
@@ -743,29 +759,12 @@ export function DestinationsEditor({
               <input className="input-admin mt-1 w-full" value={draft.name} onChange={(e) => setName(e.target.value)} />
             </label>
             <label className="block text-sm">
-              <span className="text-xs text-charcoal/55">Nama (English) / deskripsi kartu</span>
+              <span className="text-xs text-charcoal/55">Deskripsi kartu</span>
               <textarea
                 className="input-admin mt-1 w-full resize-y"
                 rows={3}
                 value={draft.body}
                 onChange={(e) => update({ body: e.target.value })}
-              />
-            </label>
-            <label className="block text-sm">
-              <span className="text-xs text-charcoal/55">Nama (Bahasa Indonesia)</span>
-              <input
-                className="input-admin mt-1 w-full"
-                value={titleId}
-                onChange={(e) => setTitleId(e.target.value)}
-              />
-            </label>
-            <label className="block text-sm">
-              <span className="text-xs text-charcoal/55">Deskripsi (Bahasa Indonesia)</span>
-              <textarea
-                className="input-admin mt-1 w-full resize-y"
-                rows={2}
-                value={descriptionId}
-                onChange={(e) => setDescriptionId(e.target.value)}
               />
             </label>
             <fieldset className="space-y-3 rounded-lg border border-stone-200 p-4">
@@ -780,9 +779,9 @@ export function DestinationsEditor({
                 busy={busy}
                 slug={draft.slug || resolveSlug()}
                 cityNameEn={draft.name}
-                cityNameId={titleId || draft.name}
+                cityNameId={draft.name}
                 introEn={draft.body}
-                introId={descriptionId || draft.body}
+                introId={draft.body}
                 heroImage={draft.image?.split("?")[0] ?? ""}
                 onMessage={setMessage}
                 onSetBusy={setBusy}

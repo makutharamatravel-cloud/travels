@@ -7,11 +7,36 @@ export type InspirationPost = {
   slug: string;
   title: string;
   excerpt: string;
+  /** Full article text. Blank lines start a new paragraph. */
+  body?: string;
   categorySlug: string;
   author: string;
   dateLabel: string;
   image: string;
   featured?: boolean;
+  /** When set, the sidebar lists only posts with this flag. */
+  popular?: boolean;
+};
+
+export type InspirationAdminPost = {
+  slug: string;
+  title: string;
+  excerpt: string;
+  body: string;
+  categorySlug: string;
+  author: string;
+  dateLabel: string;
+  imageUrl: string;
+  featured: boolean;
+  popular: boolean;
+  sortOrder: number;
+  active: boolean;
+};
+
+export type InspirationAdminTag = {
+  slug: string;
+  label: string;
+  sortOrder: number;
 };
 
 export type InspirationPageCopy = {

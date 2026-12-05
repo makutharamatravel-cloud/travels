@@ -67,8 +67,12 @@ export async function getCityProfile(
 
     if (!row) return defaultCityProfile(slug, locale) ?? null;
 
-    const jsonKey = locale === "id" ? "profile_json_id" : "profile_json_en";
-    const raw = row[jsonKey]?.trim() || row.profile_json?.trim();
+    const preferred = (locale === "id" ? row.profile_json_id : row.profile_json_en)?.trim();
+    const raw =
+      preferred ||
+      row.profile_json_en?.trim() ||
+      row.profile_json_id?.trim() ||
+      row.profile_json?.trim();
     const sheetHeroVideo = resolveHeroVideoFromRow(slug, row, base);
     const sheetHeroPoster = row.hero_video_poster?.trim() || undefined;
 

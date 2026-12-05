@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { AdminToggle } from "@/components/admin/AdminToggle";
+import { CharacterOrderPanel } from "@/components/admin/CharacterOrderPanel";
 
 type Row = Record<string, string>;
 
@@ -16,15 +18,34 @@ const FIELDS = [
   ["slug", "Slug", true],
   ["nama", "Nama", true],
   ["symbol", "Symbol", false],
-  ["description_en", "Description EN", false],
-  ["description_id", "Description ID", false],
+  ["description_en", "Deskripsi", false],
   ["image_url", "Image URL (kosong = file lokal; none = tanpa gambar)", false],
-  ["sort_order", "Sort order", false],
-  ["active", "Active (true/false)", false],
 ] as const;
+
+type EditorTab = "edit" | "order";
+
+function isShown(active: string | undefined): boolean {
+  const v = (active ?? "").trim().toLowerCase();
+  if (!v) return true;
+  return v !== "false" && v !== "0" && v !== "no" && v !== "off" && v !== "salah";
+}
+
+function sortCharacters(rows: Row[]): Row[] {
+  return [...rows].sort((a, b) => {
+    const ao = Number.parseInt(a.sort_order || "999", 10) || 999;
+    const bo = Number.parseInt(b.sort_order || "999", 10) || 999;
+    if (ao !== bo) return ao - bo;
+    return (a.nama || a.slug || "").localeCompare(b.nama || b.slug || "");
+  });
+}
 
 function emptyRow(): Row {
   return { slug: "", nama: "", active: "true", sort_order: "999" };
+}
+
+function withSingleDescription(row: Row): Row {
+  const description = row.description_en?.trim() || row.description_id?.trim() || "";
+  return { ...row, description_en: description, description_id: description };
 }
 
 export function CharactersEditor({
@@ -36,9 +57,11 @@ export function CharactersEditor({
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<string | null>(rows[0]?.slug ?? null);
-  const [draft, setDraft] = useState<Row>(() => ({ ...(rows[0] ?? emptyRow()) }));
+  const [draft, setDraft] = useState<Row>(() => withSingleDescription({ ...(rows[0] ?? emptyRow()) }));
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<EditorTab>("edit");
+  const orderedRows = useMemo(() => sortCharacters(rows), [rows]);
 
   const imageMeta = useMemo(() => {
     if (!draft.slug) return null;
@@ -47,7 +70,7 @@ export function CharactersEditor({
 
   function pick(slug: string | null, row?: Row) {
     setSelected(slug);
-    setDraft({ ...(row ?? emptyRow()) });
+    setDraft(withSingleDescription({ ...(row ?? emptyRow()) }));
     setMessage(null);
   }
 
@@ -61,7 +84,7 @@ export function CharactersEditor({
     const res = await fetch("/api/admin/characters", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(draft),
+      body: JSON.stringify(withSingleDescription(draft)),
     });
     setBusy(false);
     if (!res.ok) {
@@ -71,6 +94,31 @@ export function CharactersEditor({
     setMessage("Tersimpan ke tab characters.");
     setSelected(draft.slug);
     router.refresh();
+  }
+
+  async function saveOrder(orderedSlugs: string[]) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      for (let i = 0; i < orderedSlugs.length; i++) {
+        const slug = orderedSlugs[i]!;
+        const res = await fetch("/api/admin/characters", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slug, sort_order: String(i + 1) }),
+        });
+        const data = (await res.json()) as { ok?: boolean; error?: string };
+        if (!res.ok || data.ok === false) {
+          throw new Error(data.error ?? "Gagal menyimpan urutan.");
+        }
+      }
+      setMessage("Urutan wayang tersimpan.");
+      router.refresh();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Gagal menyimpan urutan.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function remove() {
@@ -131,27 +179,68 @@ export function CharactersEditor({
         <button
           type="button"
           className="mb-2 w-full rounded-md border border-dashed border-stone-300 py-2 text-xs font-medium hover:bg-stone-50"
-          onClick={() => pick(null, emptyRow())}
+          onClick={() => {
+            setTab("edit");
+            pick(null, emptyRow());
+          }}
         >
           + Karakter baru
         </button>
         <ul className="max-h-[28rem] space-y-0.5 overflow-y-auto text-sm">
-          {rows.map((r) => (
+          {orderedRows.map((r) => (
             <li key={r.slug}>
               <button
                 type="button"
-                onClick={() => pick(r.slug, r)}
+                onClick={() => {
+                  setTab("edit");
+                  pick(r.slug, r);
+                }}
                 className={`w-full rounded-md px-2 py-1.5 text-left ${
-                  selected === r.slug ? "bg-charcoal text-white" : "hover:bg-stone-100"
+                  selected === r.slug && tab === "edit" ? "bg-charcoal text-white" : "hover:bg-stone-100"
                 }`}
               >
                 {r.nama || r.slug}
+                {!isShown(r.active) ? <span className="text-stone-400"> · off</span> : null}
               </button>
             </li>
           ))}
         </ul>
       </aside>
 
+      <div className="space-y-4">
+        <div className="flex flex-wrap gap-1 rounded-lg border border-stone-200/90 bg-stone-50/80 p-1">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "edit"}
+            onClick={() => setTab("edit")}
+            className={`rounded-md px-3 py-2 text-sm font-medium transition ${
+              tab === "edit" ? "bg-white text-charcoal shadow-sm" : "text-charcoal/60 hover:text-charcoal"
+            }`}
+          >
+            Edit wayang
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "order"}
+            onClick={() => setTab("order")}
+            className={`rounded-md px-3 py-2 text-sm font-medium transition ${
+              tab === "order" ? "bg-white text-charcoal shadow-sm" : "text-charcoal/60 hover:text-charcoal"
+            }`}
+          >
+            Urutan
+          </button>
+        </div>
+
+        {tab === "order" ? (
+          <>
+            <CharacterOrderPanel rows={orderedRows} busy={busy} onSaveOrder={saveOrder} />
+            {message ? <p className="text-sm text-gold">{message}</p> : null}
+          </>
+        ) : null}
+
+        {tab === "edit" ? (
       <form onSubmit={save} className="space-y-4 rounded-lg border border-stone-200/90 bg-white p-5 shadow-sm">
         <div className="rounded-lg border border-stone-100 bg-stone-50/80 p-4">
           <p className="text-xs font-medium text-charcoal/70">Foto wayang</p>
@@ -217,6 +306,14 @@ export function CharactersEditor({
           </p>
         </div>
 
+        <AdminToggle
+          checked={isShown(draft.active)}
+          disabled={busy}
+          onChange={(on) => setDraft((p) => ({ ...p, active: on ? "true" : "false" }))}
+          label="Tampil di menu wayang"
+          description="Nyala = karakter ini muncul di halaman Wayang dan di daftar karakternya. Mati = disembunyikan dari pengunjung."
+        />
+
         <div className="grid gap-4 sm:grid-cols-2">
           {FIELDS.map(([key, label, req]) => (
             <label
@@ -262,6 +359,8 @@ export function CharactersEditor({
           ) : null}
         </div>
       </form>
+        ) : null}
+      </div>
     </div>
   );
 }

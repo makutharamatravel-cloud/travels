@@ -5,12 +5,16 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getStudioGoogleMapsUrl } from "@/lib/site-contact";
 import { SectionIntro } from "@/components/layout/SectionIntro";
-import {
-  studioGalleryItems,
-  type StudioGalleryCategory,
-  type StudioGalleryItem,
-} from "@/lib/about/studio-gallery";
-import type { Locale } from "@/i18n/config";
+
+export type AboutGalleryTag = { slug: string; label: string };
+
+export type AboutGalleryPhoto = {
+  id: string;
+  src: string;
+  caption: string;
+  tagSlug: string;
+  span?: 1 | 2 | 3;
+};
 
 type GalleryCopy = {
   eyebrow: string;
@@ -24,7 +28,6 @@ type GalleryCopy = {
   more: string;
   moreAria: string;
   collapse: string;
-  categories: Record<StudioGalleryCategory, string>;
   footnote: {
     lead: string;
     address: string;
@@ -35,31 +38,39 @@ type GalleryCopy = {
   };
 };
 
-const galleryCategories: StudioGalleryCategory[] = ["wayang", "workshop", "studio", "performance"];
-
 /** Foto awal sebelum tile “lainnya” di akhir baris. */
 const GALLERY_PREVIEW_MAX = 11;
 
-function rowSpanClass(span: StudioGalleryItem["span"]) {
+function rowSpanClass(span: AboutGalleryPhoto["span"]) {
   if (span === 3) return "row-span-2 sm:row-span-3";
   if (span === 2) return "row-span-2";
   return "row-span-1";
 }
 
-export function AboutStudioGallery({ locale, copy }: { locale: Locale; copy: GalleryCopy }) {
-  const [filter, setFilter] = useState<StudioGalleryCategory | "all">("all");
+export function AboutStudioGallery({
+  copy,
+  tags,
+  items,
+}: {
+  copy: GalleryCopy;
+  tags: AboutGalleryTag[];
+  items: AboutGalleryPhoto[];
+}) {
+  const [filter, setFilter] = useState<string>("all");
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
 
+  const photos = useMemo(() => items.filter((item) => item.src.trim()), [items]);
+
   const visible = useMemo(
-    () => (filter === "all" ? studioGalleryItems : studioGalleryItems.filter((i) => i.category === filter)),
-    [filter],
+    () => (filter === "all" ? photos : photos.filter((item) => item.tagSlug === filter)),
+    [filter, photos],
   );
 
   const categoriesInUse = useMemo(() => {
-    const set = new Set(studioGalleryItems.map((i) => i.category));
-    return galleryCategories.filter((c) => set.has(c));
-  }, []);
+    const used = new Set(photos.map((item) => item.tagSlug));
+    return tags.filter((tag) => used.has(tag.slug));
+  }, [photos, tags]);
 
   const close = useCallback(() => setOpenIndex(null), []);
 
@@ -90,7 +101,6 @@ export function AboutStudioGallery({ locale, copy }: { locale: Locale; copy: Gal
   }, [openIndex, visible.length, close]);
 
   const active = openIndex !== null ? visible[openIndex] : null;
-  const altFor = (item: StudioGalleryItem) => (locale === "id" ? item.alt.id : item.alt.en);
 
   return (
     <section className="border-t border-stone-200/80 bg-parchment px-6 py-16 lg:px-8 lg:py-20">
@@ -106,12 +116,12 @@ export function AboutStudioGallery({ locale, copy }: { locale: Locale; copy: Gal
         {categoriesInUse.length > 1 ? (
           <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label={copy.eyebrow}>
             <FilterChip active={filter === "all"} onClick={() => setFilter("all")} label={copy.all} />
-            {categoriesInUse.map((cat) => (
+            {categoriesInUse.map((tag) => (
               <FilterChip
-                key={cat}
-                active={filter === cat}
-                onClick={() => setFilter(cat)}
-                label={copy.categories[cat]}
+                key={tag.slug}
+                active={filter === tag.slug}
+                onClick={() => setFilter(tag.slug)}
+                label={tag.label}
               />
             ))}
           </div>
@@ -127,13 +137,13 @@ export function AboutStudioGallery({ locale, copy }: { locale: Locale; copy: Gal
               >
                 <Image
                   src={item.src}
-                  alt={altFor(item)}
+                  alt={item.caption}
                   fill
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                   className="object-cover transition duration-300 group-hover:scale-[1.03]"
                 />
                 <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-charcoal/75 to-transparent px-2 pb-2 pt-8 text-left font-sans text-[10px] leading-snug text-parchment opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100 sm:text-xs">
-                  {altFor(item)}
+                  {item.caption}
                 </span>
               </button>
             </li>
@@ -212,7 +222,7 @@ export function AboutStudioGallery({ locale, copy }: { locale: Locale; copy: Gal
           />
           <StudioLightbox
             item={active}
-            alt={altFor(active)}
+            alt={active.caption}
             copy={{ close: copy.close, prev: copy.prev, next: copy.next }}
             onPrev={() => setOpenIndex((i) => (i === null ? null : (i - 1 + visible.length) % visible.length))}
             onNext={() => setOpenIndex((i) => (i === null ? null : (i + 1) % visible.length))}
@@ -250,7 +260,7 @@ function StudioLightbox({
   onNext,
   onClose,
 }: {
-  item: StudioGalleryItem;
+  item: AboutGalleryPhoto;
   alt: string;
   copy: { close: string; prev: string; next: string };
   onPrev: () => void;

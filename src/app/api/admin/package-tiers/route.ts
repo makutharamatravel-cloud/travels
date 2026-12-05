@@ -3,6 +3,7 @@ import { isAdminAuthenticated } from "@/lib/admin/session";
 import type { AdultTierCode } from "@/lib/pricing/tier-codes";
 import { ADULT_TIER_CODES } from "@/lib/pricing/tier-codes";
 import { parseIdrAmount, formatIdrInput } from "@/lib/pricing/parse-idr";
+import type { ExtraAdultTier } from "@/lib/pricing/tier-prices";
 import {
   PACKAGE_PRICE_TIER_HEADERS,
   PACKAGE_PRICE_TIERS_TAB,
@@ -22,9 +23,17 @@ export async function GET() {
   const tierIdx = headers.indexOf("tier");
   const priceIdx = headers.indexOf("price_idr");
 
+  const labelIdx = headers.indexOf("label");
+  const minIdx = headers.indexOf("min_pax");
+  const maxIdx = headers.indexOf("max_pax");
+
   const bySlug: Record<
     string,
-    { adult: Partial<Record<AdultTierCode, string>>; childFlatIdr: string }
+    {
+      adult: Partial<Record<AdultTierCode, string>>;
+      childFlatIdr: string;
+      extras: { code: string; label: string; minPax: string; maxPax: string; priceIdr: string }[];
+    }
   > = {};
 
   for (let i = 1; i < all.length; i++) {
@@ -32,25 +41,37 @@ export async function GET() {
     const slug = String(row[slugIdx] ?? "").trim();
     if (!slug) continue;
     if (!bySlug[slug]) {
-      bySlug[slug] = { adult: {}, childFlatIdr: "" };
+      bySlug[slug] = { adult: {}, childFlatIdr: "", extras: [] };
     }
     const guestType = String(row[typeIdx] ?? "").trim().toLowerCase();
-    const tier = String(row[tierIdx] ?? "").trim().toLowerCase();
+    const tier = String(row[tierIdx] ?? "").trim();
+    const tierCode = tier.toLowerCase();
     const price = String(row[priceIdx] ?? "").trim();
     if (guestType === "child") {
       bySlug[slug].childFlatIdr = price;
-    } else if (ADULT_TIER_CODES.includes(tier as AdultTierCode)) {
-      bySlug[slug].adult[tier as AdultTierCode] = price;
+    } else if (ADULT_TIER_CODES.includes(tierCode as AdultTierCode)) {
+      bySlug[slug].adult[tierCode as AdultTierCode] = price;
+    } else if (tier) {
+      bySlug[slug].extras.push({
+        code: tier,
+        label: labelIdx >= 0 ? String(row[labelIdx] ?? "").trim() : tier,
+        minPax: minIdx >= 0 ? String(row[minIdx] ?? "").trim() : "",
+        maxPax: maxIdx >= 0 ? String(row[maxIdx] ?? "").trim() : "",
+        priceIdr: price,
+      });
     }
   }
 
   return Response.json({ ok: true, tiersBySlug: bySlug });
 }
 
+type SaveExtra = { code?: string; label?: string; minPax?: string; maxPax?: string; priceIdr?: string };
+
 type SaveBody = {
   package_slug: string;
   adult: Partial<Record<AdultTierCode, string>>;
   child_flat_idr: string;
+  extras?: SaveExtra[];
 };
 
 export async function PATCH(request: Request) {
@@ -68,22 +89,49 @@ export async function PATCH(request: Request) {
     if (n > 0) adult[code] = n;
   }
   const childFlatIdr = parseIdrAmount(body.child_flat_idr ?? "");
+  const extras: ExtraAdultTier[] = [];
+  for (const extra of body.extras ?? []) {
+    const minAdults = Number.parseInt(String(extra.minPax ?? ""), 10);
+    const maxRaw = String(extra.maxPax ?? "").trim();
+    const maxAdults = maxRaw ? Number.parseInt(maxRaw, 10) : null;
+    const priceIdr = parseIdrAmount(extra.priceIdr ?? "");
+    const label = (extra.label ?? "").trim();
+    const code = (extra.code ?? "").trim() || `custom_${label.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+    if (!label || !Number.isFinite(minAdults) || minAdults < 1 || priceIdr <= 0) continue;
+    if (maxAdults != null && (!Number.isFinite(maxAdults) || maxAdults < minAdults)) continue;
+    if (ADULT_TIER_CODES.includes(code as AdultTierCode)) continue;
+    extras.push({
+      code,
+      label,
+      minAdults,
+      maxAdults: maxAdults != null && Number.isFinite(maxAdults) ? maxAdults : null,
+      priceIdr,
+    });
+  }
 
   const all = await getSheetValues(PACKAGE_PRICE_TIERS_TAB);
   const headers =
     all.length > 0
       ? all[0].map((h) => String(h).trim())
       : [...PACKAGE_PRICE_TIER_HEADERS];
-  const slugIdx = headers.map((h) => h.toLowerCase()).indexOf("package_slug");
+  const headersLower = headers.map((h) => h.toLowerCase());
+  for (const column of PACKAGE_PRICE_TIER_HEADERS) {
+    if (!headersLower.includes(column)) {
+      headers.push(column);
+      headersLower.push(column);
+    }
+  }
+  const slugIdx = headersLower.indexOf("package_slug");
 
   const kept: string[][] = [headers];
   for (let i = 1; i < all.length; i++) {
-    const row = all[i];
+    const row = [...all[i]];
+    while (row.length < headers.length) row.push("");
     if (slugIdx >= 0 && String(row[slugIdx] ?? "").trim() === slug) continue;
     kept.push(row);
   }
 
-  const newRows = tierRowsFromAdmin(slug, adult, childFlatIdr);
+  const newRows = tierRowsFromAdmin(slug, adult, childFlatIdr, extras);
   for (const row of newRows) {
     const padded = [...row];
     while (padded.length < headers.length) padded.push("");

@@ -48,7 +48,11 @@ export async function PATCH(request: Request) {
   }
   const pricingKey = (key: string) => {
     const name = key.trim().toLowerCase();
-    return name === "vip_upgrade_usd" || name === "child_price_percent" || name.startsWith("car_");
+    return (
+      name === "vip_upgrade_usd" ||
+      name === "vip_upgrade_enabled" ||
+      name.startsWith("car_")
+    );
   };
   if (entries.some(([key]) => pricingKey(key))) {
     revalidatePath("/car-rental");

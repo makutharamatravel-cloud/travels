@@ -64,18 +64,19 @@ export default async function BookingDetailPage({ searchParams }: Props) {
   const formattedTourDate = formatTourDate(parsed.date, dateLocale);
 
   const adjustments = await getPriceAdjustments();
+  const transport = adjustments.vipEnabled && parsed.transport === "vip" ? "vip" : "shared";
+  const booking = { ...parsed, transport };
   const quote = await getTourQuote({
     packageSlug: parsed.packageSlug,
     adults: parsed.adults,
     children: parsed.children,
     legacyPriceDisplay: pkg.price,
-    childPricePercent: adjustments.childPricePercent,
   });
   const unitPrice = roundVisitorMoney(quote.adultUnit);
   const displayPrice =
     unitPrice > 0 ? formatMoneyLocalized(unitPrice, quote.currency) : pricing.formatPrice(pkg.price);
   const vipFee =
-    parsed.transport === "vip" ? await vipFeeInVisitorCurrency(adjustments.vipUpgradeUsd) : 0;
+    booking.transport === "vip" ? await vipFeeInVisitorCurrency(adjustments.vipUpgradeUsd) : 0;
   const guestTotal = roundVisitorMoney(quote.guestTotal);
   const subtotalLabel = guestTotal > 0 ? formatMoneyLocalized(guestTotal, quote.currency) : "—";
   const totalLabel = formatMoneyLocalized(guestTotal + vipFee, quote.currency);
@@ -84,9 +85,9 @@ export default async function BookingDetailPage({ searchParams }: Props) {
   const slots = await listTimeSlots({
     date: parsed.date,
     packageSlug: parsed.packageSlug,
-    transport: parsed.transport,
+    transport: booking.transport,
     bucket: pkg.durationBucket,
-    need: parsed.transport === "vip" ? 1 : parsed.guests,
+    need: booking.transport === "vip" ? 1 : parsed.guests,
   });
   const chosen = slots.find((slot) => slot.time === parsed.startTime);
   let capacityMessage: string | null = null;
@@ -99,7 +100,7 @@ export default async function BookingDetailPage({ searchParams }: Props) {
     capacityTone = "full";
     capacityMessage = dict.booking.fullyBooked;
   } else {
-    const unit = parsed.transport === "vip" ? dict.booking.unitVip : dict.booking.unitShared;
+    const unit = booking.transport === "vip" ? dict.booking.unitVip : dict.booking.unitShared;
     capacityTone = chosen.remaining <= 2 ? "warn" : "ok";
     capacityMessage = fill(dict.booking.slotsLeft, {
       remaining: chosen.remaining,
@@ -114,12 +115,12 @@ export default async function BookingDetailPage({ searchParams }: Props) {
     guests: parsed.guests,
     adults: parsed.adults,
     children: parsed.children,
-    transport: parsed.transport,
+    transport: booking.transport,
     startTime: parsed.startTime,
   };
 
   const transportLabel =
-    parsed.transport === "vip" ? copy.transportVip : copy.transportShared;
+    booking.transport === "vip" ? copy.transportVip : copy.transportShared;
 
   const placesSearchEnabled = Boolean(process.env.GEOAPIFY_API_KEY?.trim());
 
@@ -139,7 +140,7 @@ export default async function BookingDetailPage({ searchParams }: Props) {
 
           <BookingDetailForm
             pkg={pkg}
-            query={parsed}
+            query={booking}
             formattedTourDate={formattedTourDate}
             displayPrice={displayPrice}
             unitPrice={unitPrice}

@@ -4,6 +4,12 @@ import { PackageDayAvailability } from "@/components/tours/PackageDayAvailabilit
 import { tourBookingEntryHref, tourDetailHref } from "@/lib/tours/tour-links";
 import type { TourPackage } from "@/lib/sheets/packages";
 
+function formatCardPercent(value: number): string {
+  const rounded = Math.round(value * 100) / 100;
+  if (Number.isInteger(rounded)) return String(rounded);
+  return rounded.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+}
+
 type Labels = {
   perPerson: string;
   bookNow: string;
@@ -20,6 +26,7 @@ export function PopularTourCard({
   labels,
   displayPrice,
   displayCompareAt,
+  displayDiscountPercent,
   bookQuery,
   availabilityDate,
   availabilityLabels,
@@ -28,6 +35,8 @@ export function PopularTourCard({
   labels: Labels;
   displayPrice?: string;
   displayCompareAt?: string | null;
+  /** Set when the price comes from the chosen tier. 0 hides the old package discount. */
+  displayDiscountPercent?: number | null;
   bookQuery?: string;
   availabilityDate?: string;
   availabilityLabels?: {
@@ -37,10 +46,15 @@ export function PopularTourCard({
   };
 }) {
   const priceLabel = displayPrice ?? pkg.price;
-  const compareLabel = displayCompareAt ?? pkg.priceCompareAt;
+  const compareLabel = displayCompareAt ?? (displayPrice ? null : pkg.priceCompareAt);
   const showCompare = Boolean(compareLabel?.trim());
-  const discountPct = pkg.discountPercent ?? 0;
-  const showDiscountBadge = discountPct > 0 || showCompare;
+  const discountPct =
+    displayDiscountPercent != null
+      ? displayDiscountPercent
+      : displayPrice
+        ? 0
+        : (pkg.discountPercent ?? 0);
+  const showDiscountBadge = discountPct > 0;
   const detailHref = tourDetailHref(pkg.slug, bookQuery);
   const bookHref = tourBookingEntryHref(pkg.slug, bookQuery);
   const img = pkg.heroImageUrl;
@@ -76,11 +90,7 @@ export function PopularTourCard({
         ) : null}
         {showDiscountBadge ? (
           <span className="absolute top-3 left-3 rounded-md bg-gold px-3.5 py-2 font-sans text-sm font-extrabold tracking-[0.06em] text-charcoal uppercase shadow-[0_6px_28px_rgba(201,162,78,0.95),0_2px_8px_rgba(44,40,36,0.35)] ring-2 ring-white sm:text-[1.05rem] sm:px-4 sm:py-2.5">
-            {discountPct > 0
-              ? labels.percentOff.replace("{percent}", String(discountPct))
-              : showCompare
-                ? "Sale"
-                : null}
+            {labels.percentOff.replace("{percent}", formatCardPercent(discountPct))}
           </span>
         ) : null}
         <span className="absolute right-3 bottom-3 max-w-[calc(100%-1.5rem)] rounded-lg bg-white/95 px-2.5 py-1 font-sans text-[11px] font-semibold text-charcoal shadow-md backdrop-blur-sm sm:text-xs">

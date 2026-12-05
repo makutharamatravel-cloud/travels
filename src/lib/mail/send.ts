@@ -8,6 +8,7 @@ type SendEmailInput = {
   replyTo?: string;
   /** null skips the studio copy. Omit to copy EMAIL_STUDIO. */
   bcc?: string | null;
+  attachments?: { filename: string; content: string }[];
 };
 
 export function mailConfigured(): boolean {
@@ -29,6 +30,43 @@ export async function sendEmail(input: SendEmailInput): Promise<{ ok: boolean; e
       ? undefined
       : input.bcc?.trim() || (studio && studio.toLowerCase() !== to.toLowerCase() ? studio : undefined);
 
+  const payload = {
+    to: [to],
+    subject: input.subject,
+    html: input.html,
+    text: input.text,
+    reply_to: replyTo || undefined,
+    bcc: bcc ? [bcc] : undefined,
+    attachments: input.attachments?.length ? input.attachments : undefined,
+  };
+
+  const first = await postResend(apiKey, { ...payload, from });
+  if (first.ok) return { ok: true };
+
+  const fromDomainUnverified = /domain is not verified/i.test(first.error);
+  if (fromDomainUnverified && !from.includes("resend.dev")) {
+    const retry = await postResend(apiKey, {
+      ...payload,
+      from: "Makutharama <onboarding@resend.dev>",
+    });
+    if (retry.ok) return { ok: true };
+    logMailError(retry.error);
+    return { ok: false, error: retry.error };
+  }
+
+  logMailError(first.error);
+  return { ok: false, error: first.error };
+}
+
+function logMailError(error: string) {
+  if (/only send testing emails/i.test(error)) return;
+  console.error("[mail]", error);
+}
+
+async function postResend(
+  apiKey: string,
+  body: Record<string, unknown>,
+): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -36,26 +74,14 @@ export async function sendEmail(input: SendEmailInput): Promise<{ ok: boolean; e
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        from,
-        to: [to],
-        subject: input.subject,
-        html: input.html,
-        text: input.text,
-        reply_to: replyTo || undefined,
-        bcc: bcc ? [bcc] : undefined,
-      }),
+      body: JSON.stringify(body),
     });
     if (!res.ok) {
-      const body = (await res.json().catch(() => null)) as { message?: string } | null;
-      const error = body?.message || `Email provider returned ${res.status}.`;
-      console.error("[mail]", error);
-      return { ok: false, error };
+      const payload = (await res.json().catch(() => null)) as { message?: string } | null;
+      return { ok: false, error: payload?.message || `Email provider returned ${res.status}.` };
     }
     return { ok: true };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Email send failed.";
-    console.error("[mail]", message);
-    return { ok: false, error: message };
+    return { ok: false, error: error instanceof Error ? error.message : "Email send failed." };
   }
 }

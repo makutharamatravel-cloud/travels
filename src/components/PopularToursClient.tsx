@@ -26,6 +26,7 @@ type Props = {
     {
       displayPrice: string;
       displayCompareAt: string | null;
+      displayDiscountPercent?: number | null;
     }
   >;
   tourSearchLabels: React.ComponentProps<typeof PopularToursSearchBar>["labels"];
@@ -82,6 +83,7 @@ export function PopularToursClient({
                 labels={cardLabels}
                 displayPrice={price?.displayPrice}
                 displayCompareAt={price?.displayCompareAt}
+                displayDiscountPercent={price?.displayDiscountPercent}
               />
             );
           })}

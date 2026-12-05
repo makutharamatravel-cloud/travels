@@ -6,7 +6,7 @@ import { DestinationCityLocaleDesk } from "@/components/destinations/Destination
 import { DestinationCityTransportSection } from "@/components/destinations/DestinationCityTransportSection";
 import { SectionIntro } from "@/components/layout/SectionIntro";
 import type { Locale } from "@/i18n/config";
-import type { DestinationCityProfile } from "@/lib/destinations/city-profile-types";
+import type { CityLandmark, DestinationCityProfile } from "@/lib/destinations/city-profile-types";
 import type { Dictionary } from "@/i18n/messages/en";
 
 type CitySectionUi = Dictionary["destinationCityUi"];
@@ -17,8 +17,10 @@ function coordLine(lat: number, lon: number): string {
   return `${Math.abs(lat).toFixed(4)}° ${latHem} · ${Math.abs(lon).toFixed(4)}° ${lonHem}`;
 }
 
-function landmarkPhoto(profile: DestinationCityProfile, rank: number): string {
-  return profile.gallery[rank - 1]?.image ?? profile.heroImage;
+function landmarkPhoto(profile: DestinationCityProfile, landmark: CityLandmark): string {
+  const own = landmark.image?.trim();
+  if (own) return own;
+  return profile.gallery[landmark.rank - 1]?.image?.trim() || profile.heroImage?.trim() || "";
 }
 
 export async function DestinationCityProfileSections({
@@ -49,7 +51,7 @@ export async function DestinationCityProfileSections({
 
           <div className="mt-8 grid gap-5 lg:grid-cols-[1fr_minmax(0,260px)] lg:items-start">
             <dl className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-              {profile.facts.map((f, i) => (
+              {profile.facts.filter((f) => f.label.trim() || f.value.trim()).map((f, i) => (
                 <div
                   key={f.label}
                   className="laora-city-fact-card flex gap-3 rounded-xl border border-stone-200/90 bg-white/95 p-3.5"
@@ -70,7 +72,13 @@ export async function DestinationCityProfileSections({
 
             <aside className="laora-city-map-frame overflow-hidden rounded-xl border border-stone-200/80 bg-charcoal lg:sticky lg:top-[calc(var(--site-header-offset)+0.75rem)]">
               <div className="relative h-24 w-full sm:h-28">
-                <Image src={profile.heroImage} alt="" fill className="object-cover" sizes="260px" />
+                <Image
+                  src={profile.glanceImage?.trim() || profile.heroImage}
+                  alt=""
+                  fill
+                  className="object-cover"
+                  sizes="260px"
+                />
                 <div className="laora-city-map-grid pointer-events-none absolute inset-0 opacity-30" aria-hidden />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-charcoal/70 to-transparent" />
                 <span className="laora-dest-kicker absolute left-2.5 top-2.5 rounded-md bg-charcoal/70 px-2 py-0.5 backdrop-blur-sm">
@@ -99,8 +107,8 @@ export async function DestinationCityProfileSections({
       <DestinationCityTransportSection
         title={profile.transportTitle}
         intro={profile.transportIntro}
-        modes={profile.transportModes}
-        heroImage={profile.heroImage}
+        modes={profile.transportModes.filter((m) => m.title.trim() || m.body.trim())}
+        heroImage={profile.transportImage?.trim() || profile.heroImage}
         ui={ui}
       />
 
@@ -115,8 +123,10 @@ export async function DestinationCityProfileSections({
             bordered={false}
           />
           <ol className="mt-6 divide-y divide-stone-200/80 rounded-xl border border-stone-200/90 bg-white">
-            {profile.landmarks.map((l) => {
-              const image = landmarkPhoto(profile, l.rank);
+            {profile.landmarks
+              .filter((l) => l.title.trim() || l.body.trim())
+              .map((l) => {
+              const image = landmarkPhoto(profile, l);
               return (
                 <li key={l.title} className="flex gap-3 p-3 sm:gap-4 sm:p-4">
                   <LandmarkThumb rank={l.rank} image={image} />
@@ -153,8 +163,8 @@ export async function DestinationCityProfileSections({
 
 function LandmarkThumb({ rank, image }: { rank: number; image: string }) {
   return (
-    <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg border border-stone-200 sm:h-[4.5rem] sm:w-28">
-      <Image src={image} alt="" fill className="object-cover" sizes="112px" />
+    <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg border border-stone-200 bg-stone-100 sm:h-[4.5rem] sm:w-28">
+      {image ? <Image src={image} alt="" fill className="object-cover" sizes="112px" /> : null}
       <span className="laora-dest-kicker absolute left-1 top-1 flex h-6 w-6 items-center justify-center rounded bg-charcoal/85 !text-[0.625rem]">
         {rank}
       </span>

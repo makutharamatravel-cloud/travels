@@ -7,6 +7,20 @@ import {
   type GuestFeedbackAdminRow,
 } from "@/lib/sheets/guest-feedback-id";
 
+const PAGE_SIZES = [10, 20, 50, 100, 200] as const;
+
+function pageWindow(page: number, total: number): (number | "…")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);
+  const items: (number | "…")[] = [1];
+  const start = Math.max(2, page - 1);
+  const end = Math.min(total - 1, page + 1);
+  if (start > 2) items.push("…");
+  for (let n = start; n <= end; n += 1) items.push(n);
+  if (end < total - 1) items.push("…");
+  items.push(total);
+  return items;
+}
+
 const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: "new", label: "New (awaiting review)" },
   { value: "reviewed", label: "Reviewed" },
@@ -28,14 +42,26 @@ export function GuestFeedbackList({ items }: { items: GuestFeedbackAdminRow[] })
   const [error, setError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [draftStatus, setDraftStatus] = useState<Record<string, string>>({});
+  const [pageSize, setPageSize] = useState<(typeof PAGE_SIZES)[number]>(10);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     setLocalItems(items);
   }, [items]);
 
-  const keys = useMemo(() => localItems.map((item) => rowKey(item)), [localItems]);
-  const allSelected = keys.length > 0 && keys.every((k) => selected.has(k));
+  const total = localItems.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const rangeStart = total === 0 ? 0 : (currentPage - 1) * pageSize;
+  const pageItems = localItems.slice(rangeStart, rangeStart + pageSize);
+  const rangeEnd = rangeStart + pageItems.length;
+  const pageKeys = pageItems.map((item) => rowKey(item));
+  const allSelected = pageKeys.length > 0 && pageKeys.every((key) => selected.has(key));
   const someSelected = selected.size > 0;
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
 
   const drafts = useMemo(() => {
     const map: Record<string, string> = { ...draftStatus };
@@ -64,8 +90,20 @@ export function GuestFeedbackList({ items }: { items: GuestFeedbackAdminRow[] })
   }
 
   function toggleAll() {
-    if (allSelected) setSelected(new Set());
-    else setSelected(new Set(keys));
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (allSelected) {
+        for (const key of pageKeys) next.delete(key);
+      } else {
+        for (const key of pageKeys) next.add(key);
+      }
+      return next;
+    });
+  }
+
+  function changePageSize(nextSize: (typeof PAGE_SIZES)[number]) {
+    setPageSize(nextSize);
+    setPage(1);
   }
 
   async function applyStatus(item: GuestFeedbackAdminRow) {
@@ -175,7 +213,28 @@ export function GuestFeedbackList({ items }: { items: GuestFeedbackAdminRow[] })
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 font-sans text-xs text-charcoal/60">
+            View
+            <select
+              value={pageSize}
+              onChange={(event) => changePageSize(Number(event.target.value) as (typeof PAGE_SIZES)[number])}
+              className="rounded-md border border-stone-200 bg-white px-2 py-1.5 font-sans text-xs text-charcoal"
+              aria-label="Reviews per page"
+            >
+              {PAGE_SIZES.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="font-sans text-xs tabular-nums text-charcoal/50">
+            {rangeStart + 1}–{rangeEnd} of {total}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
         {editMode ? (
           <>
             <button
@@ -204,6 +263,7 @@ export function GuestFeedbackList({ items }: { items: GuestFeedbackAdminRow[] })
             Edit
           </button>
         )}
+        </div>
       </div>
 
       {actionMessage ? (
@@ -228,15 +288,16 @@ export function GuestFeedbackList({ items }: { items: GuestFeedbackAdminRow[] })
               type="checkbox"
               className="h-4 w-4 rounded border-stone-300"
               checked={allSelected}
-              aria-label="Select all reviews"
+              aria-label="Select reviews on this page"
               onChange={toggleAll}
             />
-            <span className="font-sans text-xs font-medium text-charcoal/55">Select all</span>
+            <span className="font-sans text-xs font-medium text-charcoal/55">Select page</span>
           </li>
         ) : null}
 
-        {localItems.map((item) => {
+        {pageItems.map((item, index) => {
           const key = rowKey(item);
+          const number = rangeStart + index + 1;
           const isNew = item.status === "new";
           const stars = "★".repeat(item.rating) + "☆".repeat(5 - item.rating);
           const selectedStatus = drafts[key] ?? item.status;
@@ -260,6 +321,9 @@ export function GuestFeedbackList({ items }: { items: GuestFeedbackAdminRow[] })
                       onChange={() => toggleOne(key)}
                     />
                   ) : null}
+                  <span className="w-8 shrink-0 pt-0.5 text-right font-sans text-xs font-semibold tabular-nums text-charcoal/45">
+                    {number}
+                  </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-sans text-sm font-semibold text-charcoal">{item.name}</span>
@@ -323,6 +387,51 @@ export function GuestFeedbackList({ items }: { items: GuestFeedbackAdminRow[] })
           );
         })}
       </ul>
+
+      <nav className="flex flex-wrap items-center justify-between gap-3" aria-label="Review pages">
+        <p className="font-sans text-xs text-charcoal/50">
+          Page {currentPage} of {totalPages}
+        </p>
+        <div className="flex flex-wrap items-center gap-1">
+          <button
+            type="button"
+            disabled={currentPage <= 1}
+            onClick={() => setPage(currentPage - 1)}
+            className="rounded-md border border-stone-200 bg-white px-3 py-1.5 font-sans text-xs text-charcoal hover:bg-stone-50 disabled:opacity-40"
+          >
+            Prev
+          </button>
+          {pageWindow(currentPage, totalPages).map((item, index) =>
+            item === "…" ? (
+              <span key={`gap-${index}`} className="px-1 font-sans text-xs text-charcoal/40">
+                …
+              </span>
+            ) : (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setPage(item)}
+                aria-current={item === currentPage ? "page" : undefined}
+                className={`flex h-8 min-w-8 items-center justify-center rounded-md border px-2 font-sans text-xs tabular-nums ${
+                  item === currentPage
+                    ? "border-charcoal bg-charcoal text-white"
+                    : "border-stone-200 bg-white text-charcoal hover:bg-stone-50"
+                }`}
+              >
+                {item}
+              </button>
+            ),
+          )}
+          <button
+            type="button"
+            disabled={currentPage >= totalPages}
+            onClick={() => setPage(currentPage + 1)}
+            className="rounded-md border border-stone-200 bg-white px-3 py-1.5 font-sans text-xs text-charcoal hover:bg-stone-50 disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }

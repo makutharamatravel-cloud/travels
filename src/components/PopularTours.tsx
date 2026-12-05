@@ -4,22 +4,23 @@ import { SectionIntro } from "@/components/layout/SectionIntro";
 import { PopularToursClient } from "@/components/PopularToursClient";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getLocale } from "@/i18n/get-locale";
-import { getVisitorPricing } from "@/lib/currency/visitor-pricing";
+import { getVisitorPackageQuotes } from "@/lib/currency/visitor-pricing";
 import { getPackages } from "@/lib/sheets/packages";
 
 export async function PopularTours() {
   const locale = await getLocale();
   const dict = getDictionary(locale);
   const packages = await getPackages(locale);
-  const pricing = await getVisitorPricing();
+  const quotes = await getVisitorPackageQuotes(packages);
   const copy = dict.popularTours;
 
   const priced = Object.fromEntries(
     packages.map((pkg) => [
       pkg.slug,
       {
-        displayPrice: pricing.formatPrice(pkg.price),
-        displayCompareAt: pkg.priceCompareAt ? pricing.formatPrice(pkg.priceCompareAt) : null,
+        displayPrice: quotes.priceBySlug[pkg.slug] ?? "",
+        displayCompareAt: quotes.compareBySlug?.[pkg.slug] ?? null,
+        displayDiscountPercent: quotes.discountBySlug?.[pkg.slug] ?? 0,
       },
     ]),
   );

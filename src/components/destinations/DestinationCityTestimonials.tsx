@@ -22,7 +22,9 @@ export function DestinationCityTestimonials({
           title={profile.testimonialsTitle}
           titleScript={labels.titleScript}
         />
-        <TestimonialsCarousel items={profile.testimonials} />
+        <TestimonialsCarousel
+          items={profile.testimonials.filter((item) => item.quote.trim() || item.name.trim())}
+        />
       </div>
     </section>
   );

@@ -134,6 +134,7 @@ export function JourneyDetailView({
   packageSlug,
   dateLocale = "en-US",
   vipUpgradeAmount = 0,
+  vipEnabled = true,
 }: {
   pkg: TourPackage;
   displayPrice: string;
@@ -151,6 +152,8 @@ export function JourneyDetailView({
   dateLocale?: string;
   /** Visitor-currency amount added once when VIP is selected. */
   vipUpgradeAmount?: number;
+  /** When false, the private VIP car option is hidden and bookings stay on a shared car. */
+  vipEnabled?: boolean;
 }) {
   const searchParams = useSearchParams();
   const [adults, setAdults] = useState(2);
@@ -176,6 +179,13 @@ export function JourneyDetailView({
   const [mobileBarVisible, setMobileBarVisible] = useState(false);
   const mobileBookingRef = useRef<HTMLDivElement>(null);
   const scrollSentinelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!vipEnabled) {
+      setTransport("shared");
+      setUpgradeOpen(false);
+    }
+  }, [vipEnabled]);
 
   const guestCount = adults + children;
   const effectiveAdultUnit = quote?.adultUnit ?? unitPrice;
@@ -620,16 +630,20 @@ export function JourneyDetailView({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setUpgradeOpen(true)}
-              className="laora-dest-cta laora-dest-cta--outline mt-3 w-full !border-gold/40 !bg-white/60 py-2 text-xs"
-            >
-              {transport === "vip" ? labels.vipSelected : labels.privateUpgrade}
-              {vipUpgradeLabel ? ` · +${vipUpgradeLabel}` : ""}
-            </button>
-            {transport === "vip" && vipUpgradeLabel ? (
-              <p className="mt-1.5 text-center font-sans text-[11px] text-charcoal/55">{labels.vipUpgradeNote}</p>
+            {vipEnabled ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setUpgradeOpen(true)}
+                  className="laora-dest-cta laora-dest-cta--outline mt-3 w-full !border-gold/40 !bg-white/60 py-2 text-xs"
+                >
+                  {transport === "vip" ? labels.vipSelected : labels.privateUpgrade}
+                  {vipUpgradeLabel ? ` · +${vipUpgradeLabel}` : ""}
+                </button>
+                {transport === "vip" && vipUpgradeLabel ? (
+                  <p className="mt-1.5 text-center font-sans text-[11px] text-charcoal/55">{labels.vipUpgradeNote}</p>
+                ) : null}
+              </>
             ) : null}
 
             {capacityMessage ? (
@@ -902,7 +916,7 @@ export function JourneyDetailView({
         </div>
       ) : null}
 
-      {upgradeOpen ? (
+      {vipEnabled && upgradeOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/55 p-4 backdrop-blur-[2px]">
           <div className="max-w-md rounded-xl border border-stone-200 bg-parchment p-6 shadow-xl">
             <h3 className="font-display text-xl text-charcoal">{labels.privateUpgrade}</h3>

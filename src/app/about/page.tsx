@@ -5,6 +5,7 @@ import { PageIntro } from "@/components/layout/PageIntro";
 import { SiteShell } from "@/components/SiteShell";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getLocale } from "@/i18n/get-locale";
+import { getAboutPageContent } from "@/lib/sheets/about";
 
 export const instant = false;
 
@@ -21,6 +22,8 @@ export default async function AboutPage() {
   const locale = await getLocale();
   const dict = getDictionary(locale);
   const { aboutPage: page } = dict;
+  const content = await getAboutPageContent();
+  const points = content.points.filter((point) => point.title.trim() || point.body.trim());
 
   return (
     <SiteShell>
@@ -43,8 +46,8 @@ export default async function AboutPage() {
 
       <section className="px-6 py-16 lg:px-8">
         <div className="mx-auto grid max-w-4xl gap-10">
-          {page.sections.map((block) => (
-            <article key={block.title} className="border-l-2 border-gold pl-6">
+          {points.map((block, index) => (
+            <article key={`${block.title}-${index}`} className="border-l-2 border-gold pl-6">
               <h2 className="laora-section-title !mt-0">{block.title}</h2>
               <p className="mt-3 laora-section-subtitle !mt-3">{block.body}</p>
             </article>
@@ -58,7 +61,21 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <AboutStudioGallery locale={locale} copy={page.gallery} />
+      <AboutStudioGallery
+        copy={{
+          ...page.gallery,
+          title: content.galleryTitle.trim() || page.gallery.title,
+          intro: content.galleryIntro.trim() || page.gallery.intro,
+        }}
+        tags={content.tags}
+        items={content.photos.map((photo) => ({
+          id: photo.id,
+          src: photo.imageUrl,
+          caption: photo.caption,
+          tagSlug: photo.tagSlug,
+          span: photo.span,
+        }))}
+      />
     </SiteShell>
   );
 }

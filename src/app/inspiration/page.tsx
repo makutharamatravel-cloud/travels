@@ -3,6 +3,7 @@ import { InspirationHub } from "@/components/inspiration/InspirationHub";
 import { SiteShell } from "@/components/SiteShell";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getLocale } from "@/i18n/get-locale";
+import { getInspirationPageCopy } from "@/lib/sheets/inspiration";
 
 export const instant = false;
 
@@ -26,7 +27,7 @@ function InspirationFallback() {
 
 export default async function InspirationPage() {
   const locale = await getLocale();
-  const page = getDictionary(locale).inspirationPage;
+  const page = await getInspirationPageCopy(locale);
 
   return (
     <SiteShell>

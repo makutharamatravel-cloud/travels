@@ -12,7 +12,7 @@ import { getCityProfile } from "@/lib/destinations/city-profile";
 import { countToursBySlug, countToursForDestination } from "@/lib/destinations/tour-counts";
 import { formatViewAllCityTours, journeysLocationHref } from "@/lib/destinations/view-all-tours";
 import { getDestinationBySlug, getHomeDestinations } from "@/lib/sheets/destinations";
-import { getVisitorPricing } from "@/lib/currency/visitor-pricing";
+import { getVisitorPackageQuotes } from "@/lib/currency/visitor-pricing";
 import { filterPackages, getPackages } from "@/lib/sheets/packages";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -65,13 +65,14 @@ export default async function DestinationCityPage({ params }: Props) {
     page: 1,
     pageSize: 99,
   });
-  const pricing = await getVisitorPricing();
+  const quotes = await getVisitorPackageQuotes(packages);
   const priced = Object.fromEntries(
     packages.map((pkg) => [
       pkg.slug,
       {
-        displayPrice: pricing.formatPrice(pkg.price),
-        displayCompareAt: pkg.priceCompareAt ? pricing.formatPrice(pkg.priceCompareAt) : null,
+        displayPrice: quotes.priceBySlug[pkg.slug] ?? "",
+        displayCompareAt: quotes.compareBySlug?.[pkg.slug] ?? null,
+        displayDiscountPercent: quotes.discountBySlug?.[pkg.slug] ?? 0,
       },
     ]),
   );

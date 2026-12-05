@@ -199,10 +199,8 @@ export default async function JourneysPage({ searchParams }: Props) {
                   pkg={pkg}
                   labels={cardLabels}
                   displayPrice={quotes.priceBySlug[pkg.slug] ?? pricing.formatPrice(pkg.price)}
-                  displayCompareAt={
-                    quotes.compareBySlug?.[pkg.slug] ??
-                    (pkg.priceCompareAt ? pricing.formatPrice(pkg.priceCompareAt) : null)
-                  }
+                  displayCompareAt={quotes.compareBySlug?.[pkg.slug] ?? null}
+                  displayDiscountPercent={quotes.discountBySlug?.[pkg.slug] ?? 0}
                   bookQuery={bookQuery}
                   availabilityDate={availabilityDate}
                   availabilityLabels={availabilityLabels}

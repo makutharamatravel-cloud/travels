@@ -19,12 +19,32 @@ export const ADULT_TIER_LABELS: Record<AdultTierCode, string> = {
   pax_15_plus: "15+ pax",
 };
 
+/**
+ * Inclusive party-size window (adults + children). `max` empty means no upper bound.
+ * `solo` is one adult alone. `solo_one_child` is exactly one adult and one child,
+ * and that party is not counted as 2 pax.
+ */
+export const BUILTIN_ADULT_RANGES: Record<
+  AdultTierCode,
+  { min: number; max: number | null; when?: "with_child" | "no_child" }
+> = {
+  solo: { min: 1, max: 1, when: "no_child" },
+  solo_one_child: { min: 1, max: 1, when: "with_child" },
+  pax_2_4: { min: 2, max: 4 },
+  pax_5_8: { min: 5, max: 8 },
+  pax_9_14: { min: 9, max: 14 },
+  pax_15_plus: { min: 15, max: null },
+};
+
+/** Built-in tier for a party. Group bands use adults + children. */
 export function selectAdultTierCode(adults: number, children: number): AdultTierCode {
-  if (adults < 1) return "solo";
-  if (adults === 1 && children >= 1) return "solo_one_child";
-  if (adults === 1) return "solo";
-  if (adults <= 4) return "pax_2_4";
-  if (adults <= 8) return "pax_5_8";
-  if (adults <= 14) return "pax_9_14";
+  const safeAdults = Math.max(0, Math.floor(adults));
+  const safeChildren = Math.max(0, Math.floor(children));
+  if (safeAdults <= 1 && safeChildren <= 0) return "solo";
+  if (safeAdults === 1 && safeChildren === 1) return "solo_one_child";
+  const pax = safeAdults + safeChildren;
+  if (pax <= 4) return "pax_2_4";
+  if (pax <= 8) return "pax_5_8";
+  if (pax <= 14) return "pax_9_14";
   return "pax_15_plus";
 }

@@ -16,6 +16,8 @@ type Props = {
   open: boolean;
   source: File | string | null;
   busy?: boolean;
+  /** Preset id from the list below. Defaults to the tour-card crop. */
+  initialPresetId?: string;
   onClose: () => void;
   onConfirm: (file: File) => void;
 };
@@ -36,8 +38,8 @@ function layoutImage(
   return { frameH, dispW, dispH, left, top };
 }
 
-export function PackageHeroCropModal({ open, source, busy, onClose, onConfirm }: Props) {
-  const [presetId, setPresetId] = useState("card");
+export function PackageHeroCropModal({ open, source, busy, initialPresetId = "card", onClose, onConfirm }: Props) {
+  const [presetId, setPresetId] = useState(initialPresetId);
   const aspect = PRESETS.find((p) => p.id === presetId)?.value ?? 4 / 3;
 
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
@@ -47,6 +49,10 @@ export function PackageHeroCropModal({ open, source, busy, onClose, onConfirm }:
   const dragStart = useRef({ x: 0, y: 0, ox: 0, oy: 0 });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) setPresetId(initialPresetId);
+  }, [open, initialPresetId]);
 
   useEffect(() => {
     if (!open || !source) {

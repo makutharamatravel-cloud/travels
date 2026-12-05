@@ -4,6 +4,7 @@ import { PackagesEditor } from "@/components/admin/PackagesEditor";
 import { isAdminAuthenticated } from "@/lib/admin/session";
 import { resolvePackageHeroImage } from "@/lib/package-images";
 import { getSheetRows } from "@/lib/sheets/rows";
+import { packagePageSeeds } from "@/lib/tours/package-detail-seed";
 
 export const instant = false;
 
@@ -17,9 +18,9 @@ export default async function AdminPackagesPage() {
   return (
     <AdminShell
       title="Tour packages"
-      description="Judul, harga, popular home (guest favorites), dan foto — satu bahasa di Sheet; terjemahan pengunjung otomatis."
+      description="Isi konten tur di sini, lalu pilih harga tier yang tampil di kartu tamu. Angka harganya diubah di menu Prices."
     >
-      <PackagesEditor rows={rows} heroPreviews={heroPreviews} />
+      <PackagesEditor rows={rows} heroPreviews={heroPreviews} pageSeeds={packagePageSeeds()} />
     </AdminShell>
   );
 }

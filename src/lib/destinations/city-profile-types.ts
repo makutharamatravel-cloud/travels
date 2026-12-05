@@ -15,11 +15,16 @@ export type CityLandmark = {
   rating?: number;
   body: string;
   mapsQuery?: string;
+  /** Own thumbnail. Empty falls back to the gallery image at this rank, then the city hero. */
+  image?: string;
+  /** Stable upload filename slot under public/destinations. */
+  imageSlot?: string;
 };
 
 export type CityGalleryItem = {
   title: string;
   image: string;
+  imageSlot?: string;
 };
 
 export type CityTestimonial = {
@@ -60,10 +65,14 @@ export type DestinationCityProfile = {
   profileTitle: string;
   profileIntro: string;
   facts: CityProfileFact[];
+  /** Photo on the at-a-glance map card. Empty uses heroImage. */
+  glanceImage?: string;
   mapsQuery: string;
   transportTitle: string;
   transportIntro: string;
   transportModes: CityTransportMode[];
+  /** Photo on the car-rental card. Empty uses heroImage. */
+  transportImage?: string;
   logisticsTitle: string;
   districtsTitle: string;
   districts: string[];

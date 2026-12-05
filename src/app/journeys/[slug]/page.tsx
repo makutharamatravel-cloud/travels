@@ -10,6 +10,7 @@ import { getVisitorPackageQuotes, getVisitorPricing } from "@/lib/currency/visit
 import { getPriceAdjustments } from "@/lib/pricing/adjustments";
 import { listGuestFeedbackByTour, mergeTourReviewStats } from "@/lib/sheets/guest-feedback";
 import { getPackageBySlug, getPackages } from "@/lib/sheets/packages";
+import { getInspirationPageCopy } from "@/lib/sheets/inspiration";
 import { pickInspirationSlugs } from "@/lib/tours/itinerary-types";
 
 export const instant = false;
@@ -45,19 +46,25 @@ export default async function JourneyDetailPage({ params }: Props) {
   const vipUpgradeAmount = Math.round(adjustments.vipUpgradeUsd * perUsd);
 
   const stops =
-    tourExtra?.stops && tourExtra.stops.length > 0
-      ? tourExtra.stops
-      : [
-          {
-            title: pkg.name,
-            body: pkg.description || detail.descriptionFallback,
-          },
-        ];
+    pkg.stops.length > 0
+      ? pkg.stops
+      : tourExtra?.stops && tourExtra.stops.length > 0
+        ? tourExtra.stops
+        : [
+            {
+              title: pkg.name,
+              body: pkg.description || detail.descriptionFallback,
+            },
+          ];
 
   const excludes =
-    tourExtra?.excludes && tourExtra.excludes.length > 0 ? tourExtra.excludes : detail.defaultExcludes;
+    pkg.excludes.length > 0
+      ? pkg.excludes
+      : tourExtra?.excludes && tourExtra.excludes.length > 0
+        ? tourExtra.excludes
+        : detail.defaultExcludes;
 
-  const faq = tourExtra?.faq && tourExtra.faq.length > 0 ? tourExtra.faq : detail.defaultFaq;
+  const faq = pkg.faq.length > 0 ? pkg.faq : tourExtra?.faq && tourExtra.faq.length > 0 ? tourExtra.faq : detail.defaultFaq;
 
   const staticReviews =
     tourExtra && "reviews" in tourExtra && tourExtra.reviews.length > 0
@@ -77,14 +84,15 @@ export default async function JourneyDetailPage({ params }: Props) {
     pkg.location,
     tourExtra && "relatedInspiration" in tourExtra ? tourExtra.relatedInspiration : undefined,
   );
+  const inspirationPage = await getInspirationPageCopy(locale);
   const inspirationPosts = inspirationSlugs
-    .map((s) => dict.inspirationPage.posts.find((p) => p.slug === s))
-    .filter((p): p is (typeof dict.inspirationPage.posts)[number] => Boolean(p))
+    .map((s) => inspirationPage.posts.find((p) => p.slug === s))
+    .filter((p): p is (typeof inspirationPage.posts)[number] => Boolean(p))
     .slice(0, 3);
 
   const compareBySlug: Record<string, string | null> = {};
   for (const p of related) {
-    compareBySlug[p.slug] = p.priceCompareAt ? pricing.formatPrice(p.priceCompareAt) : null;
+    compareBySlug[p.slug] = quotes.compareBySlug?.[p.slug] ?? null;
   }
 
   return (
@@ -98,10 +106,7 @@ export default async function JourneyDetailPage({ params }: Props) {
           pkg={pkgForDisplay}
           packageSlug={slug}
           displayPrice={quotes.priceBySlug[slug] ?? pricing.formatPrice(pkg.price)}
-        displayCompareAt={
-          quotes.compareBySlug?.[slug] ??
-          (pkg.priceCompareAt ? pricing.formatPrice(pkg.priceCompareAt) : null)
-        }
+        displayCompareAt={quotes.compareBySlug?.[slug] ?? null}
         unitPrice={quotes.unitBySlug[slug] ?? 0}
         currency={quotes.currency}
         stops={stops}
@@ -205,7 +210,8 @@ export default async function JourneyDetailPage({ params }: Props) {
           },
         }}
         dateLocale={locale === "id" ? "id-ID" : "en-US"}
-        vipUpgradeAmount={vipUpgradeAmount}
+        vipUpgradeAmount={adjustments.vipEnabled ? vipUpgradeAmount : 0}
+        vipEnabled={adjustments.vipEnabled}
         />
       </Suspense>
       <JourneyDetailInspiration
@@ -218,6 +224,7 @@ export default async function JourneyDetailPage({ params }: Props) {
         packages={related}
         priceBySlug={quotes.priceBySlug}
         compareBySlug={compareBySlug}
+        discountBySlug={quotes.discountBySlug}
         labels={{
           perPerson: dict.tourCard.perPerson,
           bookNow: dict.tourCard.bookNow,

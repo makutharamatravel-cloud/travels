@@ -60,37 +60,34 @@ export default async function BookingConfirmationPage({ params, searchParams }: 
 
   return (
     <SiteShell>
-      <section className="px-6 py-16 lg:px-8 lg:py-24">
+      <section className="px-6 py-16 lg:px-8 lg:py-20">
         <div className="mx-auto max-w-xl">
-          <p className="font-sans text-[11px] tracking-[0.35em] text-gold uppercase">{copy.eyebrow}</p>
+          <p className="font-sans text-[11px] font-semibold tracking-[0.28em] text-charcoal uppercase">{copy.eyebrow}</p>
           <h1 className="font-display mt-3 text-4xl text-charcoal">{fill(copy.title, { name: order.name })}</h1>
           {paidBanner ? (
-            <p className="mt-4 rounded border border-gold/40 bg-gold/10 px-4 py-3 font-sans text-sm text-charcoal">
+            <p className="mt-5 rounded-lg border border-emerald-300 bg-white px-4 py-3 font-sans text-sm leading-relaxed text-charcoal">
               {fill(copy.paid, { email: order.email })}
             </p>
           ) : order.status === "proof_submitted" ? (
-            <p className="mt-4 rounded border border-gold/40 bg-gold/10 px-4 py-3 font-sans text-sm text-charcoal">
+            <p className="mt-5 rounded-lg border border-gold bg-white px-4 py-3 font-sans text-sm leading-relaxed text-charcoal">
               {fill(copy.proofWaiting, { email: order.email })}
             </p>
           ) : pending === "1" ? (
-            <p className="mt-4 font-sans text-sm text-charcoal/70">{fill(copy.pending, { email: order.email })}</p>
+            <p className="mt-5 font-sans text-sm leading-relaxed text-charcoal">{fill(copy.pending, { email: order.email })}</p>
           ) : (
-            <p className="mt-4 font-sans text-sm leading-relaxed text-charcoal/70">
+            <p className="mt-5 font-sans text-sm leading-relaxed text-charcoal">
               {fill(copy.reserved, { orderId: order.orderId, email: order.email })}
             </p>
           )}
 
-          <dl className="mt-10 space-y-4 border border-stone-200 bg-parchment p-6 font-sans text-sm">
-            <DetailRow label={copy.status} value={statusLabel(order.status, copy)} />
-            <DetailRow
-              label={copy.transport}
-              value={order.transport === "vip" ? copy.vip : copy.shared}
-            />
+          <dl className="mt-8 divide-y divide-stone-200 overflow-hidden rounded-lg border border-stone-300 bg-white font-sans text-sm shadow-sm">
+            <DetailRow label={copy.status} value={statusLabel(order.status, copy)} emphasis={statusTone(order.status)} />
+            <DetailRow label={copy.transport} value={order.transport === "vip" ? copy.vip : copy.shared} />
             <DetailRow label={copy.pickup} value={order.pickup} />
             {start ? <DetailRow label={copy.startTime} value={start.time} /> : null}
             <DetailRow label={copy.total} value={totalLabel} />
-            <div>
-              <dt className="text-[10px] tracking-[0.2em] text-charcoal/50 uppercase">{copy.tours}</dt>
+            <div className="px-5 py-4">
+              <dt className="text-[11px] font-semibold tracking-[0.16em] text-charcoal uppercase">{copy.tours}</dt>
               <dd className="mt-2 space-y-2">
                 {lines.map((line) => {
                   const car = vehicleFromPackageSlug(line.packageSlug);
@@ -101,9 +98,12 @@ export default async function BookingConfirmationPage({ params, searchParams }: 
                   const unit = car ? copy.dayUnit : line.packageSlug === "adjust:vip" ? copy.carUnit : copy.guestUnit;
                   const when = formatTourDate(line.tourDate, dateLocale);
                   return (
-                    <p key={`${line.packageSlug}-${line.tourDate}`}>
-                      {title} · {when}
-                      {start && !car ? ` · ${start.time}` : ""} · {line.qty} {unit}
+                    <p key={`${line.packageSlug}-${line.tourDate}`} className="font-medium text-charcoal">
+                      {title}
+                      <span className="mt-0.5 block font-normal text-charcoal">
+                        {when}
+                        {start && !car ? ` · ${start.time}` : ""} · {line.qty} {unit}
+                      </span>
                     </p>
                   );
                 })}
@@ -111,24 +111,24 @@ export default async function BookingConfirmationPage({ params, searchParams }: 
             </div>
           </dl>
 
-          <div className="mt-10 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             {order.status === "pending_payment" || order.status === "proof_submitted" ? (
               <Link
                 href={`/book/pay/${encodeURIComponent(order.orderId)}`}
-                className="inline-block bg-charcoal px-6 py-3 font-sans text-[10px] font-semibold tracking-[0.2em] text-parchment uppercase"
+                className="inline-flex justify-center bg-charcoal px-6 py-3 font-sans text-[11px] font-semibold tracking-[0.16em] text-white uppercase"
               >
                 {copy.continuePay}
               </Link>
             ) : null}
             <Link
               href="/"
-              className="inline-block bg-charcoal px-6 py-3 font-sans text-[10px] font-semibold tracking-[0.2em] text-parchment uppercase"
+              className="inline-flex justify-center border border-charcoal bg-white px-6 py-3 font-sans text-[11px] font-semibold tracking-[0.16em] text-charcoal uppercase"
             >
               {copy.home}
             </Link>
             <a
               href={waHref}
-              className="inline-block border border-charcoal px-6 py-3 font-sans text-[10px] font-semibold tracking-[0.2em] text-charcoal uppercase"
+              className="inline-flex justify-center border border-charcoal bg-white px-6 py-3 font-sans text-[11px] font-semibold tracking-[0.16em] text-charcoal uppercase"
             >
               {copy.whatsApp}
             </a>
@@ -149,11 +149,19 @@ function formatTourDate(iso: string, locale: string) {
   }).format(new Date(`${iso}T12:00:00`));
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function statusTone(status: string): string {
+  if (status === "cancelled") return "bg-red-50 text-red-900 ring-1 ring-red-200";
+  if (status === "pending_payment" || status === "proof_submitted") return "bg-gold/20 text-charcoal ring-1 ring-gold";
+  return "bg-emerald-50 text-emerald-950 ring-1 ring-emerald-200";
+}
+
+function DetailRow({ label, value, emphasis }: { label: string; value: string; emphasis?: string }) {
   return (
-    <div className="flex justify-between gap-4 border-b border-stone-200 pb-3">
-      <dt className="text-[10px] tracking-[0.2em] text-charcoal/50 uppercase">{label}</dt>
-      <dd className="text-right text-charcoal">{value}</dd>
+    <div className="flex items-start justify-between gap-6 px-5 py-4">
+      <dt className="shrink-0 pt-0.5 text-[11px] font-semibold tracking-[0.16em] text-charcoal uppercase">{label}</dt>
+      <dd className={`max-w-[18rem] text-right font-medium text-charcoal ${emphasis ? `rounded-full px-2.5 py-0.5 text-xs font-semibold ${emphasis}` : ""}`}>
+        {value}
+      </dd>
     </div>
   );
 }
