@@ -367,6 +367,8 @@ export const id = {
     calendarLegendLimited: "Hampir penuh",
     calendarLegendFull: "Penuh",
     calendarLegendClosed: "Belum dibuka",
+    calendarNoneOpen:
+      "Belum ada tanggal dibuka untuk tur ini bulan ini. Jadwal di Admin → Capacity hanya berlaku untuk paket yang sama.",
     calendarSpotsLeft: "{n} tersisa",
     calendarUsage: "{used}/{capacity} terisi",
     calendarLegendBooked: "Titik = sudah ada pemesan",
@@ -1335,6 +1337,8 @@ export const id = {
     calendarLegendLimited: "Hampir penuh",
     calendarLegendFull: "Penuh",
     calendarLegendClosed: "Belum dibuka",
+    calendarNoneOpen:
+      "Belum ada tanggal dibuka untuk tur ini bulan ini. Jadwal di Admin → Capacity hanya berlaku untuk paket yang sama.",
     calendarSpotsLeft: "{n} tersisa",
     calendarUsage: "{used}/{capacity} terisi",
     calendarLegendBooked: "Titik = sudah ada pemesan",

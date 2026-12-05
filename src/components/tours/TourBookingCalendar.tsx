@@ -12,6 +12,7 @@ export type TourCalendarLabels = {
   legendLimited: string;
   legendFull: string;
   legendClosed: string;
+  noneOpen: string;
   spotsLeft: string;
   usage: string;
   legendBooked: string;
@@ -72,8 +73,8 @@ function departureAria(departures: CalendarDeparture[]): string {
 function toneDotClass(tone: DayTone): string {
   if (tone === "full") return "bg-red-300 ring-red-400/70";
   if (tone === "limited") return "bg-amber-300 ring-amber-400/60";
-  if (tone === "available") return "bg-white ring-stone-300";
-  if (tone === "closed") return "bg-stone-300/80 ring-stone-400/50";
+  if (tone === "available") return "bg-emerald-500 ring-emerald-700/40";
+  if (tone === "closed") return "bg-stone-300 ring-stone-400/70";
   if (tone === "unknown") return "bg-stone-200 ring-stone-300";
   return "bg-transparent ring-transparent";
 }
@@ -260,6 +261,11 @@ export function TourBookingCalendar({
 
   const need = transport === "vip" ? 1 : guestNeed;
   const selectedOcc = value && value >= todayIso ? byDate[value] : undefined;
+  const openThisMonth = cells.some((cell) => {
+    if (!cell.iso) return false;
+    const tone = toneForDay(cell.iso, byDate[cell.iso], todayIso, need, loadError);
+    return tone === "available" || tone === "limited";
+  });
 
   return (
     <div className={className ?? "mt-2"}>
@@ -283,6 +289,12 @@ export function TourBookingCalendar({
             {labels.retry}
           </button>
         </div>
+      ) : null}
+
+      {!loading && !loadError && !openThisMonth ? (
+        <p className="mt-3 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 font-sans text-[11px] leading-relaxed text-charcoal/65">
+          {labels.noneOpen}
+        </p>
       ) : null}
 
       <div className="laora-tour-book-total mt-1.5 overflow-hidden p-2.5 sm:p-3">
@@ -335,12 +347,12 @@ export function TourBookingCalendar({
                 : tone === "limited"
                   ? "border-amber-300/80 bg-amber-50/90 text-charcoal"
                   : tone === "closed"
-                    ? "border-stone-200/70 bg-stone-100/90 text-charcoal/35"
+                    ? "border-stone-200/80 bg-stone-100 text-charcoal/40"
                   : tone === "unknown"
                     ? "border-stone-200/60 bg-stone-50/80 text-charcoal/40"
                     : tone === "past"
                       ? "border-transparent bg-transparent text-charcoal/25"
-                      : "border-stone-200/80 bg-white text-charcoal hover:border-gold/45 hover:bg-parchment/80";
+                      : "border-emerald-300/90 bg-emerald-50 text-charcoal hover:border-emerald-500 hover:bg-emerald-50";
 
             return (
               <button
@@ -361,9 +373,13 @@ export function TourBookingCalendar({
                 } ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
               >
                 <span className="font-sans text-sm font-semibold tabular-nums leading-none">{cell.day}</span>
-                {tone !== "past" && tone !== "unknown" && tone !== "closed" ? (
+                {tone === "available" || tone === "limited" || tone === "full" ? (
+                  <span className="font-sans text-[8px] leading-none font-semibold tabular-nums text-charcoal/70">
+                    {occ?.remaining ?? 0}
+                  </span>
+                ) : tone === "closed" ? (
                   <span
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ring-1 ${toneDotClass(tone)}`}
+                    className={`h-1 w-1 shrink-0 rounded-full ring-1 ${toneDotClass(tone)}`}
                     aria-hidden
                   />
                 ) : null}
@@ -399,7 +415,7 @@ export function TourBookingCalendar({
 
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-stone-200/70 pt-3 font-sans text-[9px] text-charcoal/55">
           <li className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-white ring-1 ring-stone-300" />
+            <span className="h-2 w-2 rounded-full bg-emerald-500 ring-1 ring-emerald-700/30" />
             {labels.legendAvailable}
           </li>
           <li className="flex items-center gap-1.5">

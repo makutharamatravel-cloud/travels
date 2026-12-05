@@ -376,6 +376,8 @@ export const en = {
     calendarLegendLimited: "Almost full",
     calendarLegendFull: "Full",
     calendarLegendClosed: "Not open (admin)",
+    calendarNoneOpen:
+      "No dates are open for this tour this month. Dates you open in Admin → Capacity only apply to that same package.",
     calendarSpotsLeft: "{n} left",
     calendarUsage: "{used}/{capacity} booked",
     calendarLegendBooked: "Dot = existing bookings",
@@ -1355,6 +1357,8 @@ export const en = {
     calendarLegendLimited: "Almost full",
     calendarLegendFull: "Full",
     calendarLegendClosed: "Not open (admin)",
+    calendarNoneOpen:
+      "No dates are open for this tour this month. Dates you open in Admin → Capacity only apply to that same package.",
     calendarSpotsLeft: "{n} left",
     calendarUsage: "{used}/{capacity} booked",
     calendarLegendBooked: "Dot = existing bookings",

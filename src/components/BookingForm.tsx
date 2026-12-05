@@ -64,6 +64,7 @@ export function BookingForm({
     legendLimited: labels.calendarLegendLimited,
     legendFull: labels.calendarLegendFull,
     legendClosed: labels.calendarLegendClosed,
+    noneOpen: labels.calendarNoneOpen,
     spotsLeft: labels.calendarSpotsLeft,
     usage: labels.calendarUsage,
     legendBooked: labels.calendarLegendBooked,
