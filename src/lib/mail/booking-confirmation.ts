@@ -89,11 +89,11 @@ export async function renderBookingConfirmation(input: ConfirmationInput): Promi
   const packages = await getPackages(locale);
   const pkg = packages.find((item) => item.slug === tourLine?.packageSlug);
   const dict = getDictionary(locale);
-  const extra = tourLine?.packageSlug
-    ? (dict.tourDetails as Record<string, { excludes?: string[] } | undefined>)[tourLine.packageSlug]
-    : undefined;
-  const excludes =
-    extra?.excludes && extra.excludes.length > 0 ? extra.excludes : dict.journeysDetailPage.defaultExcludes;
+  const slug = tourLine?.packageSlug;
+  const detail =
+    slug && slug in dict.tourDetails ? dict.tourDetails[slug as keyof typeof dict.tourDetails] : undefined;
+  const listed = detail?.excludes;
+  const excludes = listed && listed.length > 0 ? listed : dict.journeysDetailPage.defaultExcludes;
 
   const guestMatch = /Guests:\s*(\d+)\s*adult,\s*(\d+)\s*child/i.exec(notes);
   const adults = guestMatch ? Number(guestMatch[1]) : tourLine?.qty ?? 0;
