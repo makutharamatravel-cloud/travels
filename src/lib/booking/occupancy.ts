@@ -87,7 +87,7 @@ function capacityOverride(
       (row[transportIdx] ?? "").toLowerCase() === transport
     ) {
       const cap = Number.parseInt(row[capIdx] ?? "", 10);
-      if (Number.isFinite(cap)) return cap;
+      if (Number.isFinite(cap) && cap > 0) return cap;
     }
   }
   return null;

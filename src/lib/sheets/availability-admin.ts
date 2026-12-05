@@ -3,10 +3,37 @@ import { sheetDateIso } from "@/lib/booking/sheet-date";
 import { getGoogleSheetsClient, getSpreadsheetId } from "@/lib/google-sheets";
 import { appendSheetRows, getSheetValues } from "@/lib/sheets/append";
 import { getCachedSheetValues } from "@/lib/sheets/cached";
+import { maxColumnCount, sheetClearTailRange, sheetWriteRange } from "@/lib/sheets/range";
 import { bustSheetTabCache } from "@/lib/sheets/sheet-store-cache";
 
 const AVAILABILITY_TAB = "availability";
 const MAX_RANGE_DAYS = 90;
+
+function normalizeSlug(value: string): string {
+  return String(value ?? "").trim();
+}
+
+function normalizeTransport(value: string): "vip" | "shared" {
+  return (value ?? "").toLowerCase() === "vip" ? "vip" : "shared";
+}
+
+function availabilityMatchKey(
+  headers: string[],
+  row: string[],
+): { date: string; packageSlug: string; transport: "vip" | "shared" } | null {
+  const dateIdx = headers.indexOf("date");
+  const pkgIdx = headers.indexOf("package_slug");
+  const transportIdx = headers.indexOf("transport");
+  if (dateIdx < 0 || pkgIdx < 0) return null;
+  const date = sheetDateIso(row[dateIdx] ?? "");
+  const packageSlug = normalizeSlug(row[pkgIdx] ?? "");
+  if (!date || !packageSlug) return null;
+  return {
+    date,
+    packageSlug,
+    transport: normalizeTransport(String(row[transportIdx] ?? "")),
+  };
+}
 
 export type AvailabilityOverride = {
   date: string;
@@ -34,7 +61,7 @@ export async function listAvailabilityOverrides(): Promise<AvailabilityOverride[
     const transport = (row[transportIdx] ?? "shared").toLowerCase();
     out.push({
       date: sheetDateIso(row[dateIdx]),
-      packageSlug: row[pkgIdx] ?? "",
+      packageSlug: normalizeSlug(row[pkgIdx] ?? ""),
       transport: transport === "vip" ? "vip" : "shared",
       capacity,
       departureTimes: timesIdx >= 0 ? (row[timesIdx] ?? "").trim() : "",
@@ -95,9 +122,9 @@ export async function upsertAvailabilityOverrideRange(input: {
     const row = rows[i];
     while (row.length < headers.length) row.push("");
     const d = sheetDateIso(row[dateIdx] ?? "");
-    const slug = row[pkgIdx] ?? "";
-    const mode = (row[transportIdx] ?? "shared").toLowerCase();
-    if (d && slug) existing.set(`${d}|${slug}|${mode === "vip" ? "vip" : "shared"}`, i);
+    const slug = normalizeSlug(row[pkgIdx] ?? "");
+    const mode = normalizeTransport(String(row[transportIdx] ?? ""));
+    if (d && slug) existing.set(`${d}|${slug}|${mode}`, i);
   }
 
   for (const date of dates) {
@@ -179,8 +206,8 @@ export async function upsertAvailabilityOverride(
     const row = rows[i];
     if (
       sheetDateIso(row[dateIdx]) === input.date &&
-      row[pkgIdx] === input.packageSlug &&
-      (row[transportIdx] ?? "").toLowerCase() === input.transport
+      normalizeSlug(row[pkgIdx] ?? "") === normalizeSlug(input.packageSlug) &&
+      normalizeTransport(String(row[transportIdx] ?? "")) === input.transport
     ) {
       matchRow = i + 1;
       break;
@@ -229,34 +256,55 @@ export async function deleteAvailabilityOverride(
   const rows = await getSheetValues(AVAILABILITY_TAB);
   if (rows.length < 2) return false;
 
-  const headers = rows[0].map((h) => h.toLowerCase());
-  const dateIdx = headers.indexOf("date");
-  const pkgIdx = headers.indexOf("package_slug");
-  const transportIdx = headers.indexOf("transport");
+  const header = rows[0].map((h) => String(h ?? "").trim());
+  const headers = header.map((h) => h.toLowerCase());
+  const wantDate = sheetDateIso(date);
+  const wantSlug = normalizeSlug(packageSlug);
+  const wantTransport = normalizeTransport(transport);
 
-  const kept: string[][] = [rows[0]];
-  let removed = false;
+  const kept: string[][] = [header];
+  let removed = 0;
   for (let i = 1; i < rows.length; i++) {
-    const row = rows[i];
-    const match =
-      sheetDateIso(row[dateIdx]) === date &&
-      row[pkgIdx] === packageSlug &&
-      (row[transportIdx] ?? "").toLowerCase() === transport;
-    if (match) {
-      removed = true;
+    const row = [...rows[i]];
+    while (row.length < header.length) row.push("");
+    const key = availabilityMatchKey(headers, row);
+    if (
+      key &&
+      key.date === wantDate &&
+      key.packageSlug === wantSlug &&
+      key.transport === wantTransport
+    ) {
+      removed += 1;
       continue;
     }
     kept.push(row);
   }
-  if (!removed) return false;
+  if (removed === 0) return false;
 
   const sheets = await getGoogleSheetsClient();
+  const spreadsheetId = getSpreadsheetId();
+  const colCount = maxColumnCount(rows);
+  const values = kept.map((row) =>
+    row.map((cell) => {
+      const text = String(cell);
+      return /^\d{4}-\d{2}-\d{2}$/.test(text) ? `'${text}` : text;
+    }),
+  );
+
   await sheets.spreadsheets.values.update({
-    spreadsheetId: getSpreadsheetId(),
-    range: `${AVAILABILITY_TAB}!A1:Z${Math.max(kept.length, 2)}`,
+    spreadsheetId,
+    range: sheetWriteRange(AVAILABILITY_TAB, kept),
     valueInputOption: "USER_ENTERED",
-    requestBody: { values: kept },
+    requestBody: { values },
   });
+
+  if (kept.length < rows.length) {
+    await sheets.spreadsheets.values.clear({
+      spreadsheetId,
+      range: sheetClearTailRange(AVAILABILITY_TAB, kept.length + 1, rows.length, colCount),
+    });
+  }
+
   bustSheetTabCache(AVAILABILITY_TAB);
   return true;
 }

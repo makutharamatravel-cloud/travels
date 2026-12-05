@@ -430,10 +430,18 @@ export function CapacityOutlook({
       package_slug: packageSlug,
       transport,
     });
-    const res = await fetch(`/api/admin/availability?${params}`, { method: "DELETE" });
+    const res = await fetch(`/api/admin/availability?${params}`, {
+      method: "DELETE",
+      credentials: "same-origin",
+    });
+    const data = (await res.json().catch(() => null)) as { error?: string } | null;
     setBusy(false);
     if (!res.ok) {
-      setMessage("Gagal menutup hari.");
+      setMessage(
+        data?.error === "Override not found"
+          ? "Baris tidak ketemu di sheet (mungkin slug/tanggal beda). Cek “Jadwal tersimpan” di bawah atau hapus manual di tab availability."
+          : (data?.error ?? "Gagal menutup hari."),
+      );
       return;
     }
     setMessage(`${picked.date} ditutup (0 slot).`);
@@ -868,7 +876,8 @@ export function CapacityOutlook({
           <ul className="mt-3 space-y-1 font-mono text-xs text-charcoal/75">
             {recentOverrides.map((row) => (
               <li key={scheduleKey(row.date, row.packageSlug, row.transport)}>
-                {row.date} · {row.capacity}/jam · {row.departureTimes || "jam default"}
+                {row.date} · {row.packageSlug} · {row.transport} · {row.capacity}/jam ·{" "}
+                {row.departureTimes || "jam default"}
               </li>
             ))}
           </ul>
