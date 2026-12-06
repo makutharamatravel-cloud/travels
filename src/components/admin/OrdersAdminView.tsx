@@ -464,7 +464,7 @@ export function OrdersAdminView({
           overrideKeys={[]}
           readOnly
           heading="Slot calendar"
-          description="Terpakai / kapasitas per hari (angka = booked/kapasitas). Pilih Package & Shared/VIP yang sama dengan pesanan di daftar."
+          description="Masih buka, sudah ada booking, atau belum dibuka admin. Pilih paket dan Shared/VIP yang sama dengan pesanan."
           initialPackageSlug={slotDefaults.packageSlug}
           initialTransport={slotDefaults.transport}
           initialMonthRows={initialMonthRows}

@@ -36,7 +36,7 @@ export function fallbackCalendarMonth(
   const { year, monthIndex } = parsed;
   const lastDay = new Date(year, monthIndex + 1, 0).getDate();
   const cap = capacity(transport);
-  const departures = slotsForBucket(bucket).map((slot) => ({ time: slot.time, remaining: cap }));
+  const departures = slotsForBucket(bucket).map((slot) => ({ time: slot.time, remaining: cap, booked: false }));
   const days: VisitorCalendarDay[] = [];
   for (let day = 1; day <= lastDay; day++) {
     const iso = `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
@@ -47,7 +47,11 @@ export function fallbackCalendarMonth(
       capacity: cap,
       used: 0,
       remaining,
-      departures: departures.map((d) => ({ ...d, remaining: isBookableDate(iso) ? cap : 0 })),
+      departures: departures.map((d) => ({
+        ...d,
+        remaining: isBookableDate(iso) ? cap : 0,
+        booked: false,
+      })),
     });
   }
   return days;
@@ -57,7 +61,7 @@ export function fallbackTimeSlots(
   date: string,
   bucket: DurationBucket,
   transport: "shared" | "vip",
-  need: number,
+  _need: number,
 ) {
   const cap = capacity(transport);
   if (!isBookableDate(date)) {
@@ -66,12 +70,14 @@ export function fallbackTimeSlots(
       remaining: 0,
       capacity: 0,
       available: false,
+      booked: false,
     }));
   }
   return slotsForBucket(bucket).map((slot) => ({
     time: slot.time,
     remaining: cap,
     capacity: cap,
-    available: need <= cap,
+    available: true,
+    booked: false,
   }));
 }

@@ -4,15 +4,21 @@ import { PackageTiersEditor } from "@/components/admin/PackageTiersEditor";
 import { PricingEditor } from "@/components/admin/PricingEditor";
 import { isAdminAuthenticated } from "@/lib/admin/session";
 import { getPriceAdjustments } from "@/lib/pricing/adjustments";
-import { getPackages } from "@/lib/sheets/packages";
+import { getSheetRows } from "@/lib/sheets/rows";
 
 export const instant = false;
 
 export default async function AdminPricingPage() {
   if (!(await isAdminAuthenticated())) redirect("/admin/login");
-  const [pricing, packages] = await Promise.all([getPriceAdjustments(), getPackages()]);
+  const [pricing, packageRows] = await Promise.all([getPriceAdjustments(), getSheetRows("packages")]);
 
-  const tierPackages = packages.map((p) => ({ slug: p.slug, title: p.name }));
+  const tierPackages = packageRows
+    .filter((row) => row.slug?.trim())
+    .map((row) => ({
+      slug: row.slug.trim(),
+      title: (row.title_en || row.title_id || row.slug).trim(),
+    }))
+    .sort((a, b) => a.title.localeCompare(b.title));
 
   return (
     <AdminShell

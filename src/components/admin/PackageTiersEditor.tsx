@@ -45,6 +45,35 @@ function formatIdrDisplay(raw: string): string {
   return new Intl.NumberFormat("id-ID").format(n);
 }
 
+function toDraft(source: {
+  adult?: Partial<Record<AdultTierCode, string>>;
+  childFlatIdr?: string;
+  extras?: ExtraDraft[];
+}): TierDraft {
+  const adult = emptyDraft().adult;
+  for (const code of ADULT_TIER_CODES) adult[code] = source.adult?.[code] ?? "";
+  return {
+    adult,
+    childFlatIdr: source.childFlatIdr ?? "",
+    extras: (source.extras ?? []).map((extra) => ({ ...extra })),
+  };
+}
+
+function draftHasPrice(draft: TierDraft): boolean {
+  if (parseIdrAmount(draft.childFlatIdr) > 0) return true;
+  if (draft.extras.some((extra) => parseIdrAmount(extra.priceIdr) > 0)) return true;
+  return ADULT_TIER_CODES.some((code) => parseIdrAmount(draft.adult[code]) > 0);
+}
+
+/** Empty packages keep every standard row. A saved price list hides rows that were deleted. */
+function hiddenFor(draft: TierDraft): { adult: AdultTierCode[]; child: boolean } {
+  if (!draftHasPrice(draft)) return { adult: [], child: false };
+  return {
+    adult: ADULT_TIER_CODES.filter((code) => parseIdrAmount(draft.adult[code]) <= 0),
+    child: parseIdrAmount(draft.childFlatIdr) <= 0,
+  };
+}
+
 export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
   const router = useRouter();
   const [selected, setSelected] = useState(packages[0]?.slug ?? "");
@@ -59,19 +88,29 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
   const [newMax, setNewMax] = useState("");
   const [newPrice, setNewPrice] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
+  const [hiddenAdult, setHiddenAdult] = useState<AdultTierCode[]>([]);
+  const [hideChild, setHideChild] = useState(false);
+  const [defaultTiers, setDefaultTiers] = useState<TierDraft | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     fetch("/api/admin/package-tiers")
       .then((r) => r.json())
-      .then((data: { tiersBySlug?: Record<string, { adult: Partial<Record<AdultTierCode, string>>; childFlatIdr: string; extras?: ExtraDraft[] }> }) => {
+      .then((data: {
+        tiersBySlug?: Record<string, { adult: Partial<Record<AdultTierCode, string>>; childFlatIdr: string; extras?: ExtraDraft[] }>;
+        defaultTiers?: TierDraft | null;
+      }) => {
         if (cancelled) return;
+        const storedDefault = data.defaultTiers ? toDraft(data.defaultTiers) : null;
+        setDefaultTiers(storedDefault && draftHasPrice(storedDefault) ? storedDefault : null);
         const row = data.tiersBySlug?.[selected];
         if (!row) {
           const blank = emptyDraft();
           setDraft(blank);
           setBaseline(structuredClone(blank));
+          setHiddenAdult([]);
+          setHideChild(false);
           setEditing(false);
           return;
         }
@@ -85,8 +124,11 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
           extras: row.extras ?? [],
         };
         const snapshot = structuredClone(next);
+        const hidden = hiddenFor(snapshot);
         setDraft(snapshot);
         setBaseline(structuredClone(snapshot));
+        setHiddenAdult(hidden.adult);
+        setHideChild(hidden.child);
         setEditing(false);
       })
       .finally(() => {
@@ -99,6 +141,7 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
 
   async function save() {
     if (!selected) return;
+    const current = visibleDraft();
     setBusy(true);
     setMessage(null);
     const res = await fetch("/api/admin/package-tiers", {
@@ -106,9 +149,9 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         package_slug: selected,
-        adult: draft.adult,
-        child_flat_idr: draft.childFlatIdr,
-        extras: draft.extras,
+        adult: current.adult,
+        child_flat_idr: current.childFlatIdr,
+        extras: current.extras,
       }),
     });
     setBusy(false);
@@ -118,13 +161,21 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
       return;
     }
     setMessage("Tier IDR tersimpan. Website mengonversi ke mata uang tamu otomatis.");
-    setBaseline(structuredClone(draft));
+    setDraft(current);
+    setBaseline(structuredClone(current));
+    const hidden = hiddenFor(current);
+    setHiddenAdult(hidden.adult);
+    setHideChild(hidden.child);
     setEditing(false);
     router.refresh();
   }
 
   function cancelEdit() {
-    setDraft(structuredClone(baseline));
+    const restored = structuredClone(baseline);
+    const hidden = hiddenFor(restored);
+    setDraft(restored);
+    setHiddenAdult(hidden.adult);
+    setHideChild(hidden.child);
     setEditing(false);
     setAddError(null);
     setNewLabel("");
@@ -132,6 +183,69 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
     setNewMax("");
     setNewPrice("");
     setMessage(null);
+  }
+
+  function visibleDraft(): TierDraft {
+    const adult = { ...draft.adult };
+    for (const code of hiddenAdult) adult[code] = "";
+    return {
+      adult,
+      childFlatIdr: hideChild ? "" : draft.childFlatIdr,
+      extras: draft.extras,
+    };
+  }
+
+  function fillWithDefault() {
+    if (!defaultTiers) {
+      setMessage("Belum ada harga default. Isi tier ini, lalu simpan sebagai harga default.");
+      return;
+    }
+    if (draftHasPrice(visibleDraft()) && !confirm("Ganti harga yang sedang diedit dengan harga default?")) return;
+    const next = toDraft(defaultTiers);
+    const hidden = hiddenFor(next);
+    setDraft(next);
+    setHiddenAdult(hidden.adult);
+    setHideChild(hidden.child);
+    setMessage("Harga default dimasukkan. Tekan Simpan tier kalau paket ini memakai harga itu.");
+  }
+
+  async function saveAsDefault() {
+    const current = visibleDraft();
+    if (!draftHasPrice(current)) {
+      setMessage("Isi minimal satu harga sebelum menyimpan default.");
+      return;
+    }
+    if (defaultTiers && !confirm("Ganti harga default yang sudah tersimpan dengan harga di layar ini?")) return;
+    setBusy(true);
+    setMessage(null);
+    const res = await fetch("/api/admin/package-tiers", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        intent: "save-default",
+        adult: current.adult,
+        child_flat_idr: current.childFlatIdr,
+        extras: current.extras,
+      }),
+    });
+    setBusy(false);
+    const data = (await res.json()) as { ok?: boolean; error?: string; defaultTiers?: TierDraft };
+    if (!res.ok || !data.ok) {
+      setMessage(data.error ?? "Gagal menyimpan harga default.");
+      return;
+    }
+    setDefaultTiers(structuredClone(current));
+    setMessage("Harga ini sekarang jadi default. Paket lain bisa mengisinya dengan satu klik.");
+  }
+
+  function deleteAdult(code: AdultTierCode) {
+    setDraft((prev) => ({ ...prev, adult: { ...prev.adult, [code]: "" } }));
+    setHiddenAdult((prev) => (prev.includes(code) ? prev : [...prev, code]));
+  }
+
+  function deleteChild() {
+    setDraft((prev) => ({ ...prev, childFlatIdr: "" }));
+    setHideChild(true);
   }
 
   function addExtra() {
@@ -220,7 +334,7 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
               </tr>
             </thead>
             <tbody>
-              {ADULT_TIER_CODES.map((code) => (
+              {ADULT_TIER_CODES.filter((code) => !hiddenAdult.includes(code)).map((code) => (
                 <tr key={code} className="border-b border-stone-100">
                   <td className="py-2 pr-4 text-charcoal/80">{ADULT_TIER_LABELS[code]}</td>
                   <td className="py-2 pr-4">
@@ -250,8 +364,17 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
                       </span>
                     )}
                   </td>
-                  <td className="py-2 text-sm font-medium text-charcoal/70">
-                    {discountLabel(draft.adult.solo, draft.adult[code], code === "solo")}
+                  <td className="py-2">
+                    <div className="flex items-center gap-3">
+                      <span className="text-sm font-medium text-charcoal/70">
+                        {discountLabel(draft.adult.solo, draft.adult[code], code === "solo")}
+                      </span>
+                      {editing ? (
+                        <button type="button" className="text-xs text-red-800 hover:underline" onClick={() => deleteAdult(code)}>
+                          Hapus
+                        </button>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -316,6 +439,7 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
                   </td>
                 </tr>
               ))}
+              {hideChild ? null : (
               <tr>
                 <td className="py-3 pr-4 font-medium text-charcoal">Anak (flat semua tier)</td>
                 <td className="py-3 pr-4">
@@ -338,8 +462,17 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
                     </span>
                   )}
                 </td>
-                <td className="py-3 text-sm text-charcoal/40">—</td>
+                <td className="py-3">
+                  {editing ? (
+                    <button type="button" className="text-xs text-red-800 hover:underline" onClick={deleteChild}>
+                      Hapus
+                    </button>
+                  ) : (
+                    <span className="text-sm text-charcoal/40">—</span>
+                  )}
+                </td>
               </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -404,6 +537,22 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
       <div className="flex flex-wrap items-center gap-3">
         {editing ? (
           <>
+            <button
+              type="button"
+              className="rounded-md border border-stone-300 px-3 py-2 text-sm"
+              disabled={busy}
+              onClick={fillWithDefault}
+            >
+              Isi dengan harga default
+            </button>
+            <button
+              type="button"
+              className="rounded-md border border-stone-300 px-3 py-2 text-sm"
+              disabled={busy}
+              onClick={() => void saveAsDefault()}
+            >
+              Simpan sebagai harga default
+            </button>
             <button
               type="button"
               className="btn-admin-primary"

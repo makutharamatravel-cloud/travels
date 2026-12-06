@@ -29,10 +29,6 @@ export default async function AdminOverviewPage() {
       href: "/admin/feedback",
     });
   }
-  if (stats.tightCapacity.some((r) => r.remaining === 0)) {
-    attention.push({ text: "Some dates are fully booked", href: "/admin/availability" });
-  }
-
   const pipelineSteps = [
     ["pending_payment", "Awaiting payment"],
     ["paid", "Paid"],
@@ -120,20 +116,20 @@ export default async function AdminOverviewPage() {
           </AdminSection>
 
           <AdminSection
-            title="Tight capacity (7 days)"
+            title="Existing bookings (7 days)"
             action={
               <Link href="/admin/availability" className="text-xs font-medium text-gold hover:underline">
                 Calendar
               </Link>
             }
           >
-            {stats.tightCapacity.length === 0 ? (
+            {stats.existingBookings.length === 0 ? (
               <AdminCard>
-                <p className="text-sm text-charcoal/55">Plenty of room this week.</p>
+                <p className="text-sm text-charcoal/55">No bookings on open dates this week.</p>
               </AdminCard>
             ) : (
               <ul className="space-y-2">
-                {stats.tightCapacity.map((row) => (
+                {stats.existingBookings.map((row) => (
                   <li
                     key={`${row.date}-${row.packageSlug}-${row.transport}`}
                     className="flex items-center justify-between gap-3 rounded-lg border border-stone-200/90 bg-white px-3 py-2 text-sm shadow-sm"
@@ -142,11 +138,7 @@ export default async function AdminOverviewPage() {
                       {row.date} · {row.packageSlug}{" "}
                       <span className="text-charcoal/45">{row.transport}</span>
                     </span>
-                    <span
-                      className={`shrink-0 text-xs font-semibold tabular-nums ${row.remaining === 0 ? "text-red-700" : "text-gold"}`}
-                    >
-                      {row.remaining} left
-                    </span>
+                    <span className="shrink-0 text-xs font-semibold text-charcoal">Existing booking</span>
                   </li>
                 ))}
               </ul>

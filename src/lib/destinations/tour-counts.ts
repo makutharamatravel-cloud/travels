@@ -3,8 +3,8 @@ import type { TourPackage } from "@/lib/sheets/packages";
 
 export type DestinationTourCounts = {
   total: number;
-  dayTrip: number;
-  multiDay: number;
+  half: number;
+  full: number;
 };
 
 function matchesDestination(pkg: TourPackage, dest: HomeDestination): boolean {
@@ -23,8 +23,8 @@ export function countToursForDestination(
   const list = packages.filter((p) => matchesDestination(p, destination));
   return {
     total: list.length,
-    dayTrip: list.filter((p) => p.dayType === "day_trip").length,
-    multiDay: list.filter((p) => p.dayType === "multi_day").length,
+    half: list.filter((p) => p.durationBucket === "half").length,
+    full: list.filter((p) => p.durationBucket === "full").length,
   };
 }
 

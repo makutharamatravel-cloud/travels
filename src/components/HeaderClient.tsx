@@ -66,12 +66,10 @@ export function HeaderClient({
   }, [menuOpen]);
 
   const cinema = variant === "cinema";
-  const mobileShell = cinema
-    ? "inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-white/30 bg-white/15 font-sans text-parchment shadow-sm backdrop-blur-sm transition-colors hover:border-white/45 hover:bg-white/22"
-    : "inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-stone-300 bg-white font-sans text-charcoal shadow-sm transition-colors hover:border-charcoal/35 hover:bg-stone-50";
-  const desktopSearchBtn = cinema
-    ? "inline-flex shrink-0 items-center justify-center rounded-md border border-white/30 bg-white/15 font-sans text-parchment shadow-sm backdrop-blur-sm transition-colors hover:border-white/45 hover:bg-white/22"
-    : "inline-flex shrink-0 items-center justify-center rounded-md border border-stone-300 bg-white font-sans text-charcoal shadow-sm transition-colors hover:border-charcoal/35 hover:bg-stone-50";
+  const mobileShell =
+    "inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-stone-300 bg-white font-sans text-charcoal shadow-sm transition-colors hover:border-charcoal/35 hover:bg-stone-50";
+  const desktopSearchBtn =
+    "inline-flex shrink-0 items-center justify-center rounded-md border border-stone-300 bg-white font-sans text-charcoal shadow-sm transition-colors hover:border-charcoal/35 hover:bg-stone-50";
   const mobileCta = cinema
     ? "inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-gold/80 bg-gold px-2.5 font-sans text-[10px] font-semibold tracking-[0.1em] text-charcoal uppercase"
     : "inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-charcoal bg-charcoal px-2.5 font-sans text-[10px] font-semibold tracking-[0.1em] text-parchment uppercase";

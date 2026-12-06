@@ -108,8 +108,8 @@ export default async function DestinationCityPage({ params }: Props) {
         cardLabels={tourCardLabels}
         priced={priced}
         tabAll={ui.tabAll}
-        tabDay={ui.tabDay}
-        tabMulti={ui.tabMulti}
+        tabHalf={dict.toursList.tabsHalf}
+        tabFull={dict.toursList.tabsFull}
         counts={tourCounts}
       />
       <DestinationCityProfileSections profile={profile} ui={ui} cityName={meta.name} locale={locale} />

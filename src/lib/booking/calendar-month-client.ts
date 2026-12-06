@@ -1,4 +1,4 @@
-type CalendarDeparture = { time: string; remaining: number };
+type CalendarDeparture = { time: string; remaining: number; booked?: boolean };
 
 export type CalendarMonthDay = {
   date: string;

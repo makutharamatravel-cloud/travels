@@ -64,7 +64,7 @@ export default async function JourneyDetailPage({ params }: Props) {
         ? tourExtra.excludes
         : detail.defaultExcludes;
 
-  const faq = pkg.faq.length > 0 ? pkg.faq : tourExtra?.faq && tourExtra.faq.length > 0 ? tourExtra.faq : detail.defaultFaq;
+  const faq = pkg.faq.length > 0 ? pkg.faq : detail.defaultFaq;
 
   const staticReviews =
     tourExtra && "reviews" in tourExtra && tourExtra.reviews.length > 0
@@ -121,9 +121,9 @@ export default async function JourneyDetailPage({ params }: Props) {
           shareHref: `/feedback?tour=${encodeURIComponent(slug)}`,
         }}
         availabilityLabels={{
-          slotsLeft: dict.booking.slotsLeft,
-          fullyBooked: dict.booking.fullyBooked,
-          notEnoughSeats: dict.booking.notEnoughSeats,
+          statusOpen: dict.booking.statusOpen,
+          statusBooked: dict.booking.statusBooked,
+          statusClosed: dict.booking.statusClosed,
           pickupTimeInvalid: dict.booking.pickupTimeInvalid,
           availabilityCheckFailed: dict.booking.availabilityCheckFailed,
           availabilityQuotaFailed: dict.booking.availabilityQuotaFailed,

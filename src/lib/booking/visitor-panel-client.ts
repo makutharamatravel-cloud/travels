@@ -5,6 +5,7 @@ export type VisitorPanelSlot = {
   remaining: number;
   capacity: number;
   available: boolean;
+  booked?: boolean;
 };
 
 type PanelResult = {

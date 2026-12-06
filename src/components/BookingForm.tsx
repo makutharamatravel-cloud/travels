@@ -49,11 +49,9 @@ export function BookingForm({
   const idempotencyKey = useRef(crypto.randomUUID());
 
   const availabilityLabels = {
-    slotsLeft: labels.slotsLeft,
-    fullyBooked: labels.fullyBooked,
-    notEnoughSeats: labels.notEnoughSeats,
-    unitShared: labels.unitShared,
-    unitVip: labels.unitVip,
+    statusOpen: labels.statusOpen,
+    statusBooked: labels.statusBooked,
+    statusClosed: labels.statusClosed,
   };
 
   const calendarLabels: TourCalendarLabels = {

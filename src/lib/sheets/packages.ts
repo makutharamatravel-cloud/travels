@@ -2,8 +2,10 @@ import type { Locale } from "@/i18n/config";
 import { defaultLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { parsePriceDisplay } from "@/lib/booking/prices";
-import { resolvePackageHeroImage } from "@/lib/package-images";
+import { resolvePackageGallery } from "@/lib/package-images";
 import { splitPipeList } from "@/lib/pipe-list";
+import { hasTierPricing } from "@/lib/pricing/tier-prices";
+import { getPackageTierMap } from "@/lib/sheets/package-price-tiers";
 import { isSheetFlagOn } from "@/lib/sheets/sheet-flag";
 import { getSheetRows, isTruthy } from "@/lib/sheets/rows";
 import { localizePackagePage, type LocalizedPackagePage } from "@/lib/tours/package-page-content";
@@ -37,6 +39,8 @@ export type TourPackage = {
   badge: PackageBadge;
   cta: string;
   heroImageUrl: string | null;
+  /** Card photo first. A single entry stays a still image; two or more become a carousel. */
+  galleryImageUrls: string[];
 };
 
 function pickColumn(row: Record<string, string>, ...keys: string[]): string | undefined {
@@ -206,6 +210,7 @@ function mapRow(row: Record<string, string>, locale: Locale): TourPackage {
 
   const defaultCta = locale === "id" ? "Pesan sekarang" : "Book now";
   const page = localizePackagePage(row, locale);
+  const galleryImageUrls = resolvePackageGallery(row);
 
   return {
     slug,
@@ -230,7 +235,8 @@ function mapRow(row: Record<string, string>, locale: Locale): TourPackage {
     popularRank,
     badge: parseBadge(row.badge, popular),
     cta: cta || defaultCta,
-    heroImageUrl: resolvePackageHeroImage(row),
+    galleryImageUrls,
+    heroImageUrl: galleryImageUrls[0] ?? null,
   };
 }
 
@@ -264,16 +270,17 @@ function fromContentFallback(locale: Locale): TourPackage[] {
       badge: isFull ? ("top_choice" as const) : ("featured" as const),
       cta: pkg.cta,
       heroImageUrl: index === 0 ? "/journeys/jakarta-half-day.jpg" : "/journeys/jakarta-full-day.jpg",
+      galleryImageUrls: [index === 0 ? "/journeys/jakarta-half-day.jpg" : "/journeys/jakarta-full-day.jpg"],
     };
   });
 }
 
 export async function getPackages(locale: Locale = defaultLocale): Promise<TourPackage[]> {
-  const rows = await getSheetRows("packages");
+  const [rows, tierMap] = await Promise.all([getSheetRows("packages"), getPackageTierMap()]);
   const fromSheet = rows
     .filter((row) => isSheetFlagOn(row.active, true))
     .map((row) => mapRow(row, locale))
-    .filter((pkg) => pkg.name && pkg.price);
+    .filter((pkg) => pkg.name && (pkg.price.trim() || hasTierPricing(tierMap.get(pkg.slug))));
 
   return fromSheet.length > 0 ? fromSheet : fromContentFallback(locale);
 }

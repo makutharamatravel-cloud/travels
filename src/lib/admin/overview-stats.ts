@@ -54,7 +54,7 @@ export type OverviewStats = {
   toursToday: number;
   guestsToday: number;
   upcoming: UpcomingRow[];
-  tightCapacity: { date: string; packageSlug: string; transport: string; remaining: number }[];
+  existingBookings: { date: string; packageSlug: string; transport: string }[];
   recentOrders: OrderRecord[];
   funnel: FunnelStats;
   weekTransport: WeekTransport;
@@ -181,15 +181,14 @@ export async function getOverviewStats(packageSlugs: string[]): Promise<Overview
     .map(([date, v]) => ({ date, guests: v.guests, tours: v.tours }));
 
   const occupancy = packageSlugs.length ? await getOccupancyGrid(packageSlugs.slice(0, 2), 7) : [];
-  const tightCapacity = occupancy
-    .filter((o) => o.remaining <= 2)
-    .sort((a, b) => a.remaining - b.remaining || a.date.localeCompare(b.date))
+  const existingBookings = occupancy
+    .filter((o) => o.configured && o.used > 0)
+    .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 6)
     .map((o) => ({
       date: o.date,
       packageSlug: o.packageSlug,
       transport: o.transport,
-      remaining: o.remaining,
     }));
 
   const recentOrders = [...orders]
@@ -205,7 +204,7 @@ export async function getOverviewStats(packageSlugs: string[]): Promise<Overview
     toursToday,
     guestsToday,
     upcoming: upcoming.slice(0, 8),
-    tightCapacity,
+    existingBookings,
     recentOrders,
     funnel,
     weekTransport,

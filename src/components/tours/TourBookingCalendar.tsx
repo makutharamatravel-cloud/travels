@@ -23,7 +23,7 @@ export type TourCalendarLabels = {
   retry: string;
 };
 
-type CalendarDeparture = { time: string; remaining: number };
+type CalendarDeparture = { time: string; remaining: number; booked?: boolean };
 
 type DayOcc = {
   date: string;
@@ -34,14 +34,7 @@ type DayOcc = {
   departures?: CalendarDeparture[];
 };
 
-type DayTone = "past" | "closed" | "full" | "limited" | "available" | "unknown";
-
-function fill(template: string, vars: Record<string, string | number>) {
-  return Object.entries(vars).reduce(
-    (acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)),
-    template,
-  );
-}
+type DayTone = "past" | "closed" | "booked" | "available" | "unknown";
 
 function monthKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -51,28 +44,24 @@ function toneForDay(
   iso: string,
   occ: DayOcc | undefined,
   todayIso: string,
-  guestNeed: number,
   loadError: boolean,
 ): DayTone {
   if (iso < todayIso) return "past";
   if (loadError) return "unknown";
   const open = occ ? (occ.configured ?? occ.capacity > 0) : false;
   if (!occ || !open) return "closed";
-  if (occ.remaining <= 0) return "full";
-  if (occ.remaining < guestNeed) return "full";
-  if (occ.remaining <= 2 || occ.remaining / Math.max(1, occ.capacity) <= 0.25) return "limited";
+  if (occ.used > 0 || occ.departures?.some((dep) => dep.booked)) return "booked";
   return "available";
 }
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"] as const;
 
-function departureAria(departures: CalendarDeparture[]): string {
-  return departures.map((d) => `${d.time} ${d.remaining}`).join(", ");
+function departureAria(departures: CalendarDeparture[], openLabel: string, bookedLabel: string): string {
+  return departures.map((d) => `${d.time} ${d.booked ? bookedLabel : openLabel}`).join(", ");
 }
 
 function toneDotClass(tone: DayTone): string {
-  if (tone === "full") return "bg-red-300 ring-red-400/70";
-  if (tone === "limited") return "bg-amber-300 ring-amber-400/60";
+  if (tone === "booked") return "bg-gold ring-gold/50";
   if (tone === "available") return "bg-emerald-500 ring-emerald-700/40";
   if (tone === "closed") return "bg-stone-300 ring-stone-400/70";
   if (tone === "unknown") return "bg-stone-200 ring-stone-300";
@@ -81,27 +70,20 @@ function toneDotClass(tone: DayTone): string {
 
 function SelectedDaySlots({
   departures,
-  guestNeed,
-  legendFull,
-  spotsLeft,
+  openLabel,
+  bookedLabel,
 }: {
   departures: CalendarDeparture[];
-  guestNeed: number;
-  legendFull: string;
-  spotsLeft: string;
+  openLabel: string;
+  bookedLabel: string;
 }) {
   return (
     <div className="mt-3 rounded-xl border border-stone-200/90 bg-white/80 px-3 py-2.5">
       <ul className="flex flex-wrap gap-2">
         {departures.map((dep) => {
-          const tight = dep.remaining <= 0 || dep.remaining < guestNeed;
-          const warn =
-            !tight && dep.remaining > 0 && (dep.remaining <= 2 || dep.remaining / Math.max(1, guestNeed) <= 2);
-          const chipClass = tight
-            ? "border-red-200/90 bg-red-50/90 text-red-900/80"
-            : warn
-              ? "border-amber-300/80 bg-amber-50/90 text-charcoal"
-              : "border-stone-200 bg-parchment/50 text-charcoal";
+          const chipClass = dep.booked
+            ? "border-gold/50 bg-gold/10 text-charcoal"
+            : "border-emerald-200/90 bg-emerald-50/80 text-charcoal";
           return (
             <li
               key={dep.time}
@@ -111,9 +93,7 @@ function SelectedDaySlots({
               <span className="text-charcoal/45" aria-hidden>
                 ·
               </span>
-              <span className="font-medium">
-                {dep.remaining <= 0 ? legendFull : fill(spotsLeft, { n: dep.remaining })}
-              </span>
+              <span className="font-medium">{dep.booked ? bookedLabel : openLabel}</span>
             </li>
           );
         })}
@@ -133,7 +113,7 @@ export type TourBookingCalendarPanel = {
 export function TourBookingCalendar({
   packageSlug,
   transport,
-  guestNeed,
+  guestNeed: _guestNeed,
   value,
   onChange,
   labels,
@@ -259,12 +239,11 @@ export function TourBookingCalendar({
     if (panel) panel.onMonthChange(next);
   }
 
-  const need = transport === "vip" ? 1 : guestNeed;
   const selectedOcc = value && value >= todayIso ? byDate[value] : undefined;
   const openThisMonth = cells.some((cell) => {
     if (!cell.iso) return false;
-    const tone = toneForDay(cell.iso, byDate[cell.iso], todayIso, need, loadError);
-    return tone === "available" || tone === "limited";
+    const tone = toneForDay(cell.iso, byDate[cell.iso], todayIso, loadError);
+    return tone === "available" || tone === "booked";
   });
 
   return (
@@ -332,22 +311,19 @@ export function TourBookingCalendar({
               return <div key={`pad-${i}`} className="aspect-square" aria-hidden />;
             }
             const occ = byDate[cell.iso];
-            const tone = toneForDay(cell.iso, occ, todayIso, need, loadError);
+            const tone = toneForDay(cell.iso, occ, todayIso, loadError);
             const selected = value === cell.iso && cell.iso >= todayIso;
             const disabled =
               tone === "past" ||
               cell.iso < todayIso ||
               tone === "unknown" ||
-              tone === "closed" ||
-              tone === "full";
+              tone === "closed";
 
             const toneClass =
-              tone === "full"
-                ? "border-red-200/80 bg-red-50/90 text-red-900/55"
-                : tone === "limited"
-                  ? "border-amber-300/80 bg-amber-50/90 text-charcoal"
-                  : tone === "closed"
-                    ? "border-stone-200/80 bg-stone-100 text-charcoal/40"
+              tone === "booked"
+                ? "border-gold/45 bg-gold/10 text-charcoal hover:border-gold"
+                : tone === "closed"
+                  ? "border-stone-200/80 bg-stone-100 text-charcoal/40"
                   : tone === "unknown"
                     ? "border-stone-200/60 bg-stone-50/80 text-charcoal/40"
                     : tone === "past"
@@ -365,7 +341,7 @@ export function TourBookingCalendar({
                 }}
                 aria-label={
                   tone !== "past" && occ?.departures?.length
-                    ? `${cell.day}, ${departureAria(occ.departures)}`
+                    ? `${cell.day}, ${departureAria(occ.departures, labels.legendAvailable, labels.legendBooked)}`
                     : undefined
                 }
                 className={`relative flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border text-center transition ${toneClass} ${
@@ -373,20 +349,9 @@ export function TourBookingCalendar({
                 } ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
               >
                 <span className="font-sans text-sm font-semibold tabular-nums leading-none">{cell.day}</span>
-                {tone === "available" || tone === "limited" || tone === "full" ? (
-                  <span className="font-sans text-[8px] leading-none font-semibold tabular-nums text-charcoal/70">
-                    {occ?.remaining ?? 0}
-                  </span>
-                ) : tone === "closed" ? (
+                {tone === "available" || tone === "booked" || tone === "closed" ? (
                   <span
-                    className={`h-1 w-1 shrink-0 rounded-full ring-1 ${toneDotClass(tone)}`}
-                    aria-hidden
-                  />
-                ) : null}
-                {tone !== "past" && occ && occ.used > 0 ? (
-                  <span
-                    className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-gold shadow-sm ring-1 ring-white"
-                    title={`${occ.used}/${occ.capacity}`}
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ring-1 ${toneDotClass(tone)}`}
                     aria-hidden
                   />
                 ) : null}
@@ -402,9 +367,8 @@ export function TourBookingCalendar({
             </p>
             <SelectedDaySlots
               departures={selectedOcc.departures}
-              guestNeed={need}
-              legendFull={labels.legendFull}
-              spotsLeft={labels.spotsLeft}
+              openLabel={labels.legendAvailable}
+              bookedLabel={labels.legendBooked}
             />
           </div>
         ) : (
@@ -419,20 +383,12 @@ export function TourBookingCalendar({
             {labels.legendAvailable}
           </li>
           <li className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-amber-200 ring-1 ring-amber-400/60" />
-            {labels.legendLimited}
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-red-200 ring-1 ring-red-300/80" />
-            {labels.legendFull}
+            <span className="h-2 w-2 rounded-full bg-gold ring-1 ring-gold/50" />
+            {labels.legendBooked}
           </li>
           <li className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-stone-300 ring-1 ring-stone-400/60" />
             {labels.legendClosed}
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-gold ring-1 ring-gold/50" />
-            {labels.legendBooked}
           </li>
         </ul>
       </div>

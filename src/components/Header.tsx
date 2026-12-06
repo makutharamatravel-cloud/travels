@@ -60,7 +60,7 @@ export async function Header({ variant = "default" }: { variant?: HeaderVariant 
     enabledCurrencies: currencyConfig.enabled,
     defaultCurrencyCode: currencyConfig.defaultCode,
     currencyLabel: site.currencyLabel,
-    tone: cinema ? "overlay" : "header",
+    tone: "header",
   };
 
   return (
@@ -69,7 +69,7 @@ export async function Header({ variant = "default" }: { variant?: HeaderVariant 
       data-header-tone={variant}
       className={
         cinema
-          ? "sticky top-0 z-[60] w-full border-b border-parchment/10 bg-charcoal/78 shadow-[0_8px_32px_rgba(0,0,0,0.22)] backdrop-blur-md supports-[backdrop-filter]:bg-charcoal/65"
+          ? "sticky top-0 z-[60] w-full border-b border-stone-200/80 bg-[#fbf7f2] shadow-[0_1px_0_rgba(44,40,36,0.06)]"
           : "sticky top-0 z-[60] w-full border-b border-stone-200/80 bg-parchment/95 shadow-[0_1px_0_rgba(44,40,36,0.06)] backdrop-blur-md supports-[backdrop-filter]:bg-parchment/90"
       }
     >
@@ -83,26 +83,12 @@ export async function Header({ variant = "default" }: { variant?: HeaderVariant 
         <div className="flex min-w-0 items-center justify-between gap-1.5 sm:gap-4">
           <Link
             href="/"
-            className={`flex min-w-0 max-w-[42%] shrink items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:max-w-none sm:gap-2.5 ${
-              cinema ? "focus-visible:outline-parchment/60" : "focus-visible:outline-charcoal/40"
-            }`}
+            className="flex min-w-0 max-w-[42%] shrink items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-charcoal/40 sm:max-w-none sm:gap-2.5"
           >
-            <BrandLogo
-              variant="mark"
-              priority
-              className={`h-9 w-9 shrink-0 sm:h-10 sm:w-10 ${cinema ? "laora-hero-logo-halo" : ""}`}
-            />
-            <span
-              className={`min-w-0 font-display text-sm font-semibold tracking-[0.22em] uppercase sm:tracking-[0.28em] lg:tracking-[0.35em] ${
-                cinema ? "text-parchment laora-hero-text-shadow" : "text-charcoal"
-              }`}
-            >
+            <BrandLogo variant="mark" priority className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
+            <span className="min-w-0 font-display text-sm font-semibold tracking-[0.22em] text-charcoal uppercase sm:tracking-[0.28em] lg:tracking-[0.35em]">
               <span className="hidden truncate sm:block">{site.name}</span>
-              <span
-                className={`mt-0.5 hidden font-sans text-[9px] font-normal tracking-[0.2em] sm:block ${
-                  cinema ? "text-parchment/72" : "text-charcoal/50"
-                }`}
-              >
+              <span className="mt-0.5 hidden font-sans text-[9px] font-normal tracking-[0.2em] text-charcoal/50 sm:block">
                 {site.tagline}
               </span>
             </span>
@@ -125,7 +111,7 @@ export async function Header({ variant = "default" }: { variant?: HeaderVariant 
               utilitiesSlot={<HeaderPrefsBar {...prefsProps} />}
             />
             <span
-              className={`hidden h-7 w-px lg:block ${cinema ? "bg-white/20" : "bg-stone-300/90"}`}
+              className="hidden h-7 w-px bg-stone-300/90 lg:block"
               aria-hidden
             />
             <div className="hidden lg:flex">
@@ -148,7 +134,7 @@ export async function Header({ variant = "default" }: { variant?: HeaderVariant 
       <nav
         className={
           cinema
-            ? "hidden lg:block"
+            ? "hidden border-t border-stone-200/75 bg-[#fbf7f2] lg:block"
             : "hidden border-t border-stone-200/75 bg-parchment/90 lg:block"
         }
         aria-label="Main"
@@ -160,11 +146,7 @@ export async function Header({ variant = "default" }: { variant?: HeaderVariant 
               : "mx-auto flex max-w-6xl justify-center gap-6 px-8 py-2.5 xl:gap-9"
           }
         >
-          {cinema ? (
-            <HeaderNav nav={site.nav} variant="bar" tone="light" />
-          ) : (
-            <HeaderNav nav={site.nav} variant="bar" />
-          )}
+          <HeaderNav nav={site.nav} variant="bar" />
         </div>
       </nav>
     </header>

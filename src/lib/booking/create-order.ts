@@ -290,41 +290,12 @@ async function assertCarFleet(packageSlug: string, dates: string[], fleetSize: n
     usedByDate.set(date, (usedByDate.get(date) ?? 0) + 1);
   }
 
-  let availability: string[][] = [];
-  try {
-    availability = await getCachedSheetValues("availability");
-  } catch {
-    availability = [];
-  }
-  const capByDate = carCapacityByDate(availability, packageSlug);
-
   for (const date of dates) {
     const used = usedByDate.get(date) ?? 0;
-    const capacity = capByDate.get(date) ?? fleetSize;
-    if (used >= capacity) {
+    if (used >= fleetSize) {
       throw new Error(`This car is fully booked on ${date}. Choose another date or vehicle.`);
     }
   }
-}
-
-function carCapacityByDate(rows: string[][], packageSlug: string): Map<string, number> {
-  const out = new Map<string, number>();
-  if (rows.length < 2) return out;
-  const headers = rows[0].map((h) => h.toLowerCase());
-  const dateIdx = headers.indexOf("date");
-  const pkgIdx = headers.indexOf("package_slug");
-  const transportIdx = headers.indexOf("transport");
-  const capIdx = headers.indexOf("capacity");
-  if (dateIdx < 0 || pkgIdx < 0 || capIdx < 0) return out;
-  for (let i = 1; i < rows.length; i++) {
-    const row = rows[i];
-    if (row[pkgIdx] !== packageSlug) continue;
-    if ((row[transportIdx] ?? "").toLowerCase() !== "vip") continue;
-    const cap = Number.parseInt(row[capIdx] ?? "", 10);
-    const date = sheetDateIso(row[dateIdx]);
-    if (date && Number.isFinite(cap)) out.set(date, cap);
-  }
-  return out;
 }
 
 export async function createCarRentalOrder(input: CarRentalInput): Promise<CreatedOrder> {

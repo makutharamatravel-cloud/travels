@@ -10,7 +10,55 @@ import {
   tierRowsFromAdmin,
 } from "@/lib/sheets/package-price-tiers";
 import { getSheetValues } from "@/lib/sheets/append";
-import { writeTabRows } from "@/lib/sheets/sheet-crud";
+import { upsertSetting, writeTabRows } from "@/lib/sheets/sheet-crud";
+import { getSetting } from "@/lib/sheets/settings";
+
+const DEFAULT_TIER_KEY = "default_package_price_tiers";
+
+type TierExtraPayload = { code: string; label: string; minPax: string; maxPax: string; priceIdr: string };
+
+type TierTemplate = {
+  adult: Partial<Record<AdultTierCode, string>>;
+  childFlatIdr: string;
+  extras: TierExtraPayload[];
+};
+
+function templateHasPrice(template: TierTemplate): boolean {
+  if (parseIdrAmount(template.childFlatIdr) > 0) return true;
+  if (template.extras.some((extra) => parseIdrAmount(extra.priceIdr) > 0)) return true;
+  return ADULT_TIER_CODES.some((code) => parseIdrAmount(template.adult[code] ?? "") > 0);
+}
+
+function parseTierTemplate(raw: string): TierTemplate | null {
+  if (!raw.trim()) return null;
+  try {
+    const data = JSON.parse(raw) as Partial<TierTemplate>;
+    const adult: Partial<Record<AdultTierCode, string>> = {};
+    for (const code of ADULT_TIER_CODES) {
+      const price = String(data.adult?.[code] ?? "").replace(/[^\d]/g, "");
+      if (parseIdrAmount(price) > 0) adult[code] = price;
+    }
+    const extras = (data.extras ?? [])
+      .map((extra) => ({
+        code: String(extra.code ?? "").trim(),
+        label: String(extra.label ?? "").trim(),
+        minPax: String(extra.minPax ?? "").replace(/[^\d]/g, ""),
+        maxPax: String(extra.maxPax ?? "").replace(/[^\d]/g, ""),
+        priceIdr: String(extra.priceIdr ?? "").replace(/[^\d]/g, ""),
+      }))
+      .filter((extra) => extra.label && extra.code && parseIdrAmount(extra.priceIdr) > 0);
+    const template: TierTemplate = {
+      adult,
+      childFlatIdr: parseIdrAmount(String(data.childFlatIdr ?? "")) > 0
+        ? String(data.childFlatIdr).replace(/[^\d]/g, "")
+        : "",
+      extras,
+    };
+    return templateHasPrice(template) ? template : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function GET() {
   if (!(await isAdminAuthenticated())) {
@@ -62,23 +110,57 @@ export async function GET() {
     }
   }
 
-  return Response.json({ ok: true, tiersBySlug: bySlug });
+  const defaultTiers = parseTierTemplate(await getSetting(DEFAULT_TIER_KEY));
+  return Response.json({ ok: true, tiersBySlug: bySlug, defaultTiers });
 }
 
 type SaveExtra = { code?: string; label?: string; minPax?: string; maxPax?: string; priceIdr?: string };
 
 type SaveBody = {
-  package_slug: string;
+  package_slug?: string;
   adult: Partial<Record<AdultTierCode, string>>;
-  child_flat_idr: string;
+  child_flat_idr?: string;
+  childFlatIdr?: string;
   extras?: SaveExtra[];
+  intent?: "save-default";
 };
+
+function templateFromBody(body: SaveBody): TierTemplate {
+  const adult: Partial<Record<AdultTierCode, string>> = {};
+  for (const code of ADULT_TIER_CODES) {
+    const price = String(body.adult?.[code] ?? "").replace(/[^\d]/g, "");
+    if (parseIdrAmount(price) > 0) adult[code] = price;
+  }
+  const childRaw = body.child_flat_idr ?? body.childFlatIdr ?? "";
+  const extras = (body.extras ?? [])
+    .map((extra) => ({
+      code: String(extra.code ?? "").trim(),
+      label: String(extra.label ?? "").trim(),
+      minPax: String(extra.minPax ?? "").replace(/[^\d]/g, ""),
+      maxPax: String(extra.maxPax ?? "").replace(/[^\d]/g, ""),
+      priceIdr: String(extra.priceIdr ?? "").replace(/[^\d]/g, ""),
+    }))
+    .filter((extra) => extra.label && extra.code && parseIdrAmount(extra.priceIdr) > 0);
+  return {
+    adult,
+    childFlatIdr: parseIdrAmount(childRaw) > 0 ? String(childRaw).replace(/[^\d]/g, "") : "",
+    extras,
+  };
+}
 
 export async function PATCH(request: Request) {
   if (!(await isAdminAuthenticated())) {
     return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
   const body = (await request.json()) as SaveBody;
+  if (body.intent === "save-default") {
+    const template = templateFromBody(body);
+    if (!templateHasPrice(template)) {
+      return Response.json({ ok: false, error: "Isi minimal satu harga sebelum menyimpan default." }, { status: 400 });
+    }
+    await upsertSetting(DEFAULT_TIER_KEY, JSON.stringify(template));
+    return Response.json({ ok: true, defaultTiers: template });
+  }
   const slug = body.package_slug?.trim();
   if (!slug) return Response.json({ ok: false, error: "package_slug required" }, { status: 400 });
 

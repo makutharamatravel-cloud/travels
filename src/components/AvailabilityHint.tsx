@@ -3,25 +3,16 @@
 import { useEffect, useState } from "react";
 
 type AvailabilityLabels = {
-  slotsLeft: string;
-  fullyBooked: string;
-  notEnoughSeats: string;
-  unitShared: string;
-  unitVip: string;
+  statusOpen: string;
+  statusBooked: string;
+  statusClosed: string;
 };
-
-function fill(template: string, vars: Record<string, string | number>) {
-  return Object.entries(vars).reduce(
-    (acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)),
-    template,
-  );
-}
 
 export function AvailabilityHint({
   date,
   packageSlug,
   transport,
-  qty,
+  qty: _qty,
   labels,
   onStatus,
 }: {
@@ -33,7 +24,7 @@ export function AvailabilityHint({
   onStatus?: (ok: boolean) => void;
 }) {
   const [text, setText] = useState<string | null>(null);
-  const [tone, setTone] = useState<"ok" | "warn" | "full">("ok");
+  const [open, setOpen] = useState(true);
 
   useEffect(() => {
     if (!date || !packageSlug) {
@@ -54,37 +45,28 @@ export function AvailabilityHint({
         onStatus?.(false);
         return;
       }
-      const { remaining, capacity } = data.availability;
-      const unit = transport === "vip" ? labels.unitVip : labels.unitShared;
-      const need = transport === "vip" ? 1 : qty;
-
-      if (remaining === 0) {
-        setTone("full");
-        setText(labels.fullyBooked);
+      const row = data.availability as { configured?: boolean; capacity: number; used: number };
+      const opened = row.configured ?? row.capacity > 0;
+      if (!opened) {
+        setOpen(false);
+        setText(labels.statusClosed);
         onStatus?.(false);
-      } else if (need > remaining) {
-        setTone("full");
-        setText(fill(labels.notEnoughSeats, { qty, remaining }));
-        onStatus?.(false);
-      } else {
-        setTone(remaining <= 2 ? "warn" : "ok");
-        setText(fill(labels.slotsLeft, { remaining, capacity, unit }));
-        onStatus?.(true);
+        return;
       }
+      setOpen(true);
+      setText(row.used > 0 ? labels.statusBooked : labels.statusOpen);
+      onStatus?.(true);
     })().catch(() => {
       setText(null);
       onStatus?.(false);
     });
     return () => controller.abort();
-  }, [date, packageSlug, transport, qty, labels, onStatus]);
+  }, [date, packageSlug, transport, labels, onStatus]);
 
   if (!text) return null;
-  const className =
-    tone === "full"
-      ? "mt-2 font-sans text-xs font-medium text-red-800"
-      : tone === "warn"
-        ? "mt-2 font-sans text-xs text-amber-900"
-        : "mt-2 font-sans text-xs text-charcoal/55";
+  const className = open
+    ? "mt-2 font-sans text-xs text-charcoal/70"
+    : "mt-2 font-sans text-xs font-medium text-charcoal/55";
 
   return (
     <p className={className} role="status">

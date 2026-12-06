@@ -20,7 +20,7 @@ const sections: { title: string; links: NavLink[] }[] = [
       { href: "/admin/orders", label: "Orders", icon: <ClipboardIcon /> },
       { href: "/admin/inquiries", label: "Inquiries", icon: <MailIcon /> },
       { href: "/admin/feedback", label: "Reviews", icon: <StarIcon /> },
-      { href: "/admin/availability", label: "Capacity", icon: <CalendarIcon /> },
+      { href: "/admin/availability", label: "Availability", icon: <CalendarIcon /> },
     ],
   },
   {

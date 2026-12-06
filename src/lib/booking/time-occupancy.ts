@@ -22,7 +22,10 @@ export type TimeSlotStatus = {
   time: string;
   remaining: number;
   capacity: number;
+  /** True when this pickup time is one the admin opened. Seat counts are not used. */
   available: boolean;
+  /** True when at least one active booking already uses this time. */
+  booked: boolean;
 };
 
 type Busy = {
@@ -110,7 +113,7 @@ async function busyOnDate(date: string): Promise<Busy[]> {
   return map.get(date) ?? [];
 }
 
-export type CalendarDepartureRemaining = { time: string; remaining: number };
+export type CalendarDepartureRemaining = { time: string; remaining: number; booked: boolean };
 
 export type VisitorCalendarDay = {
   date: string;
@@ -132,15 +135,13 @@ function departuresRemainingForDay(
   date: string,
 ): CalendarDepartureRemaining[] {
   if (!isBookableDate(date)) {
-    return departures.map((slot) => ({ time: slot.time, remaining: 0 }));
+    return departures.map((slot) => ({ time: slot.time, remaining: 0, booked: false }));
   }
-  return departures
-    .map((slot) => {
-      const used = usedDuring(busy, slot, packageSlug, transport);
-      const remaining = Math.max(0, slotCapacity - used);
-      return { time: slot.time, remaining };
-    })
-    .filter((dep) => dep.remaining > 0);
+  return departures.map((slot) => {
+    const used = usedDuring(busy, slot, packageSlug, transport);
+    const remaining = Math.max(0, slotCapacity - used);
+    return { time: slot.time, remaining, booked: used > 0 };
+  });
 }
 
 /** Day is open if any departure still has seats (calendar uses guestNeed separately). */
@@ -155,19 +156,18 @@ function slotStatuses(
   departures: DepartureSlot[],
   packageSlug: string,
   transport: "shared" | "vip",
-  need: number,
 ): TimeSlotStatus[] {
-  const rows = departures.map((slot) => {
+  return departures.map((slot) => {
     const used = usedDuring(busy, slot, packageSlug, transport);
     const remaining = Math.max(0, slotCapacity - used);
     return {
       time: slot.time,
       remaining,
       capacity: slotCapacity,
-      available: need <= remaining,
+      available: slotCapacity > 0,
+      booked: used > 0,
     };
   });
-  return rows.filter((slot) => slot.remaining > 0);
 }
 
 /** Visitor month grid: per-day departures + best remaining (matches pickup-time check). */
@@ -251,7 +251,8 @@ export async function listTimeSlots(input: {
     getOccupancy(input.date, input.packageSlug, input.transport),
     busyOnDate(input.date),
   ]);
-  return slotStatuses(occ.capacity, busy, departures, input.packageSlug, input.transport, input.need);
+  if (!occ.configured) return [];
+  return slotStatuses(occ.capacity, busy, departures, input.packageSlug, input.transport);
 }
 
 export async function assertStartTime(input: {
@@ -268,23 +269,14 @@ export async function assertStartTime(input: {
   if (!isStartTime(input.startTime)) {
     throw new Error("Pick a pickup time.");
   }
-  const offered = resolveDepartureSlots(
-    input.bucket,
-    (await loadAvailabilityScheduleIndex()).get(
-      availabilityScheduleKey(input.date, input.packageSlug, input.transport),
-    )?.departureTimes,
+  const schedule = (await loadAvailabilityScheduleIndex()).get(
+    availabilityScheduleKey(input.date, input.packageSlug, input.transport),
   );
+  if (!schedule || !(schedule.capacity != null && schedule.capacity > 0)) {
+    throw new Error("This date is not open.");
+  }
+  const offered = resolveDepartureSlots(input.bucket, schedule.departureTimes);
   if (!offered.some((slot) => slot.time === input.startTime)) {
     throw new Error("That pickup time is not offered on this date.");
-  }
-  const slots = await listTimeSlots(input);
-  const slot = slots.find((s) => s.time === input.startTime);
-  if (!slot) {
-    throw new Error(`Pickup at ${input.startTime} is fully booked. Choose another time or date.`);
-  }
-  if (!slot.available) {
-    throw new Error(
-      `Pickup at ${input.startTime} has ${slot.remaining} spot(s) left — not enough for your group.`,
-    );
   }
 }

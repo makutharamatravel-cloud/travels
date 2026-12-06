@@ -138,7 +138,7 @@ export function OrderEditor({
         </div>
         <h3 className="font-display mt-8 text-lg">Reschedule lines</h3>
         <p className="mt-1 font-sans text-xs text-charcoal/55">
-          Change tour dates or guest counts. Capacity is re-checked before saving.
+          Change tour dates or guest counts. The date must already be opened in Availability.
         </p>
         <ul className="mt-4 space-y-4">
           {lineState.map((line, index) => (

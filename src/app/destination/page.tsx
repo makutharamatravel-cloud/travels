@@ -64,7 +64,7 @@ export default async function DestinationIndexPage() {
               <DestinationCityCard
                 key={d.slug}
                 destination={d}
-                counts={countsBySlug[d.slug] ?? { total: 0, dayTrip: 0, multiDay: 0 }}
+                counts={countsBySlug[d.slug] ?? { total: 0, half: 0, full: 0 }}
                 exploreLabel={page.exploreCity}
                 toursLabel={page.toursLabel}
                 soonLabel={carousel.soonLabel}

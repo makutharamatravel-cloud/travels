@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { CapacityOutlook } from "@/components/admin/CapacityOutlook";
 import { earliestBookableIso } from "@/lib/booking/lead-time";
-import { getCapacityTemplates, getOccupancyGrid } from "@/lib/booking/occupancy";
+import { getOccupancyGrid } from "@/lib/booking/occupancy";
 import { listAvailabilityOverrides } from "@/lib/sheets/availability-admin";
 import { RENTAL_VEHICLES, rentalPackageSlug } from "@/lib/car-rental/catalog";
 import { getPackages } from "@/lib/sheets/packages";
@@ -27,16 +27,13 @@ export default async function AdminAvailabilityPage() {
   const slugs = packageOptions.map((p) => p.slug);
   const overrides = await listAvailabilityOverrides();
   const minBookableDate = earliestBookableIso();
-  const capacityTemplates = Object.fromEntries(
-    [...(await getCapacityTemplates(slugs)).entries()].map(([slug, caps]) => [slug, caps]),
-  );
 
   const grid = await getOccupancyGrid(slugs, OUTLOOK_DAYS);
 
   return (
     <AdminShell
-      title="Capacity & availability"
-      description="Buka hari di kalender supaya customer bisa booking. Hari tanpa jadwal tersimpan = 0 slot di website."
+      title="Availability"
+      description="Atur jam yang dibuka. Kapasitas kursi tidak dihitung. Customer melihat masih buka, sudah ada booking, atau belum dibuka admin."
     >
       <CapacityOutlook
         rows={grid}
@@ -44,7 +41,6 @@ export default async function AdminAvailabilityPage() {
         dayCount={OUTLOOK_DAYS}
         minBookableDate={minBookableDate}
         overrides={overrides}
-        capacityTemplates={capacityTemplates}
       />
     </AdminShell>
   );

@@ -98,6 +98,7 @@ export default async function JourneysPage({ searchParams }: Props) {
   const availabilityLabels = availabilityDate
     ? {
         fullyBooked: dict.toursList.timesClosed,
+        existingBooking: dict.toursList.timesBooked,
         loading: dict.journeysDetailPage.calendarLoading,
         timesOpen: dict.toursList.timesOpen,
       }

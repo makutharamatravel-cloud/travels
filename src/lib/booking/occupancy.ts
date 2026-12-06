@@ -1,5 +1,4 @@
 import { getRentalVehicle } from "@/lib/car-rental/catalog";
-import { getOrderUsageOnSlot } from "@/lib/booking/order-line-usage";
 import { sheetDateIso } from "@/lib/booking/sheet-date";
 import { getCachedSheetValues } from "@/lib/sheets/cached";
 
@@ -263,30 +262,14 @@ export async function getOccupancyGrid(
 export async function assertCapacityForBooking(
   transport: "vip" | "shared",
   lines: { packageSlug: string; tourDate: string; qty: number }[],
-  excludeOrderId?: string,
+  _excludeOrderId?: string,
 ): Promise<void> {
   const snapshot = await loadSnapshot();
 
   for (const line of lines) {
-    let occ = occupancyFromSnapshot(snapshot, line.tourDate, line.packageSlug, transport);
-    let remaining = occ.remaining;
-
-    if (excludeOrderId) {
-      const freed = await getOrderUsageOnSlot(
-        excludeOrderId,
-        line.tourDate,
-        line.packageSlug,
-        transport,
-      );
-      remaining += freed;
-    }
-
-    const need = transport === "shared" ? line.qty : 1;
-    if (need > remaining) {
-      throw new Error(
-        `Not enough capacity on ${line.tourDate} for ${line.packageSlug} (${transport}). ` +
-          `${remaining} spot(s) left, you requested ${need}. Pick another date or VIP.`,
-      );
+    const occ = occupancyFromSnapshot(snapshot, line.tourDate, line.packageSlug, transport);
+    if (!occ.configured) {
+      throw new Error(`This date is not open (${line.tourDate}).`);
     }
   }
 }

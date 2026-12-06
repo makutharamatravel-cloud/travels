@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 type Labels = {
   fullyBooked: string;
+  existingBooking: string;
   loading: string;
   timesOpen: string;
 };
@@ -29,7 +30,7 @@ export function PackageDayAvailability({
   labels: Labels;
 }) {
   const [line, setLine] = useState<string | null>(null);
-  const [tone, setTone] = useState<"ok" | "warn" | "full">("ok");
+  const [tone, setTone] = useState<"ok" | "booked" | "closed">("ok");
 
   useEffect(() => {
     if (!date || !packageSlug) {
@@ -46,18 +47,23 @@ export function PackageDayAvailability({
     setLine(labels.loading);
     void fetch(`/api/booking/availability-times?${q}`, { signal: controller.signal, cache: "no-store" })
       .then((res) => res.json())
-      .then((data: { ok: boolean; slots?: { available: boolean }[] }) => {
+      .then((data: { ok: boolean; slots?: { available: boolean; booked?: boolean }[] }) => {
         if (!data.ok || !data.slots) {
           setLine(null);
           return;
         }
-        const open = data.slots.filter((slot) => slot.available).length;
-        if (open === 0) {
-          setTone("full");
+        if (data.slots.length === 0) {
+          setTone("closed");
           setLine(labels.fullyBooked);
           return;
         }
-        setTone(open === 1 ? "warn" : "ok");
+        const open = data.slots.filter((slot) => !slot.booked).length;
+        if (open === 0) {
+          setTone("booked");
+          setLine(labels.existingBooking);
+          return;
+        }
+        setTone("ok");
         setLine(fill(labels.timesOpen, { n: open }));
       })
       .catch(() => setLine(null));
@@ -67,10 +73,10 @@ export function PackageDayAvailability({
   if (!line) return null;
 
   const className =
-    tone === "full"
-      ? "border-red-200/90 bg-red-50/90 text-red-900"
-      : tone === "warn"
-        ? "border-amber-200/90 bg-amber-50/90 text-amber-950"
+    tone === "closed"
+      ? "border-stone-200/90 bg-stone-50/90 text-charcoal/70"
+      : tone === "booked"
+        ? "border-gold/40 bg-gold/10 text-charcoal"
         : "border-emerald-200/90 bg-emerald-50/90 text-emerald-950";
 
   return (

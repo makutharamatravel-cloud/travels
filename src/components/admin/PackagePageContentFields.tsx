@@ -135,10 +135,10 @@ export function PackagePageContentFields({
 
       <div>
         <h3 className="font-sans text-xs font-semibold tracking-wide text-charcoal uppercase">
-          Frequently asked questions *
+          Frequently asked questions
         </h3>
         <p className="mt-1 text-[11px] leading-relaxed text-charcoal/50">
-          Pertanyaan dan jawaban wajib. Bahasa lain di situs mengikuti teks ini.
+          Opsional. Kalau dikosongkan, halaman paket menampilkan 3 pertanyaan bawaan: tur privat, kunjungan studio, dan jemput hotel.
         </p>
         <div className="mt-4 space-y-4">
           {shownFaq.map((item, index) => (

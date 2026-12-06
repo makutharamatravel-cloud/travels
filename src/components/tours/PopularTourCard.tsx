@@ -41,6 +41,7 @@ export function PopularTourCard({
   availabilityDate?: string;
   availabilityLabels?: {
     fullyBooked: string;
+    existingBooking: string;
     loading: string;
     timesOpen: string;
   };

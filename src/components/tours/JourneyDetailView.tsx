@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -18,6 +17,7 @@ import {
   fetchVisitorBookingPanel,
 } from "@/lib/booking/visitor-panel-client";
 import { TourBookingTrust } from "@/components/tours/TourBookingTrust";
+import { PackageImageCarousel } from "@/components/tours/PackageImageCarousel";
 import { TourItineraryMap } from "@/components/tours/TourItineraryMap";
 import { formatMoneyLocalized } from "@/lib/currency/currency-fx";
 import { useTourQuote } from "@/lib/pricing/use-tour-quote";
@@ -98,12 +98,18 @@ type ReviewLabels = {
   shareHref?: string;
 };
 
-type TimeSlotRow = { time: string; available: boolean; remaining: number; capacity: number };
+type TimeSlotRow = {
+  time: string;
+  available: boolean;
+  remaining: number;
+  capacity: number;
+  booked?: boolean;
+};
 
 type AvailabilityLabels = {
-  slotsLeft: string;
-  fullyBooked: string;
-  notEnoughSeats: string;
+  statusOpen: string;
+  statusBooked: string;
+  statusClosed: string;
   pickupTimeInvalid: string;
   availabilityCheckFailed: string;
   availabilityQuotaFailed: string;
@@ -179,6 +185,7 @@ export function JourneyDetailView({
   const [mobileBarVisible, setMobileBarVisible] = useState(false);
   const mobileBookingRef = useRef<HTMLDivElement>(null);
   const scrollSentinelRef = useRef<HTMLDivElement>(null);
+  const panelRequest = useRef(0);
 
   useEffect(() => {
     if (!vipEnabled) {
@@ -229,28 +236,19 @@ export function JourneyDetailView({
     const pickup = normalizeStartTime(startTime);
     if (pickup && pickup !== startTime) setStartTime(pickup);
     const slot = slots.find((item) => item.time === pickup);
-    const unit = transport === "vip" ? availabilityLabels.unitVip : availabilityLabels.unitShared;
-    if (!slot) {
-      setAvailabilityChecked(false);
-      setCapacityTone("full");
-      setCapacityMessage(availabilityLabels.pickupTimeInvalid);
-      return;
-    }
-    if (!slot.available) {
+    if (!slot || !slot.available) {
       setAvailabilityChecked(false);
       setCapacityTone("full");
       setCapacityMessage(
-        slot.remaining > 0 && slot.remaining < guestCount
-          ? fill(availabilityLabels.notEnoughSeats, { qty: guestCount, remaining: slot.remaining })
-          : availabilityLabels.fullyBooked,
+        slots.length === 0 || !slot?.available
+          ? availabilityLabels.statusClosed
+          : availabilityLabels.pickupTimeInvalid,
       );
       return;
     }
     setAvailabilityChecked(true);
-    setCapacityTone(slot.remaining <= 2 ? "warn" : "ok");
-    setCapacityMessage(
-      fill(availabilityLabels.slotsLeft, { remaining: slot.remaining, capacity: slot.capacity, unit }),
-    );
+    setCapacityTone("ok");
+    setCapacityMessage(slot.booked ? availabilityLabels.statusBooked : availabilityLabels.statusOpen);
   }
 
   const formattedTourDate = useMemo(() => {
@@ -287,6 +285,7 @@ export function JourneyDetailView({
   const loadBookingPanel = useCallback(
     async (month: string) => {
       if (!month) return;
+      const requestId = ++panelRequest.current;
       setPanelLoading(true);
       setPanelError(false);
       try {
@@ -299,6 +298,7 @@ export function JourneyDetailView({
           guests: guestCount,
           bucket: pkg.durationBucket,
         });
+        if (requestId !== panelRequest.current) return;
         const map: typeof panelDaysByDate = {};
         for (const day of result.days) map[day.date] = day;
         setPanelDaysByDate(map);
@@ -315,11 +315,12 @@ export function JourneyDetailView({
         }
         setPanelError(false);
       } catch {
+        if (requestId !== panelRequest.current) return;
         setPanelError(true);
         setPanelDaysByDate({});
         if (date) setTimeSlots([]);
       } finally {
-        setPanelLoading(false);
+        if (requestId === panelRequest.current) setPanelLoading(false);
       }
     },
     [date, packageSlug, transport, guestCount, pkg.durationBucket, slotsQueryKey],
@@ -649,7 +650,7 @@ export function JourneyDetailView({
             {capacityMessage ? (
               <p
                 className={`mt-3 font-sans text-xs font-medium ${
-                  capacityTone === "full" ? "text-red-800" : "text-amber-900"
+                  capacityTone === "full" ? "text-red-800" : "text-charcoal/70"
                 }`}
                 role="alert"
               >
@@ -687,24 +688,16 @@ export function JourneyDetailView({
     </div>
   );
 
-  const hero = pkg.heroImageUrl;
+  const gallery = pkg.galleryImageUrls.length > 0 ? pkg.galleryImageUrls : pkg.heroImageUrl ? [pkg.heroImageUrl] : [];
 
   return (
     <article
       className={`laora-tour-detail overflow-visible pb-24 ${mobileBarVisible ? "max-lg:pb-32" : ""}`}
     >
       <section className="relative overflow-visible">
-      <div className="laora-tour-hero-frame relative z-0 aspect-[21/9] min-h-[220px] w-full overflow-visible bg-stone-200 sm:min-h-[280px] lg:min-h-[400px]">
-        {hero ? (
-          <Image
-            src={hero}
-            alt=""
-            fill
-            priority
-            className="object-cover"
-            sizes="100vw"
-            unoptimized={hero.includes("drive.google.com")}
-          />
+      <div className="laora-tour-hero-frame relative z-0 aspect-[21/9] min-h-[220px] w-full overflow-hidden bg-stone-200 sm:min-h-[280px] lg:min-h-[400px]">
+        {gallery.length > 0 ? (
+          <PackageImageCarousel images={gallery} />
         ) : (
           <h2 className="flex h-full items-center justify-center px-6 text-center font-sans text-sm text-charcoal/40">
             {pkg.location}
@@ -712,10 +705,10 @@ export function JourneyDetailView({
         )}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-charcoal/90 via-charcoal/35 to-charcoal/10" />
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_70%_20%,rgb(201_162_78/0.12),transparent_55%)]" />
-        <div className="absolute inset-x-0 bottom-0 mx-auto max-w-6xl px-6 pb-8 lg:px-8">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 mx-auto max-w-6xl px-6 pb-8 lg:px-8">
           <Link
             href="/journeys"
-            className="font-sans text-[10px] font-medium tracking-[0.2em] text-parchment/80 uppercase transition hover:text-parchment"
+            className="pointer-events-auto font-sans text-[10px] font-medium tracking-[0.2em] text-parchment/80 uppercase transition hover:text-parchment"
           >
             ← {labels.backToAll}
           </Link>

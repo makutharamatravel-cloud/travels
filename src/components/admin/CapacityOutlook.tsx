@@ -20,8 +20,6 @@ type OverrideRow = {
 
 type ViewMode = "table" | "calendar";
 
-type CapacityTemplates = Record<string, { shared: number; vip: number }>;
-
 const MONTH_LABELS = [
   "January",
   "February",
@@ -215,7 +213,6 @@ export function CapacityOutlook({
   dayCount: _dayCount,
   minBookableDate,
   overrides = [],
-  capacityTemplates = {},
   readOnly = false,
   heading = "Booking outlook",
   description,
@@ -231,7 +228,6 @@ export function CapacityOutlook({
   /** @deprecated use overrides */
   overrideKeys?: readonly string[];
   overrides?: OverrideRow[];
-  capacityTemplates?: CapacityTemplates;
   readOnly?: boolean;
   heading?: string;
   description?: string;
@@ -256,12 +252,10 @@ export function CapacityOutlook({
   const [monthLoading, setMonthLoading] = useState(false);
   const [monthError, setMonthError] = useState<string | null>(null);
   const [picked, setPicked] = useState<OccupancyResult | null>(null);
-  const [editCapacity, setEditCapacity] = useState("");
   const [editTimes, setEditTimes] = useState<Set<string>>(() => new Set());
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkStart, setBulkStart] = useState(minBookableDate);
   const [bulkEnd, setBulkEnd] = useState("");
-  const [bulkCapacity, setBulkCapacity] = useState("");
   const [bulkTimes, setBulkTimes] = useState<Set<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -280,16 +274,9 @@ export function CapacityOutlook({
   );
   const timeOptions = useMemo(() => offeredTimes(activePackage), [activePackage]);
 
-  const templateSeats = useMemo(() => {
-    const row = capacityTemplates[packageSlug];
-    if (!row) return transport === "vip" ? 3 : 12;
-    return transport === "vip" ? row.vip : row.shared;
-  }, [capacityTemplates, packageSlug, transport]);
-
   useEffect(() => {
     setBulkTimes(new Set(timeOptions));
-    if (!bulkCapacity) setBulkCapacity(String(templateSeats));
-  }, [timeOptions, templateSeats, bulkCapacity]);
+  }, [timeOptions]);
 
   const yearOptions = useMemo(() => {
     const y = Number.parseInt(jakartaYearMonth().slice(0, 4), 10);
@@ -354,26 +341,24 @@ export function CapacityOutlook({
     }));
   }, [viewMonth, byDate]);
 
-  const openCount = filtered.filter((r) => r.configured && r.remaining > 0).length;
+  const openCount = filtered.filter((r) => r.configured && r.used === 0).length;
+  const bookedCount = filtered.filter((r) => r.configured && r.used > 0).length;
   const closedCount = filtered.filter((r) => !r.configured).length;
-  const fullCount = filtered.filter((r) => r.configured && r.remaining === 0).length;
 
   const intro =
     description ??
     (readOnly
-      ? `Angka = terpakai / kapasitas. Hari abu = belum dibuka (0 slot untuk customer).`
-      : `Hari hanya bisa dibooking setelah Anda buka di kalender. Klik tanggal → atur kursi per jam jemput & jam yang ditawarkan. Angka template saat buka hari baru: ${templateSeats} (${transport}).`);
+      ? `Masih buka = belum ada booking. Emas = sudah ada booking. Abu = belum dibuka admin.`
+      : `Klik tanggal, lalu pilih jam yang dibuka. Kapasitas kursi tidak dihitung. Customer melihat: masih buka, sudah ada booking, atau belum dibuka admin.`);
 
   function fillEditorForDate(iso: string) {
     const key = scheduleKey(iso, packageSlug, transport);
     const saved = overrideMap.get(key);
     if (saved) {
-      setEditCapacity(String(saved.capacity));
       const pickedTimes = parseDepartureTimesInput(saved.departureTimes ?? "");
       setEditTimes(new Set(pickedTimes.length ? pickedTimes : timeOptions));
       return;
     }
-    setEditCapacity(String(templateSeats));
     setEditTimes(new Set(timeOptions));
   }
 
@@ -410,11 +395,6 @@ export function CapacityOutlook({
 
   async function savePicked() {
     if (!picked) return;
-    const cap = Number(editCapacity);
-    if (!Number.isFinite(cap) || cap < 0) {
-      setMessage("Kapasitas tidak valid.");
-      return;
-    }
     if (editTimes.size === 0) {
       setMessage("Pilih minimal satu jam jemput.");
       return;
@@ -424,7 +404,7 @@ export function CapacityOutlook({
     const times = [...editTimes].sort().join(",");
     const { ok, data } = await saveSchedule({
       date: picked.date,
-      capacity: cap,
+      capacity: 1,
       departureTimes: times,
     });
     setBusy(false);
@@ -432,18 +412,13 @@ export function CapacityOutlook({
       setMessage(data.error ?? "Gagal menyimpan.");
       return;
     }
-    setMessage(`Hari ${picked.date} disimpan · ${cap} kursi/jam · ${times}`);
+    setMessage(`Hari ${picked.date} dibuka · ${times}`);
     void loadMonth();
     router.refresh();
   }
 
   async function saveBulk() {
     if (!bulkStart) return;
-    const cap = Number(bulkCapacity);
-    if (!Number.isFinite(cap) || cap < 0) {
-      setMessage("Kapasitas tidak valid.");
-      return;
-    }
     if (bulkTimes.size === 0) {
       setMessage("Pilih minimal satu jam jemput untuk rentang ini.");
       return;
@@ -454,7 +429,7 @@ export function CapacityOutlook({
     const { ok, data } = await saveSchedule({
       date: bulkStart,
       endDate: bulkEnd.trim() || bulkStart,
-      capacity: cap,
+      capacity: 1,
       departureTimes: times,
     });
     setBusy(false);
@@ -463,7 +438,7 @@ export function CapacityOutlook({
       return;
     }
     const days = data.days ?? 1;
-    setMessage(`Dibuka untuk ${days} hari · ${cap} kursi/jam · ${times}`);
+    setMessage(`Dibuka untuk ${days} hari · ${times}`);
     setBulkOpen(false);
     void loadMonth();
     router.refresh();
@@ -593,7 +568,7 @@ export function CapacityOutlook({
           <p className="font-sans text-xs font-semibold tracking-wide text-charcoal/55 uppercase">
             Buka rentang tanggal — paket & transport sama dengan kalender di atas
           </p>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+          <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:max-w-xl">
             <label className="text-xs">
               <span className="text-charcoal/55">Dari</span>
               <input
@@ -612,16 +587,6 @@ export function CapacityOutlook({
                 min={bulkStart || minBookableDate}
                 value={bulkEnd}
                 onChange={(e) => setBulkEnd(e.target.value)}
-              />
-            </label>
-            <label className="text-xs">
-              <span className="text-charcoal/55">Kursi per jam jemput</span>
-              <input
-                type="number"
-                min={0}
-                className="input-admin mt-1 h-10 w-full"
-                value={bulkCapacity}
-                onChange={(e) => setBulkCapacity(e.target.value)}
               />
             </label>
           </div>
@@ -724,16 +689,15 @@ export function CapacityOutlook({
           <span className="text-red-800">{monthError}</span>
         ) : (
           <>
-            {openCount} hari buka · {closedCount} tutup · {fullCount} penuh
+            {openCount} masih buka · {bookedCount} sudah ada booking · {closedCount} belum dibuka
           </>
         )}
       </p>
 
       <div className="flex flex-wrap gap-3 text-xs text-charcoal/55">
-        <Legend swatch="bg-stone-200 ring-stone-300" label="Tutup (belum dibuka)" />
-        <Legend swatch="bg-white ring-stone-200" label="Buka" />
-        <Legend swatch="bg-amber-50 ring-amber-200" label="Hampir penuh" />
-        <Legend swatch="bg-red-100 ring-red-200" label="Penuh" />
+        <Legend swatch="bg-white ring-stone-200" label="Masih buka" />
+        <Legend swatch="bg-gold/30 ring-gold/40" label="Sudah ada booking" />
+        <Legend swatch="bg-stone-200 ring-stone-300" label="Belum dibuka admin" />
       </div>
 
       {view === "table" ? (
@@ -743,9 +707,6 @@ export function CapacityOutlook({
               <tr className="border-b border-stone-100 bg-stone-50/80 text-left text-xs text-charcoal/55">
                 <th className="px-3 py-2.5 font-medium">Tanggal</th>
                 <th className="px-3 py-2.5 font-medium">Status</th>
-                <th className="px-3 py-2.5 font-medium">Terpakai</th>
-                <th className="px-3 py-2.5 font-medium">Kapasitas/jam</th>
-                <th className="px-3 py-2.5 font-medium">Sisa</th>
               </tr>
             </thead>
             <tbody>
@@ -754,16 +715,13 @@ export function CapacityOutlook({
                   <td className="whitespace-nowrap px-3 py-2">{row.date}</td>
                   <td className="px-3 py-2 text-xs">
                     {!row.configured ? (
-                      <span className="text-charcoal/45">Tutup</span>
-                    ) : row.remaining === 0 ? (
-                      <span className="font-medium text-red-700">Penuh</span>
+                      <span className="text-charcoal/45">Belum dibuka admin</span>
+                    ) : row.used > 0 ? (
+                      <span className="font-medium text-charcoal">Sudah ada booking</span>
                     ) : (
-                      <span className="text-emerald-800">Buka</span>
+                      <span className="text-emerald-800">Masih buka</span>
                     )}
                   </td>
-                  <td className="px-3 py-2 tabular-nums">{row.used}</td>
-                  <td className="px-3 py-2 tabular-nums">{row.configured ? row.capacity : "—"}</td>
-                  <td className="px-3 py-2 font-semibold tabular-nums">{row.configured ? row.remaining : 0}</td>
                 </tr>
               ))}
             </tbody>
@@ -789,16 +747,13 @@ export function CapacityOutlook({
               if (inDataMonth && row) {
                 if (!row.configured) {
                   tone = "bg-stone-200/90 text-charcoal/50 ring-stone-300";
-                  sub = "Tutup";
-                } else if (row.remaining === 0) {
-                  tone = "bg-red-100 text-red-950 ring-red-200";
-                  sub = "Penuh";
-                } else if (row.remaining <= 2) {
-                  tone = "bg-amber-50 text-amber-950 ring-amber-200";
-                  sub = `${row.remaining} sisa`;
+                  sub = "Belum dibuka";
+                } else if (row.used > 0) {
+                  tone = "bg-gold/15 text-charcoal ring-gold/40";
+                  sub = "Ada booking";
                 } else {
                   tone = "bg-white text-charcoal ring-stone-200";
-                  sub = `${row.remaining} sisa`;
+                  sub = "Masih buka";
                 }
                 if (!readOnly && editable) tone += " cursor-pointer hover:ring-gold/50";
                 if (selected) tone += " ring-2 ring-charcoal";
@@ -808,8 +763,10 @@ export function CapacityOutlook({
 
               const cellTitle = row
                 ? row.configured
-                  ? `${row.date}: ${row.used}/${row.capacity} terpakai`
-                  : `${row.date}: belum dibuka (0 slot)`
+                  ? row.used > 0
+                    ? `${row.date}: sudah ada booking`
+                    : `${row.date}: masih buka`
+                  : `${row.date}: belum dibuka admin`
                 : cell.iso;
               const cellClass = `flex min-h-[4.25rem] flex-col rounded-md px-1 py-1.5 text-center ring-1 transition ${tone}`;
               const cellBody = (
@@ -849,34 +806,27 @@ export function CapacityOutlook({
                 </p>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                    picked.configured ? "bg-emerald-100 text-emerald-900" : "bg-stone-200 text-charcoal/60"
+                    !picked.configured
+                      ? "bg-stone-200 text-charcoal/60"
+                      : picked.used > 0
+                        ? "bg-gold/20 text-charcoal"
+                        : "bg-emerald-100 text-emerald-900"
                   }`}
                 >
-                  {picked.configured ? "Dibuka" : "Belum dibuka"}
+                  {picked.configured
+                    ? picked.used > 0
+                      ? "Sudah ada booking"
+                      : "Masih buka"
+                    : "Belum dibuka"}
                 </span>
               </div>
               <p className="mt-2 font-sans text-sm text-charcoal/70">
-                Terpakai <strong>{picked.used}</strong>
-                {picked.configured ? (
-                  <>
-                    {" "}
-                    · kapasitas <strong>{picked.capacity}</strong>/jam · sisa <strong>{picked.remaining}</strong>
-                  </>
-                ) : (
-                  <> · customer melihat <strong>0 slot</strong> sampai Anda simpan</>
-                )}
+                {picked.configured
+                  ? picked.used > 0
+                    ? "Sudah ada booking pada hari ini. Jam yang Anda simpan tetap bisa dipesan."
+                    : "Belum ada booking. Pilih jam yang customer bisa pilih."
+                  : "Customer melihat hari ini sebagai belum dibuka sampai Anda simpan jamnya."}
               </p>
-
-              <label className="mt-4 block text-sm">
-                <span className="text-xs text-charcoal/55">Kursi per jam jemput</span>
-                <input
-                  type="number"
-                  min={0}
-                  className="input-admin mt-1 w-28"
-                  value={editCapacity}
-                  onChange={(e) => setEditCapacity(e.target.value)}
-                />
-              </label>
 
               <div className="mt-4">
                 <p className="text-xs text-charcoal/55">Jam jemput untuk hari ini</p>
@@ -929,8 +879,7 @@ export function CapacityOutlook({
           <ul className="mt-3 space-y-1 font-mono text-xs text-charcoal/75">
             {recentOverrides.map((row) => (
               <li key={scheduleKey(row.date, row.packageSlug, row.transport)}>
-                {row.date} · {row.packageSlug} · {row.transport} · {row.capacity}/jam ·{" "}
-                {row.departureTimes || "jam default"}
+                {row.date} · {row.packageSlug} · {row.transport} · {row.departureTimes || "jam default"}
               </li>
             ))}
           </ul>

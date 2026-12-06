@@ -262,6 +262,7 @@ export function PackagesEditor({
   const [slugLocked, setSlugLocked] = useState(Boolean(rows[0]?.slug));
   const [cropOpen, setCropOpen] = useState(false);
   const [cropSource, setCropSource] = useState<File | string | null>(null);
+  const [uploadTarget, setUploadTarget] = useState<"hero" | "gallery">("hero");
   const [tiersBySlug, setTiersBySlug] = useState<
     Record<
       string,
@@ -500,13 +501,20 @@ export function PackagesEditor({
     pick(null, emptyRow());
   }
 
-  function openCropWithFile(file: File) {
+  const galleryUrls = useMemo(
+    () => splitPipeList(draft.gallery_image_urls ?? ""),
+    [draft.gallery_image_urls],
+  );
+
+  function openCropWithFile(file: File, target: "hero" | "gallery" = "hero") {
+    setUploadTarget(target);
     setCropSource(file);
     setCropOpen(true);
   }
 
   function openCropWithCurrentHero() {
     if (!heroPreview) return;
+    setUploadTarget("hero");
     setCropSource(heroPreview);
     setCropOpen(true);
   }
@@ -532,16 +540,65 @@ export function PackagesEditor({
       return;
     }
     setDraft((p) => ({ ...p, hero_image_url: data.hero_image_url ?? "" }));
-    setMessage("Hero image di-upload.");
+    setMessage("Foto utama di-upload.");
+    router.refresh();
+  }
+
+  async function uploadGallery(file: File) {
+    const slug = draft.slug?.trim();
+    if (!slug) {
+      setMessage("Simpan judul paket dulu, lalu tambah foto.");
+      return;
+    }
+    if (!heroPreview) {
+      setMessage("Upload foto utama dulu. Carousel baru dipakai kalau ada foto tambahan.");
+      return;
+    }
+    if (1 + galleryUrls.length >= 8) {
+      setMessage("Maksimal 8 foto.");
+      return;
+    }
+    setBusy(true);
+    const form = new FormData();
+    form.set("slug", slug);
+    form.set("role", "gallery");
+    form.set("file", file);
+    const res = await fetch("/api/admin/packages/image", { method: "POST", body: form });
+    setBusy(false);
+    const data = (await res.json()) as { ok?: boolean; gallery_image_urls?: string; error?: string };
+    if (!res.ok || !data.ok) {
+      setMessage(data.error ?? "Upload gagal.");
+      return;
+    }
+    setDraft((p) => ({ ...p, gallery_image_urls: data.gallery_image_urls ?? "" }));
+    setMessage("Foto carousel ditambahkan.");
+    router.refresh();
+  }
+
+  async function removeGallery(url: string) {
+    if (!draft.slug) return;
+    setBusy(true);
+    const res = await fetch(
+      `/api/admin/packages/image?slug=${encodeURIComponent(draft.slug)}&role=gallery&url=${encodeURIComponent(url)}`,
+      { method: "DELETE" },
+    );
+    setBusy(false);
+    const data = (await res.json()) as { ok?: boolean; gallery_image_urls?: string; error?: string };
+    if (!res.ok || !data.ok) {
+      setMessage(data.error ?? "Gagal menghapus foto.");
+      return;
+    }
+    setDraft((p) => ({ ...p, gallery_image_urls: data.gallery_image_urls ?? "" }));
+    setMessage("Foto carousel dihapus.");
     router.refresh();
   }
 
   async function excludeHero() {
-    if (!draft.slug || !confirm("Sembunyikan foto paket di kartu home & halaman detail?")) return;
+    if (!draft.slug || !confirm("Sembunyikan foto utama dan semua foto carousel paket ini?")) return;
     setBusy(true);
     await fetch(`/api/admin/packages/image?slug=${encodeURIComponent(draft.slug)}`, { method: "DELETE" });
     setBusy(false);
-    setDraft((p) => ({ ...p, hero_image_url: "none" }));
+    setDraft((p) => ({ ...p, hero_image_url: "none", gallery_image_urls: "" }));
     router.refresh();
   }
 
@@ -635,13 +692,20 @@ export function PackagesEditor({
         <div className="rounded-lg border border-stone-100 bg-stone-50/80 p-4">
           <p className="text-xs font-medium text-charcoal/70">Foto kartu & halaman detail</p>
           <p className="mt-1 text-[11px] leading-relaxed text-charcoal/50">
-            Pilih file untuk upload — tidak perlu mengetik URL. Foto dipakai di kartu Guest favorites dan halaman
-            journey. <strong>Sembunyikan foto</strong> jika paket tanpa gambar (nilai khusus di Sheet, situs tetap jalan).
+            Satu foto utama cukup untuk kartu dan halaman detail. Tambah foto kalau mau carousel di halaman paket.
+            Kartu tamu tetap memakai foto utama. <strong>Sembunyikan foto</strong> menghapus foto utama dan carousel.
           </p>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row">
             <div className="relative aspect-[16/9] w-full max-w-xs overflow-hidden rounded-md border border-stone-200 bg-stone-200">
               {heroPreview ? (
-                <Image src={heroPreview} alt="" fill className="object-cover" unoptimized={heroPreview.startsWith("http")} />
+                <Image
+                  key={heroPreview}
+                  src={heroPreview}
+                  alt=""
+                  fill
+                  className="object-cover"
+                  unoptimized
+                />
               ) : (
                 <span className="flex h-full items-center justify-center text-xs text-charcoal/45">No hero</span>
               )}
@@ -707,6 +771,51 @@ export function PackagesEditor({
               />
             </label>
           </details>
+
+          <div className="mt-4 border-t border-stone-200/80 pt-4">
+            <p className="text-xs font-medium text-charcoal/70">Foto carousel</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-charcoal/50">
+              Opsional. Kosongkan kalau cukup satu foto. Maksimal 8 foto termasuk foto utama.
+            </p>
+            {galleryUrls.length > 0 ? (
+              <ul className="mt-3 flex flex-wrap gap-3">
+                {galleryUrls.map((url, index) => (
+                  <li key={url} className="w-36">
+                    <div className="relative aspect-[16/9] overflow-hidden rounded-md border border-stone-200 bg-stone-200">
+                      <Image src={url} alt="" fill className="object-cover" unoptimized />
+                      <span className="absolute top-1 left-1 rounded bg-charcoal/80 px-1.5 py-0.5 text-[10px] text-white">
+                        {index + 2}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="mt-1 text-xs text-red-800 disabled:opacity-40"
+                      disabled={busy}
+                      onClick={() => removeGallery(url)}
+                    >
+                      Hapus
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-[11px] text-charcoal/45">Belum ada foto tambahan.</p>
+            )}
+            <label className="mt-3 inline-flex cursor-pointer rounded-md border border-charcoal px-3 py-2 text-sm text-charcoal">
+              Tambah foto
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                disabled={busy || galleryUrls.length >= 7}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) openCropWithFile(f, "gallery");
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          </div>
         </div>
 
         {SECTIONS.map((section) => (
@@ -965,14 +1074,17 @@ export function PackagesEditor({
         open={cropOpen}
         source={cropSource}
         busy={busy}
+        initialPresetId={uploadTarget === "gallery" ? "wide" : "card"}
         onClose={() => {
           setCropOpen(false);
           setCropSource(null);
         }}
         onConfirm={async (file) => {
+          const target = uploadTarget;
           setCropOpen(false);
           setCropSource(null);
-          await uploadHero(file);
+          if (target === "gallery") await uploadGallery(file);
+          else await uploadHero(file);
         }}
       />
     </div>

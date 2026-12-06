@@ -7,7 +7,7 @@ import { SectionIntro } from "@/components/layout/SectionIntro";
 import type { TourPackage } from "@/lib/sheets/packages";
 import { PopularTourCard } from "@/components/tours/PopularTourCard";
 
-type Tab = "all" | "day_trip" | "multi_day";
+type Tab = "all" | "half" | "full";
 
 type Props = {
   packages: TourPackage[];
@@ -23,9 +23,9 @@ type Props = {
     { displayPrice: string; displayCompareAt: string | null; displayDiscountPercent?: number | null }
   >;
   tabAll: string;
-  tabDay: string;
-  tabMulti: string;
-  counts: { total: number; dayTrip: number; multiDay: number };
+  tabHalf: string;
+  tabFull: string;
+  counts: { total: number; half: number; full: number };
 };
 
 export function DestinationCityToursSection({
@@ -39,22 +39,22 @@ export function DestinationCityToursSection({
   cardLabels,
   priced,
   tabAll,
-  tabDay,
-  tabMulti,
+  tabHalf,
+  tabFull,
   counts,
 }: Props) {
   const [tab, setTab] = useState<Tab>("all");
 
   const visible = useMemo(() => {
-    if (tab === "day_trip") return packages.filter((p) => p.dayType === "day_trip");
-    if (tab === "multi_day") return packages.filter((p) => p.dayType === "multi_day");
+    if (tab === "half") return packages.filter((p) => p.durationBucket === "half");
+    if (tab === "full") return packages.filter((p) => p.durationBucket === "full");
     return packages;
   }, [packages, tab]);
 
   const chips: { id: Tab; label: string; n: number }[] = [
     { id: "all", label: tabAll, n: counts.total },
-    { id: "day_trip", label: tabDay, n: counts.dayTrip },
-    { id: "multi_day", label: tabMulti, n: counts.multiDay },
+    { id: "half", label: tabHalf, n: counts.half },
+    { id: "full", label: tabFull, n: counts.full },
   ];
 
   return (

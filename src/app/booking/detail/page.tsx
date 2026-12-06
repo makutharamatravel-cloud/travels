@@ -10,7 +10,6 @@ import { formatMoneyLocalized } from "@/lib/currency/currency-fx";
 import { getVisitorPackageQuotes, getVisitorPricing } from "@/lib/currency/visitor-pricing";
 import { getPriceAdjustments } from "@/lib/pricing/adjustments";
 import { getTourQuote, roundVisitorMoney, vipFeeInVisitorCurrency } from "@/lib/pricing/get-tour-quote";
-import { fill } from "@/lib/strings/fill-template";
 import { parseTourBookingQuery, type ParsedTourBookingQuery } from "@/lib/tours/booking-query";
 import { tourBookingEditHref } from "@/lib/tours/tour-links";
 import { getPackageBySlug } from "@/lib/sheets/packages";
@@ -100,15 +99,10 @@ export default async function BookingDetailPage({ searchParams }: Props) {
     capacityMessage = dict.booking.leadTimeClosed;
   } else if (!parsed.startTime || !chosen || !chosen.available) {
     capacityTone = "full";
-    capacityMessage = dict.booking.fullyBooked;
+    capacityMessage = dict.booking.statusClosed;
   } else {
-    const unit = booking.transport === "vip" ? dict.booking.unitVip : dict.booking.unitShared;
-    capacityTone = chosen.remaining <= 2 ? "warn" : "ok";
-    capacityMessage = fill(dict.booking.slotsLeft, {
-      remaining: chosen.remaining,
-      capacity: chosen.capacity,
-      unit,
-    });
+    capacityTone = "ok";
+    capacityMessage = chosen.booked ? dict.booking.statusBooked : dict.booking.statusOpen;
   }
 
   const queryInput = {

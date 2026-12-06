@@ -177,10 +177,11 @@ export function validatePackagePageContent(row: Record<string, string | undefine
   if (splitPipeList(row.excludes_en ?? "").length === 0) {
     return "Isi minimal satu poin Tidak termasuk.";
   }
-  const faq = parseFaq(row.faq_json);
-  if (faq.length === 0) return "Isi minimal satu FAQ.";
+  const faq = parseFaq(row.faq_json).filter((item) =>
+    [item.q_en, item.a_en, item.q_id, item.a_id].some((value) => value.trim()),
+  );
   if (faq.some((item) => !item.q_en.trim() || !item.a_en.trim())) {
-    return "Setiap FAQ wajib punya pertanyaan dan jawaban.";
+    return "Setiap FAQ yang diisi wajib punya pertanyaan dan jawaban.";
   }
   return null;
 }

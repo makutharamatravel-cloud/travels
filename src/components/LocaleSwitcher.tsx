@@ -89,9 +89,20 @@ export function LocaleSwitcher({
         aria-label={ariaLabel}
       >
         {compact ? (
-          <span aria-hidden className="text-[11px] leading-none text-charcoal/55">
-            🌐
-          </span>
+          <svg
+            viewBox="0 0 24 24"
+            className="h-3 w-3 shrink-0 text-gold"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            aria-hidden
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path
+              strokeLinecap="round"
+              d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9s1.3-6.3 3.9-9z"
+            />
+          </svg>
         ) : (
           <span aria-hidden className="text-sm leading-none">
             {current.flag}
