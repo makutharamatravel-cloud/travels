@@ -1,0 +1,474 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>MAKUTHARAMA TRAVEL — Website & Administration User Guide</title><style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+:root {
+  --ink: #2c2824;
+  --gold: #9a7b4f;
+  --gold-soft: #f3eadb;
+  --paper: #f7f3ec;
+  --line: #e4d9c8;
+  --muted: #6f675f;
+  --warn: #8a4b2f;
+  --ok: #2f5d45;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: "Source Sans 3", "Segoe UI", sans-serif;
+  color: var(--ink);
+  font-size: 10.5pt;
+  line-height: 1.55;
+  background: white;
+}
+@page {
+  size: A4;
+  margin: 16mm 14mm 16mm 14mm;
+  @top-left {
+    content: "MAKUTHARAMA TRAVEL";
+    font-family: "Source Sans 3", sans-serif;
+    font-size: 8pt;
+    letter-spacing: 0.16em;
+    color: #9a7b4f;
+  }
+  @top-right {
+    content: "INTERNAL GUIDE  ·  2026";
+    font-family: "Source Sans 3", sans-serif;
+    font-size: 8pt;
+    letter-spacing: 0.08em;
+    color: #8a8178;
+  }
+  @bottom-left {
+    content: "Makutharama Puppet Studio  ·  Jakarta";
+    font-family: "Source Sans 3", sans-serif;
+    font-size: 8pt;
+    color: #8a8178;
+  }
+  @bottom-right {
+    content: counter(page);
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-size: 12pt;
+    color: #9a7b4f;
+  }
+}
+@page:first { margin: 0; @top-left { content: none; } @top-right { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } }
+@page cover { margin: 0; @top-left { content: none; } @top-right { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } }
+.cover {
+  page: cover;
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  color: #f7f3ec;
+  background: #2c2824 center 68% / cover no-repeat;
+  page-break-after: always;
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(18,14,12,0.9) 0%, rgba(18,14,12,0.72) 46%, rgba(18,14,12,0.84) 100%);
+}
+.cover-inner { position: absolute; inset: 0; padding: 22mm 18mm 18mm; display: flex; flex-direction: column; justify-content: flex-start; }
+.cover h1 { margin-top: auto; }
+.eyebrow {
+  letter-spacing: 0.28em;
+  font-size: 9pt;
+  text-transform: uppercase;
+  color: #e6d3b0;
+}
+.cover h1 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 500;
+  font-size: 40pt;
+  line-height: 0.96;
+  margin: auto 0 4mm;
+  max-width: 165mm;
+  color: #f7f3ec;
+}
+.cover .sub, .cover .eyebrow, .cover .meta { color: #f3eadb; }
+.cover .rule { width: 28mm; height: 1px; background: #c4a574; margin: 4mm 0; }
+.cover .sub { font-size: 13pt; max-width: 140mm; color: #f3eadb; }
+.cover .meta { margin-top: 10mm; display: flex; justify-content: space-between; gap: 8mm; font-size: 9pt; letter-spacing: 0.08em; text-transform: uppercase; color: #e6d3b0; }
+h1, h2, h3, h4 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; line-height: 1.15; color: var(--ink); }
+h2 { font-size: 22pt; margin: 0 0 3mm; page-break-after: avoid; }
+h3 { font-size: 15pt; margin: 6mm 0 2mm; page-break-after: avoid; }
+h4 { font-size: 12.5pt; margin: 4mm 0 1.5mm; page-break-after: avoid; }
+p { margin: 0 0 3mm; }
+a { color: var(--ink); text-decoration: none; }
+.chapter { page-break-before: always; }
+.kicker { font-size: 8.5pt; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); margin: 0 0 2mm; }
+.lede { font-size: 12pt; line-height: 1.45; }
+ul, ol { margin: 0 0 3.5mm; padding-left: 5mm; }
+li { margin: 0 0 1.2mm; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; table-layout: fixed; page-break-inside: auto; }
+th, td { border: 0.3pt solid var(--line); padding: 1.6mm 1.8mm; vertical-align: top; text-align: left; word-wrap: break-word; overflow-wrap: anywhere; }
+th { background: var(--ink); color: var(--paper); font-weight: 600; font-size: 8pt; letter-spacing: 0.04em; }
+tr { page-break-inside: avoid; }
+tbody tr:nth-child(even) td { background: #fbf8f3; }
+.small td, .small th { font-size: 8pt; line-height: 1.35; }
+figure { margin: 3mm 0 5mm; page-break-inside: avoid; }
+figure img { width: 100%; height: auto; border: 0.4pt solid var(--line); border-radius: 1.5mm; display: block; }
+figcaption { margin-top: 1.6mm; font-size: 8.5pt; color: var(--muted); }
+figcaption strong { color: var(--gold); font-weight: 700; letter-spacing: 0.04em; }
+.callout { border-left: 2.5pt solid var(--gold); background: var(--gold-soft); padding: 3mm 4mm; margin: 3mm 0 4mm; page-break-inside: avoid; }
+.callout.warn { border-left-color: var(--warn); background: #f8efe8; }
+.callout strong.lbl { display: block; font-size: 8pt; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 1mm; }
+.flow { display: flex; flex-direction: column; gap: 1.5mm; margin: 3mm 0 4mm; }
+.flow .box { border: 0.6pt solid var(--gold); background: white; padding: 2.2mm 3mm; text-align: center; }
+.flow .arrow { text-align: center; color: var(--gold); font-size: 12pt; line-height: 1; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+.card { border: 0.4pt solid var(--line); padding: 3mm; background: #fff; page-break-inside: avoid; margin: 0 0 3mm; }
+.card h4 { margin-top: 0; }
+.muted { color: var(--muted); }
+.toc a { display: flex; gap: 4mm; border-bottom: 0.3pt dotted var(--line); padding: 1.6mm 0; }
+.toc a::after { content: target-counter(attr(href url), page); margin-left: auto; color: var(--gold); font-variant-numeric: tabular-nums; }
+.toc .num { color: var(--gold); width: 12mm; }
+dl.gloss dt { font-weight: 700; margin-top: 2mm; }
+dl.gloss dd { margin: 0 0 1mm 0; color: var(--muted); }
+.keep { page-break-inside: avoid; }
+</style></head><body>
+<section class="cover" style="background-image:url('screenshots/01-home-hero.png')">
+  <div class="cover-inner">
+    <p class="eyebrow">Makutharama Travel · The Grand Voyage</p>
+    <div class="rule"></div>
+    <h1>Website & Administration User Guide</h1>
+    <p class="sub">The official guide for visitors and for administrators who operate Makutharama Travel.</p>
+    <div class="meta">
+      <span>Edition 1.0</span>
+      <span>6 December 2026</span>
+      <span>Internal document</span>
+    </div>
+  </div>
+</section>
+<section>
+  <p class="kicker">Document information</p>
+  <h2>Makutharama Travel</h2>
+  <table>
+    <tbody>
+      <tr><th>Title</th><td>Website & Administration User Guide</td></tr>
+      <tr><th>Edition</th><td>1.0</td></tr>
+      <tr><th>Date</th><td>6 December 2026</td></tr>
+      <tr><th>Site audited</th><td>https://www.makutharamatravel.com/</td></tr>
+      <tr><th>Readers</th><td>Visitors, and administrators who hold the official password</td></tr>
+      <tr><th>Status</th><td>Internal. Not a sales brochure.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn"><strong class="lbl">Security</strong><p>This document contains no password, API key, token, or account number. The admin password lives in the ADMIN_PASSWORD variable on the server. Ask the system owner for the value, not this guide.</p></div>
+  <h3>Edition history</h3>
+  <table class="small">
+    <thead><tr><th>Edition</th><th>Date</th><th>Note</th></tr></thead>
+    <tbody><tr><td>1.0</td><td>6 December 2026</td><td>Prepared from a walkthrough of the production site and the Admin Panel that was online.</td></tr></tbody>
+  </table>
+  <h3>How to use this guide</h3>
+  <p>Chapters 1 and 2 are for anyone opening the site. Chapters 3 to 5 are for administrators. Chapters 6 and 7 explain where data goes and how to check the site after a change. Chapter 8 answers failures that can actually happen on this system.</p>
+  <p>Figure numbers point at screenshots of the real site. When a menu is not in the sidebar, this guide says it is absent instead of guessing its contents.</p>
+  <h3>Contents</h3>
+  <nav class="toc">
+    <a href="#c1"><span class="num">01</span> Website overview</a>
+    <a href="#c2"><span class="num">02</span> Public website guide</a>
+    <a href="#c3"><span class="num">03</span> Admin Panel</a>
+    <a href="#c4"><span class="num">04</span> Content and field guide</a>
+    <a href="#c5"><span class="num">05</span> Tutorials</a>
+    <a href="#c6"><span class="num">06</span> Architecture</a>
+    <a href="#c7"><span class="num">07</span> Deployment and maintenance</a>
+    <a href="#c8"><span class="num">08</span> Trouble and questions</a>
+    <a href="#c9"><span class="num">A</span> Appendix</a>
+  </nav>
+</section>
+<h2 class="kicker">Chapter 1</h2>
+<h2 id="c1">Website overview</h2>
+<p class="lede">Makutharama Travel appears in public as The Grand Voyage: the travel atelier of Makutharama Puppet Studio in Jakarta. The site sells unhurried, story-led tours rather than a generic destination list.</p>
+<p>For a visitor, the site is for choosing a package, seeing availability, booking, paying with a transfer receipt, reading the studio story, and reaching the team. For an administrator, it is for changing the catalogue, prices, capacity, fleet, and guest messages without opening the code.</p>
+<figure><img src="screenshots/01-home-hero.png" alt=""><figcaption><strong>Figure 1.1.</strong> Production homepage. The header carries the logo, search, language, currency, Plan Your Voyage, and the main menu.</figcaption></figure>
+<h3>Navigation that is actually present</h3>
+<p>The desktop menu, left to right: Tour Package, Car Rental, Inspiration, Destination, Wayang, About Us, Contact, Bookings. At the top right are Search, the language switcher, the currency switcher, and Plan Your Voyage. A green WhatsApp button sits on every page audited.</p>
+<table class="small"><thead><tr><th>Menu</th><th>Address</th><th>Purpose</th></tr></thead><tbody><tr><td>Tour Package</td><td>/journeys</td><td>Tour catalogue and filters</td></tr><tr><td>Car Rental</td><td>/car-rental</td><td>At audit: a coming-soon page</td></tr><tr><td>Inspiration</td><td>/inspiration</td><td>Reading articles</td></tr><tr><td>Destination</td><td>/destination</td><td>Destination map</td></tr><tr><td>Wayang</td><td>/wayang</td><td>Puppet characters</td></tr><tr><td>About Us</td><td>/about</td><td>Studio story</td></tr><tr><td>Contact</td><td>/contact</td><td>Message form</td></tr><tr><td>Bookings</td><td>/orders</td><td>Track a booking</td></tr></tbody></table>
+<figure><img src="screenshots/23-mobile-menu.png" alt=""><figcaption><strong>Figure 1.2.</strong> On a narrow screen the same menu opens from the Menu button. Plan Your Voyage becomes a Book button.</figcaption></figure>
+<figure><img src="screenshots/22-mobile-home.png" alt=""><figcaption><strong>Figure 1.3.</strong> Phone homepage. The hero, two calls to action, and WhatsApp remain. The horizontal menu becomes icons.</figcaption></figure>
+<p>Verified aliases: /tours opens /journeys, /contact-us opens /contact, and /book without a package opens /journeys. /login does not create a guest account; that page returns home. Admin sign-in is only at /admin/login.</p>
+<div class="callout"><strong class="lbl">Link to the Admin Panel</strong><p>Nearly every card, price, open date, and message on the public site is read from a Google Spreadsheet. Administrators change those through the Admin Panel. Two public pages — Inspiration and About Us — are on the site, but the production panel audited here has no admin menu for either. Chapter 4 explains that limit.</p></div>
+
+<h2 class="kicker chapter">Chapter 2</h2>
+<h2 id="c2">Public website guide</h2>
+<h3>2.1 Homepage</h3>
+<p>The homepage opens on a background video. Copy seen at audit: the eyebrow “Jakarta · Heritage Tours”, the title “Restore the art of slow exploration.”, and a paragraph about unhurried Jakarta travel. Three trust marks: Classic Luxury, Bespoke Service, Authentic Experience. A puppet card on the right rotates (the captured frame shows Semar).</p>
+<p>Explore Journeys goes to /journeys. Our Story goes to /about. The background video is changed in Admin → Landing video. The puppet card comes from characters that are active in Admin → Wayang.</p>
+<h3>2.2 Guest favorites</h3>
+<p>Under the hero is Guest favorites: the tour cards guests book most. Each card shows a photo, a duration badge (Half day or Full day), a discount percent when one exists, location, duration, package name, a compare-at price, and a per-guest price. Card actions: Itinerary & details, and Book Now (or Pesan, following the language).</p>
+<figure><img src="screenshots/02-home-favorites.png" alt=""><figcaption><strong>Figure 2.1.</strong> Three Guest favorites cards on the homepage, with Half-day, Full-day, and All tours filters, plus location and date search.</figcaption></figure>
+<p>Which cards appear, their order, their photos, and which price tier the card uses are set in Admin → Packages (active, guest favorites, home order, photo, card price). The rupiah amounts are changed in Admin → Prices.</p>
+<h3>2.3 Destination map</h3>
+<figure><img src="screenshots/03-home-destinations.png" alt=""><figcaption><strong>Figure 2.2.</strong> The destination section on the homepage. Jakarta can be selected. Bandung, Yogyakarta, and Bromo were marked coming soon at audit.</figcaption></figure>
+<p>An Available marker opens the city page. A marker that is not yet available does not open a full page. That status is the Available switch in Admin → Destinations.</p>
+<h3>2.4 Why choose us, the quote, and the footer</h3>
+<figure><img src="screenshots/04-home-why.png" alt=""><figcaption><strong>Figure 2.3.</strong> The reasons-to-choose section: the studio since the 1990s, guest reviews, cancellation, the studio visit, then four service promises.</figcaption></figure>
+<figure><img src="screenshots/05-home-footer.png" alt=""><figcaption><strong>Figure 2.4.</strong> Footer and contact bar. Email, phone, operating hours, destination links, useful links, and the transfer-payment note.</figcaption></figure>
+<p>At audit the gold bar showed hello@makutharama.com, +62 821 2345 779, and hours of Mon–Fri 8:00–17:00 and Sat–Sun 9:00–17:00 WIB. The footer repeats the menu links and states that payment is a transfer followed by a receipt. The Contact page, at the same time, read “Closed · 9:00 AM – 5:00 PM WIB” and “Phone number shared upon booking confirmation”. Both texts were on screen together. An administrator who wants the hours to match should know that the footer hours were not a field found in the Admin Panel during this audit.</p>
+<h3>2.5 Tour package pages</h3>
+<figure><img src="screenshots/07-journeys.png" alt=""><figcaption><strong>Figure 2.5.</strong> The /journeys catalogue. Visitors filter by location, duration, and date, then All, Half day, or Full day.</figcaption></figure>
+<p>Three packages were on screen at audit: Jakarta City Half Day Tour 101, Jakarta City Full Day Tour, and Jakarta City Half-Day Tour with Lunch. Opening a card goes to /journeys/[slug].</p>
+<figure><img src="screenshots/09-journey-booking.png" alt=""><figcaption><strong>Figure 2.6.</strong> Journey detail: overview, itinerary, and the Check availability panel with adults, children, a calendar, and the per-guest price.</figcaption></figure>
+<p>The booking panel lives on the tour page, not on a separate form that is always open. The visitor chooses adults and children, a date the administrator has opened, then a pickup time. Calendar colours: seats left, almost full, full, or not yet opened. The price follows the party size (the captured example showed the 2–4 guest group price). /book with no parameters only returns to the catalogue. If a /book URL carries a package name, the site sends the visitor to that tour page.</p>
+<p>After the order is stored, the guest pays the account held in Settings and uploads a receipt. The pay page is /book/pay/[order-code]. The confirmation page is /book/confirmation/[order-code]. Both need an order code, so they were not opened as public pages during this audit. A real order in “proof submitted” shows that receipt upload is in use.</p>
+<h3>2.6 Destinations</h3>
+<figure><img src="screenshots/10-destinations.png" alt=""><figcaption><strong>Figure 2.7.</strong> The /destination hub: a map of Indonesia. The Jakarta card was marked Available now and has View itinerary.</figcaption></figure>
+<figure><img src="screenshots/11-jakarta.png" alt=""><figcaption><strong>Figure 2.8.</strong> The /destination/jakarta page: hero title, introduction, tour buttons, and a package section below.</figcaption></figure>
+<p>At audit, Jakarta and Bali were marked available in admin. Bandung, Yogyakarta, Bromo, and one destination named “destination” were in the list but not marked available. Hero copy, facts, and the city photo are edited in Admin → Destinations.</p>
+<h3>2.7 About, Inspiration, and Wayang</h3>
+<figure><img src="screenshots/12-about.png" alt=""><figcaption><strong>Figure 2.9.</strong> The top of /about: the studio story and three points.</figcaption></figure>
+<figure><img src="screenshots/13-about-gallery.png" alt=""><figcaption><strong>Figure 2.10.</strong> Further down About, including the studio gallery.</figcaption></figure>
+<figure><img src="screenshots/15-inspiration.png" alt=""><figcaption><strong>Figure 2.11.</strong> The /inspiration hub with a featured article. The article opened was Wayang for first-time visitors.</figcaption></figure>
+<figure><img src="screenshots/17-wayang.png" alt=""><figcaption><strong>Figure 2.12.</strong> The /wayang page. A character card opens /wayang/[slug], for example Semar and Arjuna.</figcaption></figure>
+<div class="callout warn"><strong class="lbl">Not an admin menu on the panel that was audited</strong><p>Inspiration and About Us are visible to visitors. During the main walkthrough, /admin/inspiration and /admin/about returned 404 and were not in the sidebar. If your edition of the panel already shows those menus, use them. If they are absent, those two pages are not edited from the Admin Panel. Wayang has its own admin menu in either case.</p></div>
+<h3>2.8 Car rental</h3>
+<figure><img src="screenshots/19-car-rental.png" alt=""><figcaption><strong>Figure 2.13.</strong> At audit, /car-rental showed “Car rental coming soon”, not a vehicle list.</figcaption></figure>
+<p>Vehicle rates and photos are still stored in Admin → Prices, in the car-rental section, and also as car_ keys in Settings. While the public page says coming soon, guests do not see that fleet. The related switch is car_rental_public in Settings.</p>
+<h3>2.9 Contact, reviews, and booking lookup</h3>
+<figure><img src="screenshots/14-contact.png" alt=""><figcaption><strong>Figure 2.14.</strong> The /contact form: name, email, phone or WhatsApp, and message. The button is Send message.</figcaption></figure>
+<p>Messages arrive in Admin → Inquiries. Two unread messages were present at audit, so form storage is verified. Sending a copy by email through Resend was not tested by submitting a new message.</p>
+<figure><img src="screenshots/20-feedback.png" alt=""><figcaption><strong>Figure 2.15.</strong> The /feedback page. The guest chooses a tour, stars, name, email, tour date, and review text.</figcaption></figure>
+<figure><img src="screenshots/21-orders-lookup.png" alt=""><figcaption><strong>Figure 2.16.</strong> The /orders page. A guest tracks a booking with an ORD-… code, or with the same email and phone used at booking.</figcaption></figure>
+<p>Header search, the language switcher, and the currency switcher are on every page that uses the site header. English and Bahasa Indonesia are the original texts. Other languages the administrator enables use automatic translation. The currency on screen at audit was IDR.</p>
+
+<h2 class="kicker chapter">Chapter 3</h2>
+<h2 id="c3">Admin Panel</h2>
+<h3>3.1 Sign in</h3>
+<p>Open https://www.makutharamatravel.com/admin/login over https. One shared password is used. That password is stored in the server environment as ADMIN_PASSWORD. This guide does not print its value. Ask the system owner for the official credential. There are no separate roles: anyone who signs in can see orders, change prices, and delete data.</p>
+<figure><img src="screenshots/a00-login.png" alt=""><figcaption><strong>Figure 3.1.</strong> The Studio admin screen. One Password field and a Sign in button.</figcaption></figure>
+<div class="callout warn"><strong class="lbl">If sign-in fails</strong><p>Use https, not http. The session cookie does not stick on http. “Invalid password” means the password does not match the server value. A message that admin is not configured means the environment variable is empty. Do not put the password in the spreadsheet or on a public page.</p></div>
+<h3>3.2 Sidebar</h3>
+<p>The production sidebar opened during the audit, in full:</p>
+<table class="small"><thead><tr><th>No.</th><th>Menu</th><th>Group</th><th>Function</th><th>Data</th><th>Effect on the public site</th></tr></thead><tbody><tr><td>1</td><td>Overview</td><td>Operations</td><td>Today’s summary</td><td>Orders, capacity, messages</td><td>Does not change the layout</td></tr><tr><td>2</td><td>Orders</td><td>Operations</td><td>Order list and detail</td><td>orders, order_lines</td><td>Guest status and schedule</td></tr><tr><td>3</td><td>Inquiries</td><td>Operations</td><td>Contact-form messages</td><td>inquiries</td><td>Not shown on the homepage</td></tr><tr><td>4</td><td>Reviews</td><td>Operations</td><td>Guest reviews</td><td>guest_feedback</td><td>Reviews on the tour page</td></tr><tr><td>5</td><td>Capacity</td><td>Operations</td><td>Seat calendar</td><td>availability</td><td>Dates that can be booked</td></tr><tr><td>6</td><td>Packages</td><td>Catalogue</td><td>Tour packages</td><td>packages</td><td>Tour cards and tour pages</td></tr><tr><td>7</td><td>Prices</td><td>Catalogue</td><td>IDR prices, VIP, cars</td><td>package_price_tiers, settings</td><td>Prices on cards and at checkout</td></tr><tr><td>8</td><td>Destinations</td><td>Catalogue</td><td>Cities on the map</td><td>destination data</td><td>Map and city pages</td></tr><tr><td>9</td><td>Wayang</td><td>Catalogue</td><td>Characters</td><td>characters</td><td>The /wayang page and the hero card</td></tr><tr><td>10</td><td>Fleet & guides</td><td>Catalogue</td><td>Operational cars and guides</td><td>vehicles, guides</td><td>Assignment on an order</td></tr><tr><td>11</td><td>Languages</td><td>Site</td><td>Language switcher</td><td>settings</td><td>Language menu in the header</td></tr><tr><td>12</td><td>Currencies</td><td>Site</td><td>Currency switcher</td><td>settings</td><td>Currency menu in the header</td></tr><tr><td>13</td><td>Landing video</td><td>Site</td><td>Homepage video</td><td>settings</td><td>Hero background</td></tr><tr><td>14</td><td>Settings</td><td>Site</td><td>Setting keys</td><td>settings</td><td>Bank account, rate, site name, cars</td></tr></tbody></table>
+<p>Public site at the bottom of the sidebar returns to the homepage. During the main walkthrough, /admin/car-rental, /admin/inspiration, and /admin/about returned 404, and the sidebar contained Fleet & guides. Car rental was handled inside Prices. One later screenshot of an order shows Sewa mobil, Inspiration, and About us in the sidebar. If your sidebar already contains those three menus, open them; the car fields in this chapter still apply, and the public Inspiration and About pages remain as in Chapter 2. Treat the 404 note as current only when those menus are actually absent.</p>
+<h3>3.3 Overview</h3>
+<figure><img src="screenshots/a01-overview.png" alt=""><figcaption><strong>Figure 3.2.</strong> Overview. Guest names in this figure are masked. The counts and statuses are production data at the time of the audit.</figcaption></figure>
+<p>How to read this screen, from the top:</p>
+<ul>
+<li>Yellow strips are waiting work: unread messages, new reviews, or dates with no seats left. Open goes to the related menu.</li>
+<li>Upcoming departures: tours in the next 14 days. The date column opens the order.</li>
+<li>Tight capacity: seven days with few seats left. 0 left means full.</li>
+<li>Today: tours, guests, assignments, and the inbox for today.</li>
+<li>Revenue counts orders from paid through to done, in dollars on that card.</li>
+<li>Orders by stage counts pending payment, paid, confirmed, assigned, completed, and cancelled.</li>
+<li>Latest bookings are the newest orders. Assign fleet on a row opens the order so a vehicle and guide can be chosen.</li>
+</ul>
+
+<h2 class="kicker chapter">Chapter 4</h2>
+<h2 id="c4">Content guide</h2>
+<p>Every table in this chapter comes from labels that appear in the production Admin Panel. Examples are examples of how to fill a field, not secret data currently stored. Account numbers, the password, and guest data are not printed.</p>
+
+<h3>4.1 Orders</h3>
+<figure><img src="screenshots/a02-orders.png" alt=""><figcaption><strong>Figure 4.1.</strong> The order list. Email addresses in the figure are masked. CSV and Excel export are available, plus a Slot calendar tab.</figcaption></figure>
+<figure><img src="screenshots/a17-order-detail.png" alt=""><figcaption><strong>Figure 4.2.</strong> Order detail. Name, email, phone, and pickup in the figure are replaced. The payment receipt still shows as a file.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>What to enter</th><th>Example</th><th>Result on the website</th></tr></thead><tbody><tr><td>Name</td><td>Guest name</td><td>Maria Santoso</td><td>Identity on the order list</td></tr><tr><td>Email</td><td>Guest email</td><td>maria@example.com</td><td>Order-mail recipient and a lookup key</td></tr><tr><td>Phone</td><td>Phone or WhatsApp</td><td>+62 812 0000 0000</td><td>The second lookup key</td></tr><tr><td>Pickup</td><td>Pickup point</td><td>Hotel lobby, Jakarta</td><td>An operations note, not a public page</td></tr><tr><td>Transport</td><td>Shared atau VIP</td><td>Shared</td><td>Uses a shared seat or a VIP slot</td></tr><tr><td>Tour date</td><td>Tour date on the line</td><td>2026-12-08</td><td>The day that holds capacity</td></tr><tr><td>Guests</td><td>Guest count on the line, 1–30</td><td>2</td><td>Seats recounted on save</td></tr><tr><td>Status</td><td>Order stage</td><td>confirmed</td><td>The stage on Overview and the lookup page</td></tr><tr><td>Vehicle</td><td>A vehicle from Fleet</td><td>vip-1</td><td>An internal assignment</td></tr><tr><td>Guide</td><td>A guide from Fleet</td><td>guide-1</td><td>An internal assignment</td></tr><tr><td>Internal notes</td><td>Team notes</td><td>Start time: 10:00</td><td>Not written out as marketing copy</td></tr></tbody></table>
+<p>Statuses on the detail screen: pending payment, proof submitted, paid, confirmed, assigned, completed, cancelled. Tandai pesanan berhasil saves confirmed and is used after a payment receipt exists. Cancelled keeps the history. Delete order permanently removes the rows in orders and order_lines. Delete only when the order is genuinely wrong. For an ordinary cancellation, use cancelled and then Save changes.</p>
+<p>Changing the date or the guest count checks capacity before saving. If that day is closed or seats are short, the save is refused. The slot calendar on the order list uses the same package and transport as Capacity.</p>
+
+<h3>4.2 Inquiries</h3>
+<figure><img src="screenshots/a03-inquiries.png" alt=""><figcaption><strong>Figure 4.3.</strong> Two contact messages. Sender identity is masked. Mark read turns a new message into one that has been read.</figcaption></figure>
+<p>Fields the guest fills, which the administrator then only reads: name, email, phone, message, language, and time. The administrator does not retype that message. What the administrator does: choose the page size (View), Mark read, and Edit. The Overview strip counts messages that are not yet read. The public form is /contact.</p>
+
+<h3>4.3 Reviews</h3>
+<figure><img src="screenshots/a04-reviews.png" alt=""><figcaption><strong>Figure 4.4.</strong> One new review from /feedback. Status on site and the Apply button. Identity is masked.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>What to enter</th><th>Example</th><th>Result on the website</th></tr></thead><tbody><tr><td>Status on site</td><td>Whether the review may appear</td><td>Published on site</td><td>A quote on the tour page</td></tr></tbody></table>
+<p>The choices on the same control as the visible label “New (awaiting review)” are: New (awaiting review), Reviewed, Published on site, and Hidden on site. The screen says new reviews can also appear on the tour page, and Hide on site is used to remove spam. Apply stores the choice. Edit opens further list actions. Do not delete a review only to hide it; hide it first.</p>
+
+<h3>4.4 Capacity</h3>
+<figure><img src="screenshots/a05-capacity.png" alt=""><figcaption><strong>Figure 4.5.</strong> The December 2026 calendar for one package and Shared transport. A day with no schedule reads Tutup (closed).</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>What to enter</th><th>Example</th><th>Result on the website</th></tr></thead><tbody><tr><td>Paket</td><td>The package whose schedule you are editing</td><td>Jakarta City Half Day Tour 101</td><td>The calendar on that tour page</td></tr><tr><td>Transport</td><td>Shared atau VIP</td><td>Shared</td><td>Only that kind of seat</td></tr><tr><td>Seats per pickup hour</td><td>Filled after a date is clicked. This is capacity per hour, not a daily total.</td><td>12</td><td>Seats left at that hour</td></tr><tr><td>Pickup times</td><td>Offered times, separated by commas</td><td>08:00, 09:00, 13:00</td><td>Time choices on the booking panel</td></tr></tbody></table>
+<p>A day with no row means 0 slots: the guest cannot book. Open a day by clicking the date, filling seats and times, then Simpan. Tutup hari closes that date. Buka banyak hari sekaligus opens a range. The template number when opening a new day was 12 for shared at audit. Colours: closed, open, almost full, full.</p>
+
+<h3>4.5 Packages</h3>
+<figure><img src="screenshots/a18-package-editor.png" alt=""><figcaption><strong>Figure 4.6.</strong> The package editor. Photo, the Paket aktif switch, the English title, and the Bahasa Indonesia title.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>What to enter</th><th>Example</th><th>Result on the website</th></tr></thead><tbody><tr><td>Photo / Upload</td><td>A JPG, PNG, or image file for the card. Sesuaikan crop trims it. Sembunyikan foto shows the package without a picture. An external URL is allowed in the advanced section.</td><td>A city photo</td><td>The card image on the homepage, catalogue, and detail</td></tr><tr><td>Paket aktif</td><td>On = visible. Off = gone from the site, still in admin.</td><td>On</td><td>Whether the package exists on /journeys</td></tr><tr><td>Judul (English) *</td><td>English package name. Required.</td><td>Jakarta City Half Day Tour</td><td>The title when the language is English</td></tr><tr><td>Judul (Bahasa Indonesia)</td><td>Indonesian package name. It may follow the English title when they should match.</td><td>Tur Setengah Hari Jakarta</td><td>The title when the language is Indonesian</td></tr><tr><td>Deskripsi (English)</td><td>The summary on the tour page</td><td>A half-day route through Kota Tua…</td><td>The Overview box</td></tr><tr><td>Deskripsi (Bahasa Indonesia)</td><td>The Indonesian summary</td><td>Rute setengah hari di Kota Tua…</td><td>Overview in Indonesian</td></tr><tr><td>Inclusions (+ Tambah)</td><td>One point per row. Hapus removes one point.</td><td>Hotel pickup</td><td>The point list on the tour page</td></tr><tr><td>Jenis durasi *</td><td>Half day atau Full day</td><td>Half day</td><td>The filter and the card badge</td></tr><tr><td>Duration text on the card</td><td>Free text. The filter still follows the duration type.</td><td>5–6 hours</td><td>The small line above the card title</td></tr><tr><td>Compare-at price</td><td>The price before discount, shown struck through</td><td>Rp2.000.000</td><td>The struck price on the card</td></tr><tr><td>Diskon %</td><td>Badge percent. Leave empty when the compare-at price is enough to calculate it.</td><td>12</td><td>The “12% off” label</td></tr><tr><td>Selling price (guest) *</td><td>The tier chosen to appear on the card. The rupiah amount is edited in Prices.</td><td>2–4 pax</td><td>The large price on the card</td></tr><tr><td>Price note</td><td>A short line under the price</td><td>per guest</td><td>The note on the card</td></tr><tr><td>Rating</td><td>A number from 0 to 5</td><td>4.9</td><td>Stars on the card</td></tr><tr><td>Review count</td><td>A whole number</td><td>24</td><td>“(24 reviews)”</td></tr><tr><td>Lokasi</td><td>City on the card</td><td>Jakarta</td><td>The location line and the filter</td></tr><tr><td>Guest favorites</td><td>Switch so the card rises to the homepage. Order is on the Urutan home tab.</td><td>On, order 1</td><td>The Guest favorites section</td></tr><tr><td>Address / slug</td><td>Built from the title. Change it only in the advanced section. Replacing the slug retires the old URL.</td><td>jakarta-half-day</td><td>/journeys/jakarta-half-day</td></tr></tbody></table>
+<p>Simpan ke Sheet writes the packages tab. Hapus removes the package from the catalogue. The Urutan home tab arranges homepage cards, then Simpan urutan. Per-person rupiah amounts are not typed here; Prices is the source of the numbers. Languages other than English and Indonesian translate the English text automatically.</p>
+
+<h3>4.6 Prices</h3>
+<figure><img src="screenshots/a07-prices.png" alt=""><figcaption><strong>Figure 4.7.</strong> Tier prices for one package, in IDR per person, then the tour-adjustment section.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>What to enter</th><th>Example</th><th>Result on the website</th></tr></thead><tbody><tr><td>package_slug</td><td>The package whose prices you are editing</td><td>Jakarta City Half Day Tour 101</td><td>Only that package’s price</td></tr><tr><td>1 pax</td><td>IDR per adult, a guest alone</td><td>1600000</td><td>Price for 1 adult and no child</td></tr><tr><td>1 pax + child</td><td>IDR per adult when there is exactly 1 adult and 1 child</td><td>1600000</td><td>Not counted as a party of 2</td></tr><tr><td>2–4 pax</td><td>IDR per person for a party of 2 to 4</td><td>1000000</td><td>The small-group price</td></tr><tr><td>5–8 pax</td><td>IDR per person, 5 to 8</td><td>900000</td><td>The mid-size group price</td></tr><tr><td>9–14 pax</td><td>IDR per person, 9 to 14</td><td>850000</td><td>The larger group price</td></tr><tr><td>15+ pax</td><td>IDR per person, 15 or more</td><td>800000</td><td>The largest group price</td></tr><tr><td>Child (flat)</td><td>IDR per child, not part of the group discount</td><td>300000</td><td>The child add-on on the booking panel</td></tr><tr><td>vip_upgrade_usd</td><td>USD once per order, not per guest. Only if the VIP switch is on.</td><td>40</td><td>The Upgrade to private VIP car option</td></tr><tr><td>VIP upgrade enabled</td><td>On = the guest may choose a VIP car. Off = shared only.</td><td>On</td><td>The transport choice at booking</td></tr><tr><td>child_price_percent</td><td>Percent of the adult price when the child tier is still empty. Ignore it once the child tier is filled.</td><td>50</td><td>The fallback child price</td></tr></tbody></table>
+<p>Type the number without a thousands separator, for example 1600000. Simpan tier stores the IDR table. The car-rental section on the same page manages six vehicles: Avanza, Ertiga, Innova, Fortuner, Alphard, and Hiace. Each vehicle has four fields.</p>
+<table class="small"><thead><tr><th>Field</th><th>What to enter</th><th>Example</th><th>Result on the website</th></tr></thead><tbody><tr><td>car_[mobil]_image</td><td>A photo URL or path, or Upload foto (JPEG, PNG, WebP)</td><td>/car-rental/avanza.jpg</td><td>The car-card photo when the rental page is open</td></tr><tr><td>car_[mobil]_usd</td><td>Daily rate in USD, driver included</td><td>22</td><td>The car-card price</td></tr><tr><td>car_[mobil]_desc_en</td><td>Card sentence in English</td><td>A comfortable MPV for a Jakarta day.</td><td>English card text</td></tr><tr><td>car_[mobil]_desc_id</td><td>Card sentence in Indonesian</td><td>MPV nyaman untuk satu hari di Jakarta.</td><td>Indonesian card text</td></tr></tbody></table>
+<p>Replace [mobil] with avanza, ertiga, innova, fortuner, alphard, or hiace. Simpan semua in that section writes the same keys to the settings tab. While /car-rental says coming soon, guests do not yet see these cards. The car_rental_public key in Settings controls that page.</p>
+
+<h3>4.7 Destinations</h3>
+<figure><img src="screenshots/a21-destination-editor.png" alt=""><figcaption><strong>Figure 4.8.</strong> The Jakarta editor: map photo, hero video, and the Tampil di situs switch. Bali is marked available; Bandung, Yogyakarta, and Bromo are not.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>What to enter</th><th>Example</th><th>Result on the website</th></tr></thead><tbody><tr><td>Map card photo</td><td>Upload, crop, or a URL. Sembunyikan foto when there should be no image.</td><td>A Monas photo</td><td>The card on the homepage map and the destination hub</td></tr><tr><td>hero_video_url</td><td>MP4 background of the city page. Empty = photo only.</td><td>/destinations/jakarta-hero.mp4</td><td>Video at the top of the city page</td></tr><tr><td>hero_video_poster</td><td>Image while the video is loading</td><td>/hero/jakarta-evening-poster.jpg</td><td>The video placeholder</td></tr><tr><td>Nama</td><td>City name</td><td>Jakarta</td><td>The map-marker label</td></tr><tr><td>Nama (English) / deskripsi kartu</td><td>English card sentence</td><td>Monas, Kota Tua, and the studio.</td><td>Map-card text</td></tr><tr><td>Nama (Bahasa Indonesia)</td><td>Name in Indonesian</td><td>Jakarta</td><td>Label when the language is Indonesian</td></tr><tr><td>Deskripsi (Bahasa Indonesia)</td><td>Indonesian card sentence</td><td>Monas, Kota Tua, dan studio.</td><td>Indonesian card text</td></tr><tr><td>Judul hero</td><td>Large title of the city page</td><td>Explore Jakarta without worry</td><td>The title of /destination/jakarta</td></tr><tr><td>Intro hero</td><td>Paragraph under the title</td><td>A slow day with licensed guides.</td><td>Hero text</td></tr><tr><td>Intro profil</td><td>Introduction of the profile section</td><td>Start in the capital.</td><td>The city-profile section</td></tr><tr><td>Latitude / longitude / timezone</td><td>Coordinates and time zone</td><td>-6.2088, 106.8456, Asia/Jakarta</td><td>Position and time context</td></tr><tr><td>Fact: Label, Value, Hint</td><td>One fact row. + Tambah fakta adds a row.</td><td>Language · Bahasa · Optional</td><td>The fact row on the city page</td></tr><tr><td>Judul / Deskripsi</td><td>Title and text of a profile section</td><td>What to bring</td><td>A section on the city page</td></tr><tr><td>Pack list</td><td>Suggested items</td><td>Water, a hat</td><td>The packing list</td></tr><tr><td>Link halaman (href)</td><td>Card address</td><td>/destination/jakarta</td><td>Where the card button goes</td></tr><tr><td>Button text</td><td>Words on the card button</td><td>View itinerary</td><td>The button on the map</td></tr><tr><td>map_x (%) / map_y (%)</td><td>Marker position on the map, in percent</td><td>72 / 48</td><td>The dot on the map of Indonesia</td></tr><tr><td>Tampil di situs</td><td>Off = gone from the map and the list</td><td>On</td><td>Whether it is visible</td></tr><tr><td>Available to guests</td><td>On = the city page opens. Off = coming soon.</td><td>On for Jakarta</td><td>Clickable, or marked coming soon</td></tr></tbody></table>
+<p>The slug locks after a destination exists (example: jakarta). Isi dari Google + template fills an empty profile; read it before saving. Urutan changes marker order. Hapus removes the destination. Simpan ke Sheet is what writes through to the site.</p>
+
+<h3>4.8 Wayang</h3>
+<figure><img src="screenshots/a22-wayang-editor.png" alt=""><figcaption><strong>Figure 4.9.</strong> The character list on the left and the fields of the character being edited.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>What to enter</th><th>Example</th><th>Result on the website</th></tr></thead><tbody><tr><td>Slug *</td><td>The address, lowercase and hyphens. Do not change it after links have spread.</td><td>arjuna</td><td>/wayang/arjuna</td></tr><tr><td>Nama *</td><td>The name guests read</td><td>Arjuna</td><td>Card and page title</td></tr><tr><td>Symbol</td><td>A short role</td><td>Warrior</td><td>The line under the name</td></tr><tr><td>Description EN</td><td>The story in English</td><td>He is one of the Pandawa…</td><td>English page text</td></tr><tr><td>Description ID</td><td>The story in Indonesian</td><td>Ia salah satu Pandawa…</td><td>Indonesian page text</td></tr><tr><td>Image URL</td><td>Empty = a local file. none = no photo. A URL is allowed.</td><td>none</td><td>The picture, or an empty place</td></tr><tr><td>Sort order</td><td>A smaller number appears first</td><td>1</td><td>Order of the /wayang grid</td></tr><tr><td>Active (true/false)</td><td>false hides the character</td><td>true</td><td>Whether it is in the wayang menu</td></tr></tbody></table>
+<p>Replace / upload stores the character photo. Exclude image hides the picture without deleting the character. Download downloads the current image. Hapus karakter deletes the character after confirmation. Active characters also fill the rotating card on the homepage hero.</p>
+
+<h3>4.9 Fleet & guides</h3>
+<figure><img src="screenshots/a23-fleet.png" alt=""><figcaption><strong>Figure 4.10.</strong> Operational vehicles and guides. Phone numbers in the figure are masked. This is not the public rental page.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>What to enter</th><th>Example</th><th>Result on the website</th></tr></thead><tbody><tr><td>ID</td><td>A unique code. Do not duplicate it.</td><td>shared-1</td><td>The Vehicle choice on an order</td></tr><tr><td>Name</td><td>The name the team reads</td><td>Toyota Innova Reborn</td><td>The label in the fleet list</td></tr><tr><td>Type</td><td>Type; at audit it was filled as car</td><td>car</td><td>Internal grouping</td></tr><tr><td>Capacity</td><td>Seat count of that car</td><td>6</td><td>The assignment passenger limit</td></tr><tr><td>active</td><td>true or false</td><td>true</td><td>Whether it appears in the order choices</td></tr><tr><td>Guide ID</td><td>Guide code</td><td>guide-1</td><td>The Guide choice on an order</td></tr><tr><td>Guide Name</td><td>Guide name</td><td>Nama pemandu</td><td>The assignment label</td></tr><tr><td>Phone</td><td>Guide phone, for the team</td><td>+62 812 0000 0000</td><td>Not placed in the public footer from this field</td></tr><tr><td>Guide active</td><td>true atau false</td><td>true</td><td>Whether they can be assigned</td></tr></tbody></table>
+<p>Simpan vehicle and Simpan guide write to the Sheet. Edit loads a row into the form. Hapus deletes the row. Assignment happens on the order detail, not on a public page.</p>
+
+<h3>4.10 Languages and currencies</h3>
+<figure><img src="screenshots/a13-languages.png" alt=""><figcaption><strong>Figure 4.11.</strong> Languages active at audit: English, Bahasa Indonesia, 中文 (简体), and Italiano. English and Indonesian are marked native.</figcaption></figure>
+<figure><img src="screenshots/a14-currencies.png" alt=""><figcaption><strong>Figure 4.12.</strong> The Currencies screen. The same pattern: a default, ticks for what is active, order arrows, then save.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>What to enter</th><th>Example</th><th>Result on the website</th></tr></thead><tbody><tr><td>Default for new visitors</td><td>The first language or currency</td><td>English / IDR</td><td>The initial choice in the header</td></tr><tr><td>Active tick</td><td>At least one must stay on</td><td>English on</td><td>Appears in the dropdown</td></tr><tr><td>Up / down arrows</td><td>Order inside the dropdown</td><td>EN di atas ID</td><td>Menu order</td></tr></tbody></table>
+<p>English and Bahasa Indonesia are translations written into the site. Other languages from the catalogue (more than one hundred) use Google Translate. Saving languages or currencies writes the settings tab. The rate that turns IDR into another currency is usd_to_idr_rate in Settings, not this list of ticks.</p>
+
+<h3>4.11 Landing video</h3>
+<figure><img src="screenshots/a15-hero-videos.png" alt=""><figcaption><strong>Figure 4.13.</strong> Two hero clips. The upper clip plays first. The URLs in the figure are the public video files currently in use.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>What to enter</th><th>Example</th><th>Result on the website</th></tr></thead><tbody><tr><td>Label</td><td>Internal name and accessibility text</td><td>Jakarta skyline</td><td>Does not become the large title</td></tr><tr><td>URL video MP4 *</td><td>Required. Address of an .mp4 file a browser can play.</td><td>https://…/film.mp4</td><td>Homepage background</td></tr><tr><td>URL poster</td><td>A JPG or PNG, or a /hero/… path</td><td>/hero/jakarta-poster.jpg</td><td>The image before the video runs</td></tr><tr><td>ID (unik)</td><td>A unique code per clip</td><td>jakarta-aerial</td><td>Identity inside the playlist</td></tr></tbody></table>
+<p>The arrows change the rotation order. Hapus removes one clip. At least one MP4 must remain. + Tambah video adds an empty row. Pulihkan default restores the built-in list on screen; it is not stored until Simpan playlist. The title “Restore the art of slow exploration.” is not a field on this screen.</p>
+
+<h3>4.12 Settings</h3>
+<figure><img src="screenshots/a16-settings.png" alt=""><figcaption><strong>Figure 4.14.</strong> Settings shows the raw keys, including car keys that are more comfortable to edit in Prices.</figcaption></figure>
+<p>Each row is a key and a value. Simpan semua writes the settings tab. Tambah baris adds a new key; do not add a key you do not understand. The values below are examples, not the production contents.</p>
+<table class="small"><thead><tr><th>Key</th><th>Purpose</th><th>Example</th><th>Effect</th></tr></thead><tbody><tr><td>site_name</td><td>Site name</td><td>The Grand Voyage</td><td>Name in the page title</td></tr><tr><td>studio_name</td><td>Studio name</td><td>Makutharama Puppet Studio</td><td>The identity line</td></tr><tr><td>contact_email</td><td>Public email</td><td>hello@makutharama.com</td><td>The email link</td></tr><tr><td>pickup_default</td><td>Default pickup text</td><td>Hotel lobby, Jakarta</td><td>The initial booking value</td></tr><tr><td>payment_bank</td><td>Bank name for the transfer</td><td>BCA</td><td>The pay page</td></tr><tr><td>payment_account_name</td><td>Account holder</td><td>Makutharama</td><td>The pay page</td></tr><tr><td>payment_number</td><td>Account number. Do not copy it into outside documents.</td><td>0000000000</td><td>The pay page</td></tr><tr><td>shared_guests_per_day</td><td>Suggested shared-seat number</td><td>12</td><td>Capacity template</td></tr><tr><td>vip_cars_per_day</td><td>Suggested VIP-car number</td><td>2</td><td>VIP capacity template</td></tr><tr><td>usd_to_idr_rate</td><td>How many rupiah to one dollar, used for display conversion</td><td>16000</td><td>Prices in currencies other than IDR</td></tr><tr><td>currency / currency_default</td><td>Default currency. Safer to change in the Currencies menu.</td><td>IDR</td><td>Initial header choice</td></tr><tr><td>currencies_enabled / currencies_order</td><td>Lists separated by |. The Currencies menu manages these.</td><td>IDR|USD</td><td>Contents of the currency dropdown</td></tr><tr><td>locale_default / default_locale</td><td>Default language. Safer to change in the Languages menu.</td><td>en</td><td>Language for a new visitor</td></tr><tr><td>locales_enabled / locales_order</td><td>Language lists separated by |. The Languages menu manages these.</td><td>en|id</td><td>Contents of the language dropdown</td></tr><tr><td>vip_upgrade_enabled</td><td>true or false. Clearer in Prices.</td><td>true</td><td>Whether the VIP option shows</td></tr><tr><td>vip_upgrade_usd</td><td>VIP fee in USD. Clearer in Prices.</td><td>40</td><td>The once-per-order add-on</td></tr><tr><td>child_price_percent</td><td>Fallback child percent</td><td>50</td><td>Only when the child tier is empty</td></tr><tr><td>car_rental_public</td><td>true shows the fleet on /car-rental. false or empty keeps coming soon.</td><td>false</td><td>The car-rental page</td></tr><tr><td>car_[mobil]_image / _usd / _desc_en / _desc_id</td><td>Six cars: alphard, avanza, ertiga, fortuner, hiace, innova. Four keys each. Edit them in Prices.</td><td>/car-rental/avanza.jpg</td><td>Car cards when the page is open</td></tr></tbody></table>
+
+<h3>4.13 Admin-to-page map</h3>
+<table class="small"><thead><tr><th>Menu</th><th>Field</th><th>Action</th><th>Page</th><th>Section</th></tr></thead><tbody><tr><td>Packages</td><td>Judul</td><td>Edit</td><td>Homepage and /journeys</td><td>Card title</td></tr><tr><td>Packages</td><td>Photo</td><td>Replace</td><td>/journeys/[slug]</td><td>Tour hero</td></tr><tr><td>Packages</td><td>Paket aktif</td><td>Turn off</td><td>/journeys</td><td>The card disappears</td></tr><tr><td>Packages</td><td>Guest favorites</td><td>Turn on</td><td>Homepage</td><td>Guest favorites</td></tr><tr><td>Prices</td><td>2–4 pax</td><td>Change the number</td><td>Tour page</td><td>Group price</td></tr><tr><td>Prices</td><td>car_rental lewat Settings</td><td>Turn car_rental_public on</td><td>/car-rental</td><td>Coming soon becomes the list</td></tr><tr><td>Capacity</td><td>Open a day</td><td>Simpan</td><td>Tour page</td><td>The date becomes clickable</td></tr><tr><td>Destinations</td><td>Available</td><td>Turn on</td><td>/destination</td><td>Coming soon becomes a page</td></tr><tr><td>Wayang</td><td>Nama</td><td>Edit</td><td>/wayang</td><td>Character title</td></tr><tr><td>Landing video</td><td>URL video MP4</td><td>Replace</td><td>Homepage</td><td>Hero background</td></tr><tr><td>Settings</td><td>payment_number</td><td>Update</td><td>/book/pay/…</td><td>Transfer instructions</td></tr><tr><td>Settings</td><td>usd_to_idr_rate</td><td>Update</td><td>Every non-IDR price</td><td>The converted figure</td></tr><tr><td>Languages</td><td>Tick</td><td>Simpan</td><td>Every page</td><td>Language menu</td></tr><tr><td>Reviews</td><td>Published on site</td><td>Apply</td><td>Tour page</td><td>Guest quote</td></tr><tr><td>Orders</td><td>Status</td><td>Save</td><td>/orders</td><td>The stage the guest sees</td></tr></tbody></table>
+
+<h2 class="kicker chapter">Chapter 5</h2>
+<h2 id="c5">Tutorials</h2>
+<p>These tutorials only include actions whose buttons exist. Do not practise delete on live data. Guest pictures in this manual are already masked.</p>
+<h3>5.1 Update a tour package</h3>
+<ol>
+<li>Sign in at /admin/login.</li>
+<li>Open Packages.</li>
+<li>Choose the package name in the left column.</li>
+<li>Change the fields that need it. Per-person rupiah is not here.</li>
+<li>Click Simpan ke Sheet.</li>
+<li>Open /journeys and that package page. Reload. Allow a few minutes if the cache still holds the old version.</li>
+</ol>
+<h3>5.2 Add a package</h3>
+<ol>
+<li>Packages → + Paket baru.</li>
+<li>Fill the English title, description, duration type, location, and photo.</li>
+<li>Leave Paket aktif off until Prices and Capacity are ready.</li>
+<li>Simpan ke Sheet.</li>
+<li>Open Prices, select that package, fill the tiers, Simpan tier.</li>
+<li>Open Capacity, choose the package and transport, and open the dates you sell.</li>
+<li>Return to Packages, turn Paket aktif on, save, then check /journeys.</li>
+</ol>
+<h3>5.3 Replace a photo</h3>
+<ol>
+<li>Open Packages, Destinations, or Wayang.</li>
+<li>Select the record.</li>
+<li>Upload / replace, or Replace / upload on wayang.</li>
+<li>If needed, Sesuaikan crop, then save.</li>
+<li>Sembunyikan foto or Exclude image when the picture should go without deleting the record.</li>
+</ol>
+<h3>5.4 Change a price</h3>
+<ol>
+<li>Prices.</li>
+<li>Choose the package.</li>
+<li>Change the tier that is used, in rupiah per person.</li>
+<li>Simpan tier.</li>
+<li>In Packages, make sure Harga jual points at the tier that should show on the card.</li>
+<li>Open the tour page, choose 2 adults, and match the figure.</li>
+</ol>
+<h3>5.5 Open or close a date</h3>
+<ol>
+<li>Capacity.</li>
+<li>Choose the package and Shared or VIP.</li>
+<li>Click the date. Fill seats per hour and pickup times. Save.</li>
+<li>To close, open the same date and then Tutup hari.</li>
+<li>On the tour page, an open date can be chosen and a closed date cannot.</li>
+</ol>
+<h3>5.6 Mark payment and assign the team</h3>
+<ol>
+<li>Orders → Open on the order.</li>
+<li>Look at the payment receipt. Do not rely on the file name alone.</li>
+<li>If the money has arrived, Tandai pesanan berhasil, or choose confirmed and Save changes.</li>
+<li>Choose Vehicle and Guide, then Save changes.</li>
+<li>For a cancellation that keeps history, status cancelled, then save.</li>
+</ol>
+<h3>5.7 Messages, reviews, destinations, wayang, video</h3>
+<ol>
+<li>A new message: Inquiries → read → Mark read.</li>
+<li>A review: Reviews → choose a status → Apply. Published on site is what appears as an approved review.</li>
+<li>A new city: Destinations → + Destinasi baru → fill name, photo, href, map → Tampil di situs. Turn Available on only when the page is ready.</li>
+<li>A new character: Wayang → + Karakter baru → slug, name, story, photo → Active true → Simpan.</li>
+<li>Homepage video: Landing video → MP4 URL → Simpan playlist → reload the homepage.</li>
+</ol>
+<h3>5.8 Delete</h3>
+<p>Delete buttons that exist: Hapus on a package and a destination, Hapus karakter, Hapus on the fleet, and Delete order permanently. All of them deserve care because the data leaves the Sheet. There is no trash inside the panel.</p>
+
+<h2 class="kicker chapter">Chapter 6</h2>
+<h2 id="c6">Architecture</h2>
+<p>This flow matches what was verified on 6 December 2026, not a generic diagram.</p>
+<h3>6.1 Reading and writing content</h3>
+<div class="flow"><div class="box">Administrator</div><div class="arrow">↓</div><div class="box">Admin Panel at /admin</div><div class="arrow">↓</div><div class="box">The application on Vercel writes the Google Spreadsheet</div><div class="arrow">↓</div><div class="box">Spreadsheet “[Database] Makutharama Travel Website”</div><div class="arrow">↓</div><div class="box">The public site reads the same sheet</div><div class="arrow">↓</div><div class="box">The visitor at www.makutharamatravel.com</div></div>
+<p>The sheet health check at /api/health/sheets answered ok at audit. Overview showed orders and messages that really exist, so the read and write path is in use, not merely an empty connection. The spreadsheet named in system operations:</p>
+<p>https://docs.google.com/spreadsheets/d/1sheUT3_wG13XWlEXeVhMKYl6ZiHMgtG8-aaCZGpof2U/edit</p>
+<p>Do not put the admin password or a service key inside the sheet. Editing a cell directly is possible, but the Admin Panel is the way that keeps column headers intact. Tabs named by the admin screens: packages, package_price_tiers, orders, order_lines, inquiries, settings, availability, plus destination data, characters, vehicles, guides, and guest_feedback.</p>
+<h3>6.2 Email</h3>
+<div class="flow"><div class="box">Contact form, review, order, or payment receipt</div><div class="arrow">↓</div><div class="box">The application composes the message</div><div class="arrow">↓</div><div class="box">Resend (https://resend.com/)</div><div class="arrow">↓</div><div class="box">The guest’s email and the studio copy</div></div>
+<p>The application uses Resend when a service key and a from-address are set on the server. A mail failure does not cancel the save to the Sheet: a contact message still appears in Inquiries even if the letter was not sent. This audit did not send a test letter, so production email delivery is not declared successful. What is verified is that the form is stored (two unread inquiries) and that the code path leads to Resend.</p>
+<p>Letters the system is built to send: a copy of the contact form, a guest review, order received, a payment result, and a transfer receipt. A Gmail address cannot be the sender on Resend. The sender must be a domain already verified at Resend, for example an address on makutharama.com.</p>
+<h3>6.3 What happens on Save</h3>
+<ol>
+<li>The panel sends the change to the application.</li>
+<li>The application writes the row in the spreadsheet.</li>
+<li>The public site reads the sheet on a later request.</li>
+<li>Vercel can serve a copy that is still warm. At audit, the homepage response carried a Vercel cache header. A change is therefore not always visible on the first refresh.</li>
+</ol>
+
+<h2 class="kicker chapter">Chapter 7</h2>
+<h2 id="c7">Deployment and maintenance</h2>
+<table class="small"><thead><tr><th>Check</th><th>Result on 6 December 2026</th></tr></thead><tbody><tr><td>Production website</td><td>https://www.makutharamatravel.com/ — HTTP 200</td></tr><tr><td>Admin Panel</td><td>Sign-in succeeded at /admin</td></tr><tr><td>Database</td><td>Sheet health ok, and Overview showed real orders</td></tr><tr><td>Email</td><td>The Resend path exists. A test letter was not sent.</td></tr><tr><td>Application server</td><td>Response header: Server Vercel. Domain IP 216.198.79.1.</td></tr><tr><td>Hostinger hPanel</td><td>The panel link was not opened. Without a session that address answered 403. No setting was changed.</td></tr></tbody></table>
+<p>The operations note supplied with this work points to Hostinger hPanel as the domain console: https://hpanel.hostinger.com/domain/makutharamatravel.com/domain-overview . The application that answers visitors, according to the HTTP header, runs on Vercel. Both facts are recorded as they are. This guide does not teach clicks inside hPanel because that panel was not entered.</p>
+<h3>After changing content</h3>
+<ol>
+<li>Save in admin and wait for the success message.</li>
+<li>Open the public page named in the Chapter 4 table.</li>
+<li>Reload. If the old version remains, try a private window and wait a few minutes.</li>
+<li>For a price, repeat the same guest choice (adults and children) because the tier changes with the party.</li>
+<li>For a date, use the same package and transport you opened in Capacity.</li>
+</ol>
+<h3>Backups</h3>
+<p>The spreadsheet is the living backup. Before a large delete, download a copy from Google Sheets (File → Download) or use Export data on Orders for CSV and Excel. The panel has no button that backs up everything. Hosting was not changed from this guide, and there is no step for uploading files to Hostinger.</p>
+<h3>Checklist after a release</h3>
+<ul>
+<li>The homepage opens and the hero video plays or shows its poster.</li>
+<li>/journeys shows active packages.</li>
+<li>One tour page calculates a price and refuses a closed date.</li>
+<li>/admin opens only after the password.</li>
+<li>/api/health/sheets answers ok.</li>
+<li>/contact still writes to Inquiries.</li>
+<li>/car-rental matches car_rental_public: coming soon, or the vehicle list.</li>
+</ul>
+
+<h2 class="kicker chapter">Chapter 8</h2>
+<h2 id="c8">Trouble and questions</h2>
+<h3>Why has a change not appeared?</h3>
+<p>Make sure you pressed the save button on that menu, not only typed. Then reload the correct page. The production site sits behind Vercel’s cache, and a homepage copy fetched during the audit was already old. Wait a few minutes or open a private window. A card price also depends on the tier selected in Packages, not only the number in Prices.</p>
+<h3>Why did an image fail?</h3>
+<p>Use JPEG, PNG, or WebP. Upload with the Upload button, or paste an https URL that really opens an image. Paths such as /journeys/… and /wayang/… are site files, not files on your computer. none on a wayang character deliberately removes the photo. Sembunyikan foto does the same for a package and a destination.</p>
+<h3>Why can I not sign in?</h3>
+<p>Use https://www.makutharamatravel.com/admin/login. The password must match ADMIN_PASSWORD on the server exactly, including capitals. This guide cannot tell you the value. If the screen says admin is not configured, that variable is empty and only the server owner can fill it.</p>
+<h3>Why did the email not arrive?</h3>
+<p>Check Inquiries or Reviews first. If the row is there, the data is safe and the letter is what failed. Resend rejects a @gmail.com sender. The sending domain must be verified at Resend. No test letter was sent while this guide was written, so a production mail failure can still exist even when the Sheet is healthy.</p>
+<h3>Why can a date not be booked?</h3>
+<p>Capacity for that package and transport is not open, or the seats are 0. A day that reads Tutup has no row. VIP and Shared are different calendars. Changing the date of an existing order is also refused when seats are short.</p>
+<h3>Why is the card price different from what I typed?</h3>
+<p>The card shows the one tier selected in Packages. Checkout calculates the tier from the number of adults and children. A child uses the flat price. A currency other than IDR passes through usd_to_idr_rate. The VIP and car numbers in Settings do not replace the tour price.</p>
+<h3>Where do I edit About or Inspiration?</h3>
+<p>On the production panel that was audited, there is no menu for them. The public pages exist. The admin addresses that were tried returned 404. Do not invent a spreadsheet procedure for those pages from this guide.</p>
+<h3>How do I know a save worked?</h3>
+<p>The screen writes a sentence such as saved to the Sheet, or “Saved to Google Sheets” on an order. If it says failed, do not close the tab; check the network and try again. After success, open the public page mapped in Chapter 4.</p>
+
+<h2 class="kicker chapter">Appendix</h2>
+<h2 id="c9">Reference</h2>
+<h3>Addresses</h3>
+<table class="small"><thead><tr><th>Name</th><th>Address</th></tr></thead><tbody><tr><td>Homepage</td><td>https://www.makutharamatravel.com/</td></tr><tr><td>Packages</td><td>/journeys</td></tr><tr><td>Tour detail</td><td>/journeys/[slug]</td></tr><tr><td>Destinations</td><td>/destination dan /destination/[slug]</td></tr><tr><td>Wayang</td><td>/wayang dan /wayang/[slug]</td></tr><tr><td>Inspiration</td><td>/inspiration</td></tr><tr><td>About</td><td>/about</td></tr><tr><td>Contact</td><td>/contact</td></tr><tr><td>Lookup</td><td>/orders</td></tr><tr><td>Review</td><td>/feedback</td></tr><tr><td>Car rental</td><td>/car-rental</td></tr><tr><td>Admin</td><td>/admin/login</td></tr></tbody></table>
+<h3>Terms</h3>
+<dl class="gloss">
+<dt>Slug</dt><dd>The last part of an address, for example jakarta-half-day. Changing it breaks the old link.</dd>
+<dt>Tier</dt><dd>The per-person price according to party size.</dd>
+<dt>Shared / VIP</dt><dd>Two transport types with separate capacity.</dd>
+<dt>Available</dt><dd>A destination whose page guests may open.</dd>
+<dt>Sheet</dt><dd>The Google Spreadsheet that is the database.</dd>
+<dt>Resend</dt><dd>The service that sends transactional email.</dd>
+<dt>ADMIN_PASSWORD</dt><dd>The name of the admin password variable. Its value is not printed in this guide.</dd>
+</dl>
+<h3>Revision history</h3>
+<table class="small"><thead><tr><th>Edition</th><th>Date</th><th>Note</th></tr></thead><tbody><tr><td>1.0</td><td>6 December 2026</td><td>First audit of the production site and the Admin Panel that was online.</td></tr></tbody></table>
+<p class="muted">Guest pictures, email addresses, phone numbers, and account numbers are masked. The other screenshots were taken from www.makutharamatravel.com on the date of this edition.</p>
+</body></html>

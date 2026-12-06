@@ -1,0 +1,474 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>MAKUTHARAMA TRAVEL — Panduan Penggunaan Website & Administrasi</title><style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+:root {
+  --ink: #2c2824;
+  --gold: #9a7b4f;
+  --gold-soft: #f3eadb;
+  --paper: #f7f3ec;
+  --line: #e4d9c8;
+  --muted: #6f675f;
+  --warn: #8a4b2f;
+  --ok: #2f5d45;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: "Source Sans 3", "Segoe UI", sans-serif;
+  color: var(--ink);
+  font-size: 10.5pt;
+  line-height: 1.55;
+  background: white;
+}
+@page {
+  size: A4;
+  margin: 16mm 14mm 16mm 14mm;
+  @top-left {
+    content: "MAKUTHARAMA TRAVEL";
+    font-family: "Source Sans 3", sans-serif;
+    font-size: 8pt;
+    letter-spacing: 0.16em;
+    color: #9a7b4f;
+  }
+  @top-right {
+    content: "INTERNAL GUIDE  ·  2026";
+    font-family: "Source Sans 3", sans-serif;
+    font-size: 8pt;
+    letter-spacing: 0.08em;
+    color: #8a8178;
+  }
+  @bottom-left {
+    content: "Makutharama Puppet Studio  ·  Jakarta";
+    font-family: "Source Sans 3", sans-serif;
+    font-size: 8pt;
+    color: #8a8178;
+  }
+  @bottom-right {
+    content: counter(page);
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-size: 12pt;
+    color: #9a7b4f;
+  }
+}
+@page:first { margin: 0; @top-left { content: none; } @top-right { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } }
+@page cover { margin: 0; @top-left { content: none; } @top-right { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } }
+.cover {
+  page: cover;
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  color: #f7f3ec;
+  background: #2c2824 center 68% / cover no-repeat;
+  page-break-after: always;
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(18,14,12,0.9) 0%, rgba(18,14,12,0.72) 46%, rgba(18,14,12,0.84) 100%);
+}
+.cover-inner { position: absolute; inset: 0; padding: 22mm 18mm 18mm; display: flex; flex-direction: column; justify-content: flex-start; }
+.cover h1 { margin-top: auto; }
+.eyebrow {
+  letter-spacing: 0.28em;
+  font-size: 9pt;
+  text-transform: uppercase;
+  color: #e6d3b0;
+}
+.cover h1 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 500;
+  font-size: 40pt;
+  line-height: 0.96;
+  margin: auto 0 4mm;
+  max-width: 165mm;
+  color: #f7f3ec;
+}
+.cover .sub, .cover .eyebrow, .cover .meta { color: #f3eadb; }
+.cover .rule { width: 28mm; height: 1px; background: #c4a574; margin: 4mm 0; }
+.cover .sub { font-size: 13pt; max-width: 140mm; color: #f3eadb; }
+.cover .meta { margin-top: 10mm; display: flex; justify-content: space-between; gap: 8mm; font-size: 9pt; letter-spacing: 0.08em; text-transform: uppercase; color: #e6d3b0; }
+h1, h2, h3, h4 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; line-height: 1.15; color: var(--ink); }
+h2 { font-size: 22pt; margin: 0 0 3mm; page-break-after: avoid; }
+h3 { font-size: 15pt; margin: 6mm 0 2mm; page-break-after: avoid; }
+h4 { font-size: 12.5pt; margin: 4mm 0 1.5mm; page-break-after: avoid; }
+p { margin: 0 0 3mm; }
+a { color: var(--ink); text-decoration: none; }
+.chapter { page-break-before: always; }
+.kicker { font-size: 8.5pt; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); margin: 0 0 2mm; }
+.lede { font-size: 12pt; line-height: 1.45; }
+ul, ol { margin: 0 0 3.5mm; padding-left: 5mm; }
+li { margin: 0 0 1.2mm; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; table-layout: fixed; page-break-inside: auto; }
+th, td { border: 0.3pt solid var(--line); padding: 1.6mm 1.8mm; vertical-align: top; text-align: left; word-wrap: break-word; overflow-wrap: anywhere; }
+th { background: var(--ink); color: var(--paper); font-weight: 600; font-size: 8pt; letter-spacing: 0.04em; }
+tr { page-break-inside: avoid; }
+tbody tr:nth-child(even) td { background: #fbf8f3; }
+.small td, .small th { font-size: 8pt; line-height: 1.35; }
+figure { margin: 3mm 0 5mm; page-break-inside: avoid; }
+figure img { width: 100%; height: auto; border: 0.4pt solid var(--line); border-radius: 1.5mm; display: block; }
+figcaption { margin-top: 1.6mm; font-size: 8.5pt; color: var(--muted); }
+figcaption strong { color: var(--gold); font-weight: 700; letter-spacing: 0.04em; }
+.callout { border-left: 2.5pt solid var(--gold); background: var(--gold-soft); padding: 3mm 4mm; margin: 3mm 0 4mm; page-break-inside: avoid; }
+.callout.warn { border-left-color: var(--warn); background: #f8efe8; }
+.callout strong.lbl { display: block; font-size: 8pt; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 1mm; }
+.flow { display: flex; flex-direction: column; gap: 1.5mm; margin: 3mm 0 4mm; }
+.flow .box { border: 0.6pt solid var(--gold); background: white; padding: 2.2mm 3mm; text-align: center; }
+.flow .arrow { text-align: center; color: var(--gold); font-size: 12pt; line-height: 1; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+.card { border: 0.4pt solid var(--line); padding: 3mm; background: #fff; page-break-inside: avoid; margin: 0 0 3mm; }
+.card h4 { margin-top: 0; }
+.muted { color: var(--muted); }
+.toc a { display: flex; gap: 4mm; border-bottom: 0.3pt dotted var(--line); padding: 1.6mm 0; }
+.toc a::after { content: target-counter(attr(href url), page); margin-left: auto; color: var(--gold); font-variant-numeric: tabular-nums; }
+.toc .num { color: var(--gold); width: 12mm; }
+dl.gloss dt { font-weight: 700; margin-top: 2mm; }
+dl.gloss dd { margin: 0 0 1mm 0; color: var(--muted); }
+.keep { page-break-inside: avoid; }
+</style></head><body>
+<section class="cover" style="background-image:url('screenshots/01-home-hero.png')">
+  <div class="cover-inner">
+    <p class="eyebrow">Makutharama Travel · The Grand Voyage</p>
+    <div class="rule"></div>
+    <h1>Panduan Penggunaan Website & Administrasi</h1>
+    <p class="sub">Panduan resmi bagi pengunjung dan administrator yang mengelola Makutharama Travel.</p>
+    <div class="meta">
+      <span>Edisi 1.0</span>
+      <span>6 Desember 2026</span>
+      <span>Dokumen internal</span>
+    </div>
+  </div>
+</section>
+<section>
+  <p class="kicker">Informasi dokumen</p>
+  <h2>Makutharama Travel</h2>
+  <table>
+    <tbody>
+      <tr><th>Judul</th><td>Panduan Penggunaan Website & Administrasi</td></tr>
+      <tr><th>Edisi</th><td>1.0</td></tr>
+      <tr><th>Tanggal</th><td>6 Desember 2026</td></tr>
+      <tr><th>Situs yang diaudit</th><td>https://www.makutharamatravel.com/</td></tr>
+      <tr><th>Pembaca</th><td>Pengunjung, dan administrator yang memegang kata sandi resmi</td></tr>
+      <tr><th>Sifat</th><td>Internal. Bukan brosur penjualan.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn"><strong class="lbl">Keamanan</strong><p>Dokumen ini tidak memuat kata sandi, kunci API, token, atau nomor rekening. Kata sandi admin tinggal di variabel ADMIN_PASSWORD pada server. Minta nilainya kepada pengelola sistem, jangan kepada panduan ini.</p></div>
+  <h3>Riwayat edisi</h3>
+  <table class="small">
+    <thead><tr><th>Edisi</th><th>Tanggal</th><th>Catatan</th></tr></thead>
+    <tbody><tr><td>1.0</td><td>6 Desember 2026</td><td>Disusun dari penelusuran situs produksi dan Admin Panel yang sedang tayang.</td></tr></tbody>
+  </table>
+  <h3>Cara memakai panduan ini</h3>
+  <p>Bab 1 dan 2 untuk siapa pun yang membuka situs. Bab 3 sampai 5 untuk administrator. Bab 6 dan 7 menjelaskan ke mana data pergi dan bagaimana memeriksa situs setelah perubahan. Bab 8 menjawab gangguan yang benar-benar mungkin terjadi pada sistem ini.</p>
+  <p>Nomor gambar menunjuk tangkapan layar situs sungguhan. Jika sebuah menu tidak ada di sidebar, panduan ini mengatakan tidak ada, bukan mengira-ngira isinya.</p>
+  <h3>Daftar isi</h3>
+  <nav class="toc">
+    <a href="#c1"><span class="num">01</span> Ikhtisar website</a>
+    <a href="#c2"><span class="num">02</span> Panduan pengunjung</a>
+    <a href="#c3"><span class="num">03</span> Admin Panel</a>
+    <a href="#c4"><span class="num">04</span> Panduan isi dan field</a>
+    <a href="#c5"><span class="num">05</span> Tutorial</a>
+    <a href="#c6"><span class="num">06</span> Arsitektur</a>
+    <a href="#c7"><span class="num">07</span> Deployment dan pemeliharaan</a>
+    <a href="#c8"><span class="num">08</span> Gangguan dan pertanyaan</a>
+    <a href="#c9"><span class="num">A</span> Lampiran</a>
+  </nav>
+</section>
+<h2 class="kicker">Bab 1</h2>
+<h2 id="c1">Ikhtisar website</h2>
+<p class="lede">Makutharama Travel tampil di publik sebagai The Grand Voyage: atelier perjalanan dari Makutharama Puppet Studio di Jakarta. Situs ini menjual tur yang pelan dan berbasis cerita, bukan daftar destinasi generik.</p>
+<p>Tujuan situs bagi pengunjung adalah memilih paket, melihat ketersediaan, memesan, membayar dengan bukti transfer, membaca cerita studio, dan menghubungi tim. Tujuan bagi administrator adalah mengubah katalog, harga, kapasitas, armada, dan pesan tamu tanpa membuka kode.</p>
+<figure><img src="screenshots/01-home-hero.png" alt=""><figcaption><strong>Figure 1.1.</strong> Beranda produksi. Header memuat logo, pencarian, bahasa, mata uang, tombol Plan Your Voyage, dan menu utama.</figcaption></figure>
+<h3>Navigasi yang benar-benar ada</h3>
+<p>Menu desktop, dari kiri ke kanan: Tour Package, Car Rental, Inspiration, Destination, Wayang, About Us, Contact, Bookings. Di kanan atas ada Search, pemilih bahasa, pemilih mata uang, dan Plan Your Voyage. Tombol WhatsApp hijau menempel di setiap halaman yang diaudit.</p>
+<table class="small"><thead><tr><th>Menu</th><th>Alamat</th><th>Fungsi</th></tr></thead><tbody><tr><td>Tour Package</td><td>/journeys</td><td>Katalog tur dan filter</td></tr><tr><td>Car Rental</td><td>/car-rental</td><td>Saat audit: halaman coming soon</td></tr><tr><td>Inspiration</td><td>/inspiration</td><td>Artikel bacaan</td></tr><tr><td>Destination</td><td>/destination</td><td>Peta destinasi</td></tr><tr><td>Wayang</td><td>/wayang</td><td>Tokoh wayang</td></tr><tr><td>About Us</td><td>/about</td><td>Cerita studio</td></tr><tr><td>Contact</td><td>/contact</td><td>Formulir pesan</td></tr><tr><td>Bookings</td><td>/orders</td><td>Lacak pesanan</td></tr></tbody></table>
+<figure><img src="screenshots/23-mobile-menu.png" alt=""><figcaption><strong>Figure 1.2.</strong> Di layar sempit, menu yang sama dibuka dari tombol Menu. Plan Your Voyage menjadi tombol Book.</figcaption></figure>
+<figure><img src="screenshots/22-mobile-home.png" alt=""><figcaption><strong>Figure 1.3.</strong> Beranda ponsel. Hero, dua tombol ajakan, dan WhatsApp tetap ada. Menu horizontal berubah menjadi ikon.</figcaption></figure>
+<p>Alias yang diverifikasi: /tours membuka /journeys, /contact-us membuka /contact, dan /book tanpa paket membuka /journeys. /login tidak membuat akun tamu; halaman itu kembali ke beranda. Masuk admin hanya lewat /admin/login.</p>
+<div class="callout"><strong class="lbl">Hubungan dengan Admin Panel</strong><p>Hampir semua kartu, harga, tanggal buka, dan pesan di situs publik dibaca dari Google Spreadsheet. Administrator mengubahnya lewat Admin Panel. Dua halaman publik — Inspiration dan About Us — tampil di situs, tetapi pada panel produksi yang diaudit tidak ada menu admin untuk keduanya. Penjelasan ada di Bab 4.</p></div>
+
+<h2 class="kicker chapter">Bab 2</h2>
+<h2 id="c2">Panduan pengunjung</h2>
+<h3>2.1 Beranda</h3>
+<p>Beranda membuka dengan video latar. Teks yang tampil pada audit: eyebrow “Jakarta · Heritage Tours”, judul “Restore the art of slow exploration.”, dan paragraf tentang perjalanan pelan di Jakarta. Tiga penanda kepercayaan: Classic Luxury, Bespoke Service, Authentic Experience. Kartu wayang di kanan berputar (contoh yang tertangkap: Semar).</p>
+<p>Explore Journeys menuju /journeys. Our Story menuju /about. Video latar diubah di Admin → Landing video. Kartu wayang berasal dari karakter yang aktif di Admin → Wayang.</p>
+<h3>2.2 Guest favorites</h3>
+<p>Di bawah hero ada bagian Guest favorites: kartu tur yang paling sering dipesan. Setiap kartu menampilkan foto, badge durasi (Half day atau Full day), persen diskon bila ada, lokasi, durasi, nama paket, harga coret, dan harga per tamu. Tombol pada kartu: Itinerary & details, dan Book Now (atau Pesan, mengikuti bahasa).</p>
+<figure><img src="screenshots/02-home-favorites.png" alt=""><figcaption><strong>Figure 2.1.</strong> Tiga kartu Guest favorites di beranda, dengan filter Half-day, Full-day, dan All tours, plus pencarian lokasi dan tanggal.</figcaption></figure>
+<p>Kartu yang tampil, urutannya, fotonya, dan tier harga yang dipakai kartu diatur di Admin → Packages (aktif, guest favorites, urutan home, foto, harga kartu). Angka rupiahnya diubah di Admin → Prices.</p>
+<h3>2.3 Peta destinasi</h3>
+<figure><img src="screenshots/03-home-destinations.png" alt=""><figcaption><strong>Figure 2.2.</strong> Bagian destinasi di beranda. Jakarta dapat dipilih. Bandung, Yogyakarta, dan Bromo bertanda coming soon pada audit.</figcaption></figure>
+<p>Penanda yang Available membuka halaman kota. Penanda yang belum available tidak membuka halaman penuh. Status itu adalah saklar Available di Admin → Destinations.</p>
+<h3>2.4 Mengapa memilih kami, kutipan, dan footer</h3>
+<figure><img src="screenshots/04-home-why.png" alt=""><figcaption><strong>Figure 2.3.</strong> Bagian alasan memilih Makutharama: studio sejak 1990-an, ulasan tamu, pembatalan, kunjungan studio, lalu empat janji layanan.</figcaption></figure>
+<figure><img src="screenshots/05-home-footer.png" alt=""><figcaption><strong>Figure 2.4.</strong> Footer dan bilah kontak. Email, telepon, jam operasi, tautan destinasi, tautan berguna, dan catatan pembayaran transfer.</figcaption></figure>
+<p>Pada audit, bilah emas menampilkan hello@makutharama.com, +62 821 2345 779, dan jam Mon–Fri 8:00–17:00 serta Sat–Sun 9:00–17:00 WIB. Footer mengulang tautan menu dan menulis bahwa pembayaran dilakukan dengan transfer lalu bukti dikirim. Halaman Contact, pada saat yang sama, menulis “Closed · 9:00 AM – 5:00 PM WIB” dan “Phone number shared upon booking confirmation”. Kedua teks itu tampil bersamaan. Administrator yang ingin menyamakan jam perlu mengetahui bahwa jam di footer bukan field yang ditemukan di Admin Panel pada audit ini.</p>
+<h3>2.5 Halaman paket tur</h3>
+<figure><img src="screenshots/07-journeys.png" alt=""><figcaption><strong>Figure 2.5.</strong> Katalog /journeys. Pengunjung menyaring lokasi, durasi, tanggal, lalu All, Half day, atau Full day.</figcaption></figure>
+<p>Tiga paket yang tampil pada audit: Jakarta City Half Day Tour 101, Jakarta City Full Day Tour, dan Jakarta City Half-Day Tour with Lunch. Membuka kartu masuk ke /journeys/[slug].</p>
+<figure><img src="screenshots/09-journey-booking.png" alt=""><figcaption><strong>Figure 2.6.</strong> Detail perjalanan: ringkasan, itinerary, dan panel Check availability dengan dewasa, anak, kalender, dan harga per tamu.</figcaption></figure>
+<p>Panel pemesanan ada di halaman tur, bukan di formulir terpisah yang selalu terbuka. Pengunjung memilih jumlah dewasa dan anak, tanggal yang dibuka admin, lalu jam jemput. Warna kalender: masih ada kursi, hampir penuh, penuh, atau belum dibuka. Harga mengikuti jumlah tamu (contoh yang tertangkap: harga grup 2–4 tamu). /book tanpa parameter hanya kembali ke katalog. Jika URL /book membawa nama paket, situs mengarahkan ke halaman tur tersebut.</p>
+<p>Setelah pesanan tersimpan, tamu membayar sesuai rekening di Settings dan mengunggah bukti. Halaman bayar adalah /book/pay/[kode-pesanan]. Halaman konfirmasi adalah /book/confirmation/[kode-pesanan]. Keduanya membutuhkan kode pesanan, jadi tidak dibuka sebagai halaman umum pada audit ini. Status “proof submitted” pada pesanan sungguhan menunjukkan bahwa unggah bukti memang dipakai.</p>
+<h3>2.6 Destinasi</h3>
+<figure><img src="screenshots/10-destinations.png" alt=""><figcaption><strong>Figure 2.7.</strong> Hub /destination: peta Indonesia. Kartu Jakarta bertanda Available now dan punya tombol View itinerary.</figcaption></figure>
+<figure><img src="screenshots/11-jakarta.png" alt=""><figcaption><strong>Figure 2.8.</strong> Halaman /destination/jakarta: judul hero, pengantar, tombol tur, dan bagian paket di bawahnya.</figcaption></figure>
+<p>Pada audit, Jakarta dan Bali bertanda available di admin. Bandung, Yogyakarta, Bromo, dan satu destinasi bernama “destination” ada di daftar tetapi tidak bertanda available. Isi hero, fakta, dan foto kota diubah di Admin → Destinations.</p>
+<h3>2.7 About, Inspiration, dan Wayang</h3>
+<figure><img src="screenshots/12-about.png" alt=""><figcaption><strong>Figure 2.9.</strong> Awal halaman /about: cerita studio dan tiga pokok.</figcaption></figure>
+<figure><img src="screenshots/13-about-gallery.png" alt=""><figcaption><strong>Figure 2.10.</strong> Lanjutan halaman About, termasuk galeri studio.</figcaption></figure>
+<figure><img src="screenshots/15-inspiration.png" alt=""><figcaption><strong>Figure 2.11.</strong> Hub /inspiration dengan artikel unggulan. Contoh yang dibuka: Wayang for first-time visitors.</figcaption></figure>
+<figure><img src="screenshots/17-wayang.png" alt=""><figcaption><strong>Figure 2.12.</strong> Halaman /wayang. Kartu tokoh membuka /wayang/[slug], misalnya Semar dan Arjuna.</figcaption></figure>
+<div class="callout warn"><strong class="lbl">Bukan menu admin pada panel yang diaudit</strong><p>Inspiration dan About Us tampil untuk pengunjung. Pada penelusuran utama, /admin/inspiration dan /admin/about mengembalikan 404 dan tidak ada di sidebar. Jika edisi panel Anda sudah menampilkan menu itu, gunakan menu tersebut. Jika tidak ada, isi kedua halaman tidak diubah dari Admin Panel. Wayang punya menu admin sendiri pada kedua keadaan.</p></div>
+<h3>2.8 Sewa mobil</h3>
+<figure><img src="screenshots/19-car-rental.png" alt=""><figcaption><strong>Figure 2.13.</strong> Halaman /car-rental pada audit menampilkan “Car rental coming soon”, bukan daftar mobil.</figcaption></figure>
+<p>Harga dan foto mobil tetap tersimpan di Admin → Prices, bagian Sewa mobil, dan juga sebagai kunci car_ di Settings. Selama halaman publik bertuliskan coming soon, tamu tidak melihat armada itu. Saklar yang terkait adalah car_rental_public di Settings.</p>
+<h3>2.9 Kontak, ulasan, dan lacak pesanan</h3>
+<figure><img src="screenshots/14-contact.png" alt=""><figcaption><strong>Figure 2.14.</strong> Formulir /contact: nama, email, telepon atau WhatsApp, dan pesan. Tombol Send message.</figcaption></figure>
+<p>Pesan masuk ke Admin → Inquiries. Pada audit ada dua pesan belum dibaca, jadi penyimpanan formulir terverifikasi. Pengiriman email salinan lewat Resend tidak diuji dengan mengirim pesan baru.</p>
+<figure><img src="screenshots/20-feedback.png" alt=""><figcaption><strong>Figure 2.15.</strong> Halaman /feedback. Tamu memilih tur, bintang, nama, email, tanggal tur, dan teks ulasan.</figcaption></figure>
+<figure><img src="screenshots/21-orders-lookup.png" alt=""><figcaption><strong>Figure 2.16.</strong> Halaman /orders. Tamu melacak pesanan dengan kode ORD-… atau dengan email dan telepon yang sama seperti saat memesan.</figcaption></figure>
+<p>Pencarian di header, pemilih bahasa, dan pemilih mata uang ada di setiap halaman berkepala situs. Bahasa English dan Bahasa Indonesia adalah teks asli. Bahasa lain yang dinyalakan admin memakai terjemahan otomatis. Mata uang yang tampil pada audit adalah IDR.</p>
+
+<h2 class="kicker chapter">Bab 3</h2>
+<h2 id="c3">Admin Panel</h2>
+<h3>3.1 Masuk</h3>
+<p>Buka https://www.makutharamatravel.com/admin/login dengan https. Satu kata sandi dipakai bersama. Kata sandi itu disimpan di lingkungan server sebagai ADMIN_PASSWORD. Panduan ini tidak menuliskan nilainya. Minta kredensial resmi kepada pengelola sistem. Tidak ada peran terpisah: siapa pun yang masuk dapat melihat pesanan, mengubah harga, dan menghapus data.</p>
+<figure><img src="screenshots/a00-login.png" alt=""><figcaption><strong>Figure 3.1.</strong> Layar Studio admin. Satu field Password dan tombol Sign in.</figcaption></figure>
+<div class="callout warn"><strong class="lbl">Jika masuk gagal</strong><p>Periksa https, bukan http. Cookie sesi tidak menempel di http. Pesan “Invalid password” berarti kata sandi tidak sama dengan nilai di server. Pesan bahwa admin belum dikonfigurasi berarti variabel lingkungan kosong. Jangan menaruh kata sandi di spreadsheet atau di halaman publik.</p></div>
+<h3>3.2 Sidebar</h3>
+<p>Sidebar produksi yang terbuka pada audit, lengkap:</p>
+<table class="small"><thead><tr><th>No.</th><th>Menu</th><th>Bagian</th><th>Fungsi</th><th>Data</th><th>Dampak ke situs publik</th></tr></thead><tbody><tr><td>1</td><td>Overview</td><td>Operasi</td><td>Ringkasan hari ini</td><td>Pesanan, kapasitas, pesan</td><td>Tidak mengubah tampilan</td></tr><tr><td>2</td><td>Orders</td><td>Operasi</td><td>Daftar dan detail pesanan</td><td>orders, order_lines</td><td>Status dan jadwal tamu</td></tr><tr><td>3</td><td>Inquiries</td><td>Operasi</td><td>Pesan formulir kontak</td><td>inquiries</td><td>Tidak tampil di beranda</td></tr><tr><td>4</td><td>Reviews</td><td>Operasi</td><td>Ulasan tamu</td><td>guest_feedback</td><td>Ulasan di halaman tur</td></tr><tr><td>5</td><td>Capacity</td><td>Operasi</td><td>Kalender kursi</td><td>availability</td><td>Tanggal yang bisa dipesan</td></tr><tr><td>6</td><td>Packages</td><td>Katalog</td><td>Paket tur</td><td>packages</td><td>Kartu dan halaman tur</td></tr><tr><td>7</td><td>Prices</td><td>Katalog</td><td>Harga IDR, VIP, mobil</td><td>package_price_tiers, settings</td><td>Harga di kartu dan checkout</td></tr><tr><td>8</td><td>Destinations</td><td>Katalog</td><td>Kota di peta</td><td>data destinasi</td><td>Peta dan halaman kota</td></tr><tr><td>9</td><td>Wayang</td><td>Katalog</td><td>Tokoh</td><td>characters</td><td>Halaman /wayang dan kartu hero</td></tr><tr><td>10</td><td>Fleet & guides</td><td>Katalog</td><td>Mobil operasional dan pemandu</td><td>vehicles, guides</td><td>Penugasan di pesanan</td></tr><tr><td>11</td><td>Languages</td><td>Situs</td><td>Bahasa switcher</td><td>settings</td><td>Menu bahasa di header</td></tr><tr><td>12</td><td>Currencies</td><td>Situs</td><td>Mata uang switcher</td><td>settings</td><td>Menu mata uang di header</td></tr><tr><td>13</td><td>Landing video</td><td>Situs</td><td>Video beranda</td><td>settings</td><td>Latar hero</td></tr><tr><td>14</td><td>Settings</td><td>Situs</td><td>Kunci pengaturan</td><td>settings</td><td>Rekening, kurs, nama situs, mobil</td></tr></tbody></table>
+<p>Tautan Public site di bawah sidebar kembali ke beranda. Pada penelusuran utama, /admin/car-rental, /admin/inspiration, dan /admin/about mengembalikan 404, dan sidebar memuat Fleet & guides. Sewa mobil saat itu diurus di dalam Prices. Satu tangkapan detail pesanan yang diambil lebih kemudian menampilkan label Sewa mobil, Inspiration, dan About us di sidebar. Jika sidebar Anda sudah memuat ketiga menu itu, bukalah menu tersebut; field mobil di bab ini tetap berlaku, dan halaman publik Inspiration serta About tetap seperti Bab 2. Anggap keterangan 404 berlaku hanya bila menu itu memang tidak ada.</p>
+<h3>3.3 Overview</h3>
+<figure><img src="screenshots/a01-overview.png" alt=""><figcaption><strong>Figure 3.2.</strong> Overview. Nama tamu pada gambar ini disamarkan. Angka dan status adalah data produksi pada saat audit.</figcaption></figure>
+<p>Cara membaca layar ini, dari atas:</p>
+<ul>
+<li>Pita kuning adalah pekerjaan yang menunggu: pesan belum dibaca, ulasan baru, atau tanggal yang kursinya habis. Open membawa ke menu terkait.</li>
+<li>Upcoming departures: tur 14 hari ke depan. Kolom tanggal membuka detail pesanan.</li>
+<li>Tight capacity: tujuh hari dengan sisa kursi kecil. Angka 0 left berarti penuh.</li>
+<li>Today: jumlah tur, tamu, penugasan, dan kotak masuk hari ini.</li>
+<li>Revenue menghitung pesanan yang sudah dibayar sampai selesai, dalam dolar pada kartu itu.</li>
+<li>Orders by stage menghitung pending payment, paid, confirmed, assigned, completed, dan cancelled.</li>
+<li>Latest bookings adalah pesanan terbaru. Assign fleet pada sebuah baris membuka pesanan agar mobil dan pemandu dipilih.</li>
+</ul>
+
+<h2 class="kicker chapter">Bab 4</h2>
+<h2 id="c4">Panduan isi</h2>
+<p>Setiap tabel di bab ini diambil dari label yang tampil di Admin Panel produksi. Contoh adalah contoh pengisian, bukan data rahasia yang sedang tersimpan. Nomor rekening, kata sandi, dan data tamu tidak dicetak.</p>
+
+<h3>4.1 Orders</h3>
+<figure><img src="screenshots/a02-orders.png" alt=""><figcaption><strong>Figure 4.1.</strong> Daftar pesanan. Email pada gambar disamarkan. Ada ekspor CSV dan Excel, serta tab Slot calendar.</figcaption></figure>
+<figure><img src="screenshots/a17-order-detail.png" alt=""><figcaption><strong>Figure 4.2.</strong> Detail pesanan. Nama, email, telepon, dan alamat jemput pada gambar diganti. Bukti pembayaran tetap terlihat sebagai berkas.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>Apa yang diisi</th><th>Contoh</th><th>Hasil di website</th></tr></thead><tbody><tr><td>Name</td><td>Nama tamu</td><td>Maria Santoso</td><td>Identitas di daftar pesanan</td></tr><tr><td>Email</td><td>Email tamu</td><td>maria@example.com</td><td>Penerima kabar pesanan dan kunci lacak</td></tr><tr><td>Phone</td><td>Telepon atau WhatsApp</td><td>+62 812 0000 0000</td><td>Kunci lacak kedua</td></tr><tr><td>Pickup</td><td>Titik jemput</td><td>Hotel lobby, Jakarta</td><td>Catatan operasional, bukan halaman publik</td></tr><tr><td>Transport</td><td>Shared atau VIP</td><td>Shared</td><td>Memakai kursi shared atau slot VIP</td></tr><tr><td>Tour date</td><td>Tanggal tur pada baris</td><td>2026-12-08</td><td>Hari yang mengunci kapasitas</td></tr><tr><td>Guests</td><td>Jumlah tamu pada baris, 1–30</td><td>2</td><td>Kursi yang dihitung ulang saat simpan</td></tr><tr><td>Status</td><td>Tahap pesanan</td><td>confirmed</td><td>Tahap di Overview dan halaman lacak</td></tr><tr><td>Vehicle</td><td>Mobil dari Fleet</td><td>vip-1</td><td>Penugasan internal</td></tr><tr><td>Guide</td><td>Pemandu dari Fleet</td><td>guide-1</td><td>Penugasan internal</td></tr><tr><td>Internal notes</td><td>Catatan tim</td><td>Start time: 10:00</td><td>Tidak ditulis sebagai pemasaran</td></tr></tbody></table>
+<p>Status yang ada pada layar detail: pending payment, proof submitted, paid, confirmed, assigned, completed, cancelled. Tandai pesanan berhasil menyimpan status confirmed dan dipakai setelah bukti pembayaran ada. Cancelled menyimpan riwayat. Delete order permanently menghapus baris di orders dan order_lines. Hapus hanya jika pesanan memang salah. Untuk batal biasa, pakai cancelled lalu Save changes.</p>
+<p>Mengubah tanggal atau jumlah tamu memeriksa kapasitas sebelum simpan. Jika hari itu tutup atau kursi tidak cukup, simpan ditolak. Slot calendar di daftar pesanan memakai paket dan transport yang sama dengan Capacity.</p>
+
+<h3>4.2 Inquiries</h3>
+<figure><img src="screenshots/a03-inquiries.png" alt=""><figcaption><strong>Figure 4.3.</strong> Dua pesan kontak. Identitas pengirim disamarkan. Mark read mengubah pesan baru menjadi sudah dibaca.</figcaption></figure>
+<p>Field yang diisi tamu, lalu hanya dibaca admin: nama, email, telepon, pesan, bahasa, dan waktu. Admin tidak mengetik ulang pesan itu. Yang dilakukan admin: memilih jumlah baris (View), Mark read, dan Edit. Pita Overview menghitung pesan yang belum read. Formulir publik adalah /contact.</p>
+
+<h3>4.3 Reviews</h3>
+<figure><img src="screenshots/a04-reviews.png" alt=""><figcaption><strong>Figure 4.4.</strong> Satu ulasan baru dari /feedback. Status on site dan tombol Apply. Identitas disamarkan.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>Apa yang diisi</th><th>Contoh</th><th>Hasil di website</th></tr></thead><tbody><tr><td>Status on site</td><td>Apakah ulasan boleh tampil</td><td>Published on site</td><td>Kutipan di halaman tur</td></tr></tbody></table>
+<p>Pilihan pada kontrol yang sama dengan label “New (awaiting review)” yang terlihat: New (awaiting review), Reviewed, Published on site, dan Hidden on site. Teks layar mengatakan ulasan baru juga bisa muncul di halaman tur, dan Hide on site dipakai untuk menyingkirkan spam. Apply menyimpan pilihan. Edit membuka tindakan lanjutan pada daftar. Jangan menghapus ulasan hanya untuk menyembunyikannya; sembunyikan dulu.</p>
+
+<h3>4.4 Capacity</h3>
+<figure><img src="screenshots/a05-capacity.png" alt=""><figcaption><strong>Figure 4.5.</strong> Kalender Desember 2026 untuk satu paket dan transport Shared. Hari tanpa jadwal bertuliskan Tutup.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>Apa yang diisi</th><th>Contoh</th><th>Hasil di website</th></tr></thead><tbody><tr><td>Paket</td><td>Paket yang jadwalnya diatur</td><td>Jakarta City Half Day Tour 101</td><td>Kalender di halaman tur itu</td></tr><tr><td>Transport</td><td>Shared atau VIP</td><td>Shared</td><td>Kursi jenis itu saja</td></tr><tr><td>Kursi per jam jemput</td><td>Diisi setelah tanggal diklik. Ini kapasitas tiap jam, bukan total sehari.</td><td>12</td><td>Sisa kursi pada jam itu</td></tr><tr><td>Jam jemput</td><td>Jam yang ditawarkan, dipisah koma</td><td>08:00, 09:00, 13:00</td><td>Pilihan jam di panel pesan</td></tr></tbody></table>
+<p>Hari tanpa baris berarti 0 slot: tamu tidak bisa memesan. Buka hari dengan mengklik tanggal, mengisi kursi dan jam, lalu Simpan. Tutup hari menutup tanggal itu. Buka banyak hari sekaligus membuka rentang. Angka template saat membuka hari baru pada audit adalah 12 untuk shared. Warna: tutup, buka, hampir penuh, penuh.</p>
+
+<h3>4.5 Packages</h3>
+<figure><img src="screenshots/a18-package-editor.png" alt=""><figcaption><strong>Figure 4.6.</strong> Editor paket. Foto, saklar Paket aktif, judul English, dan judul Bahasa Indonesia.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>Apa yang diisi</th><th>Contoh</th><th>Hasil di website</th></tr></thead><tbody><tr><td>Foto / Upload</td><td>JPG, PNG, atau berkas gambar kartu. Sesuaikan crop memotong. Sembunyikan foto menampilkan paket tanpa gambar. URL eksternal boleh di bagian lanjutan.</td><td>Foto kota</td><td>Gambar kartu di beranda, katalog, dan detail</td></tr><tr><td>Paket aktif</td><td>Nyala = tampil. Mati = hilang dari situs, tetap ada di admin.</td><td>Nyala</td><td>Ada atau tidaknya paket di /journeys</td></tr><tr><td>Judul (English) *</td><td>Nama paket bahasa Inggris. Wajib.</td><td>Jakarta City Half Day Tour</td><td>Judul saat bahasa English</td></tr><tr><td>Judul (Bahasa Indonesia)</td><td>Nama paket bahasa Indonesia. Boleh mengikuti judul Inggris bila ingin sama.</td><td>Tur Setengah Hari Jakarta</td><td>Judul saat bahasa Indonesia</td></tr><tr><td>Deskripsi (English)</td><td>Ringkasan di halaman tur</td><td>A half-day route through Kota Tua…</td><td>Kotak Overview</td></tr><tr><td>Deskripsi (Bahasa Indonesia)</td><td>Ringkasan bahasa Indonesia</td><td>Rute setengah hari di Kota Tua…</td><td>Overview dalam bahasa Indonesia</td></tr><tr><td>Yang termasuk (+ Tambah)</td><td>Satu poin tiap baris. Hapus menyingkirkan satu poin.</td><td>Jemput hotel</td><td>Daftar poin di halaman tur</td></tr><tr><td>Jenis durasi *</td><td>Half day atau Full day</td><td>Half day</td><td>Filter dan badge kartu</td></tr><tr><td>Teks durasi di kartu</td><td>Teks bebas. Filter tetap mengikuti jenis durasi.</td><td>5–6 hours</td><td>Baris kecil di atas judul kartu</td></tr><tr><td>Harga awal (coret)</td><td>Harga sebelum diskon, untuk dicoret</td><td>Rp2.000.000</td><td>Harga coret di kartu</td></tr><tr><td>Diskon %</td><td>Persen badge. Kosongkan bila harga coret sudah cukup untuk dihitung.</td><td>12</td><td>Label “12% off”</td></tr><tr><td>Harga jual (tamu) *</td><td>Tier yang dipilih untuk tampil di kartu. Angka rupiahnya diubah di Prices.</td><td>2–4 pax</td><td>Harga besar di kartu</td></tr><tr><td>Catatan harga</td><td>Kalimat pendek di bawah harga</td><td>per guest</td><td>Catatan di kartu</td></tr><tr><td>Rating</td><td>Angka 0–5</td><td>4.9</td><td>Bintang di kartu</td></tr><tr><td>Jumlah ulasan</td><td>Bilangan bulat</td><td>24</td><td>“(24 reviews)”</td></tr><tr><td>Lokasi</td><td>Kota pada kartu</td><td>Jakarta</td><td>Baris lokasi dan filter</td></tr><tr><td>Guest favorites</td><td>Saklar agar kartu naik ke beranda. Urutan di tab Urutan home.</td><td>Nyala, urutan 1</td><td>Bagian Guest favorites</td></tr><tr><td>Alamat / slug</td><td>Dibuat dari judul. Ubah hanya di bagian lanjutan. Mengganti slug mematikan URL lama.</td><td>jakarta-half-day</td><td>/journeys/jakarta-half-day</td></tr></tbody></table>
+<p>Simpan ke Sheet menulis tab packages. Hapus menghapus paket dari katalog. Tab Urutan home menyusun kartu beranda lalu Simpan urutan. Harga angka rupiah per orang tidak diketik di sini; Prices adalah sumber angkanya. Bahasa selain English dan Indonesia menerjemahkan teks Inggris secara otomatis.</p>
+
+<h3>4.6 Prices</h3>
+<figure><img src="screenshots/a07-prices.png" alt=""><figcaption><strong>Figure 4.7.</strong> Harga tier untuk satu paket, dalam IDR per orang, lalu bagian penyesuaian tur.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>Apa yang diisi</th><th>Contoh</th><th>Hasil di website</th></tr></thead><tbody><tr><td>package_slug</td><td>Paket yang harganya diedit</td><td>Jakarta City Half Day Tour 101</td><td>Harga paket itu saja</td></tr><tr><td>1 pax</td><td>IDR per dewasa, tamu seorang</td><td>1600000</td><td>Harga saat 1 dewasa tanpa anak</td></tr><tr><td>1 pax + child</td><td>IDR per dewasa bila tepat 1 dewasa dan 1 anak</td><td>1600000</td><td>Tidak dihitung sebagai grup 2 orang</td></tr><tr><td>2–4 pax</td><td>IDR per orang untuk rombongan 2 sampai 4</td><td>1000000</td><td>Harga grup kecil</td></tr><tr><td>5–8 pax</td><td>IDR per orang, 5 sampai 8</td><td>900000</td><td>Harga grup menengah</td></tr><tr><td>9–14 pax</td><td>IDR per orang, 9 sampai 14</td><td>850000</td><td>Harga grup besar</td></tr><tr><td>15+ pax</td><td>IDR per orang, 15 atau lebih</td><td>800000</td><td>Harga grup terbesar</td></tr><tr><td>Anak (flat)</td><td>IDR per anak, tidak ikut diskon grup</td><td>300000</td><td>Tambahan anak di panel pesan</td></tr><tr><td>vip_upgrade_usd</td><td>USD sekali per pesanan, bukan per tamu. Hanya jika saklar VIP nyala.</td><td>40</td><td>Opsi Upgrade to private VIP car</td></tr><tr><td>Upgrade VIP aktif</td><td>Nyala = tamu boleh memilih mobil VIP. Mati = hanya shared.</td><td>Nyala</td><td>Pilihan transport di pemesanan</td></tr><tr><td>child_price_percent</td><td>Persen dari harga dewasa bila tier anak masih kosong. Abaikan bila tier anak sudah diisi.</td><td>50</td><td>Cadangan harga anak</td></tr></tbody></table>
+<p>Ketik angka tanpa titik pemisah ribuan, misalnya 1600000. Simpan tier menyimpan tabel IDR. Bagian Sewa mobil di halaman yang sama mengatur enam kendaraan: Avanza, Ertiga, Innova, Fortuner, Alphard, dan Hiace. Tiap mobil punya empat field.</p>
+<table class="small"><thead><tr><th>Field</th><th>Apa yang diisi</th><th>Contoh</th><th>Hasil di website</th></tr></thead><tbody><tr><td>car_[mobil]_image</td><td>URL atau path foto, atau Upload foto (JPEG, PNG, WebP)</td><td>/car-rental/avanza.jpg</td><td>Foto kartu mobil bila halaman sewa dibuka</td></tr><tr><td>car_[mobil]_usd</td><td>Tarif harian dalam USD, termasuk sopir</td><td>22</td><td>Harga kartu mobil</td></tr><tr><td>car_[mobil]_desc_en</td><td>Kalimat kartu dalam English</td><td>A comfortable MPV for a Jakarta day.</td><td>Teks kartu English</td></tr><tr><td>car_[mobil]_desc_id</td><td>Kalimat kartu dalam Bahasa Indonesia</td><td>MPV nyaman untuk satu hari di Jakarta.</td><td>Teks kartu Indonesia</td></tr></tbody></table>
+<p>Ganti [mobil] dengan avanza, ertiga, innova, fortuner, alphard, atau hiace. Simpan semua di bagian itu menulis kunci yang sama ke tab settings. Selama /car-rental bertuliskan coming soon, tamu belum melihat kartu ini. Kunci car_rental_public di Settings mengontrol halaman itu.</p>
+
+<h3>4.7 Destinations</h3>
+<figure><img src="screenshots/a21-destination-editor.png" alt=""><figcaption><strong>Figure 4.8.</strong> Editor Jakarta: foto peta, video hero, dan saklar Tampil di situs. Bali bertanda available; Bandung, Yogyakarta, dan Bromo tidak.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>Apa yang diisi</th><th>Contoh</th><th>Hasil di website</th></tr></thead><tbody><tr><td>Foto kartu peta</td><td>Upload, crop, atau URL. Sembunyikan foto bila tanpa gambar.</td><td>Foto Monas</td><td>Kartu di peta beranda dan hub destinasi</td></tr><tr><td>hero_video_url</td><td>MP4 latar halaman kota. Kosong = foto saja.</td><td>/destinations/jakarta-hero.mp4</td><td>Video di atas halaman kota</td></tr><tr><td>hero_video_poster</td><td>Gambar saat video belum termuat</td><td>/hero/jakarta-evening-poster.jpg</td><td>Gambar jeda video</td></tr><tr><td>Nama</td><td>Nama kota</td><td>Jakarta</td><td>Label penanda peta</td></tr><tr><td>Nama (English) / deskripsi kartu</td><td>Kalimat kartu bahasa Inggris</td><td>Monas, Kota Tua, and the studio.</td><td>Teks kartu peta</td></tr><tr><td>Nama (Bahasa Indonesia)</td><td>Nama pada bahasa Indonesia</td><td>Jakarta</td><td>Label saat bahasa Indonesia</td></tr><tr><td>Deskripsi (Bahasa Indonesia)</td><td>Kalimat kartu bahasa Indonesia</td><td>Monas, Kota Tua, dan studio.</td><td>Teks kartu bahasa Indonesia</td></tr><tr><td>Judul hero</td><td>Judul besar halaman kota</td><td>Explore Jakarta without worry</td><td>Judul /destination/jakarta</td></tr><tr><td>Intro hero</td><td>Paragraf di bawah judul</td><td>A slow day with licensed guides.</td><td>Teks hero</td></tr><tr><td>Intro profil</td><td>Pengantar bagian profil</td><td>Start in the capital.</td><td>Bagian profil kota</td></tr><tr><td>Latitude / longitude / timezone</td><td>Koordinat dan zona waktu</td><td>-6.2088, 106.8456, Asia/Jakarta</td><td>Posisi dan konteks waktu</td></tr><tr><td>Fakta: Label, Value, Hint</td><td>Satu baris fakta. + Tambah fakta menambah baris.</td><td>Language · Bahasa · Optional</td><td>Deretan fakta di halaman kota</td></tr><tr><td>Judul / Deskripsi</td><td>Judul dan teks sebuah bagian profil</td><td>Apa yang dibawa</td><td>Bagian di halaman kota</td></tr><tr><td>Bawaan / pack list</td><td>Barang yang disarankan</td><td>Air minum, topi</td><td>Daftar bawaan</td></tr><tr><td>Link halaman (href)</td><td>Alamat kartu</td><td>/destination/jakarta</td><td>Tujuan tombol kartu</td></tr><tr><td>Teks tombol</td><td>Tulisan pada tombol kartu</td><td>View itinerary</td><td>Tombol di peta</td></tr><tr><td>map_x (%) / map_y (%)</td><td>Letak penanda pada peta, dalam persen</td><td>72 / 48</td><td>Titik di peta Indonesia</td></tr><tr><td>Tampil di situs</td><td>Mati = hilang dari peta dan daftar</td><td>Nyala</td><td>Kelihatan atau tidak</td></tr><tr><td>Available untuk tamu</td><td>Nyala = halaman kota dibuka. Mati = coming soon.</td><td>Nyala untuk Jakarta</td><td>Bisa diklik atau bertanda coming soon</td></tr></tbody></table>
+<p>Slug terkunci setelah destinasi ada (contoh: jakarta). Isi dari Google + template mengisi profil kosong; baca dulu sebelum simpan. Urutan mengubah susunan penanda. Hapus menghapus destinasi. Simpan ke Sheet baru menulis ke situs.</p>
+
+<h3>4.8 Wayang</h3>
+<figure><img src="screenshots/a22-wayang-editor.png" alt=""><figcaption><strong>Figure 4.9.</strong> Daftar tokoh di kiri dan field tokoh yang sedang dipilih.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>Apa yang diisi</th><th>Contoh</th><th>Hasil di website</th></tr></thead><tbody><tr><td>Slug *</td><td>Alamat, huruf kecil dan tanda hubung. Jangan diubah setelah tautan tersebar.</td><td>arjuna</td><td>/wayang/arjuna</td></tr><tr><td>Nama *</td><td>Nama yang dibaca tamu</td><td>Arjuna</td><td>Judul kartu dan halaman</td></tr><tr><td>Symbol</td><td>Peran singkat</td><td>Warrior</td><td>Baris di bawah nama</td></tr><tr><td>Description EN</td><td>Cerita bahasa Inggris</td><td>He is one of the Pandawa…</td><td>Teks halaman English</td></tr><tr><td>Description ID</td><td>Cerita bahasa Indonesia</td><td>Ia salah satu Pandawa…</td><td>Teks halaman Indonesia</td></tr><tr><td>Image URL</td><td>Kosong = berkas lokal. none = tanpa foto. URL boleh.</td><td>none</td><td>Gambar atau tempat kosong</td></tr><tr><td>Sort order</td><td>Angka kecil tampil lebih dulu</td><td>1</td><td>Urutan grid /wayang</td></tr><tr><td>Active (true/false)</td><td>false menyembunyikan tokoh</td><td>true</td><td>Ada di menu wayang atau tidak</td></tr></tbody></table>
+<p>Replace / upload menyimpan foto tokoh. Exclude image menyembunyikan gambar tanpa menghapus tokoh. Download mengunduh gambar yang ada. Hapus karakter menghapus tokoh setelah konfirmasi. Karakter yang aktif juga mengisi kartu berputar di hero beranda.</p>
+
+<h3>4.9 Fleet & guides</h3>
+<figure><img src="screenshots/a23-fleet.png" alt=""><figcaption><strong>Figure 4.10.</strong> Kendaraan operasional dan pemandu. Nomor telepon pada gambar disamarkan. Ini bukan halaman sewa publik.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>Apa yang diisi</th><th>Contoh</th><th>Hasil di website</th></tr></thead><tbody><tr><td>ID</td><td>Kode unik. Jangan dobel.</td><td>shared-1</td><td>Pilihan Vehicle di pesanan</td></tr><tr><td>Name</td><td>Nama yang dibaca tim</td><td>Toyota Innova Reborn</td><td>Label di daftar armada</td></tr><tr><td>Type</td><td>Jenis, pada audit terisi car</td><td>car</td><td>Pengelompokan internal</td></tr><tr><td>Capacity</td><td>Jumlah kursi mobil itu</td><td>6</td><td>Batas penumpang penugasan</td></tr><tr><td>active</td><td>true atau false</td><td>true</td><td>Muncul di pilihan pesanan atau tidak</td></tr><tr><td>Guide ID</td><td>Kode pemandu</td><td>guide-1</td><td>Pilihan Guide di pesanan</td></tr><tr><td>Guide Name</td><td>Nama pemandu</td><td>Nama pemandu</td><td>Label penugasan</td></tr><tr><td>Phone</td><td>Telepon pemandu, untuk tim</td><td>+62 812 0000 0000</td><td>Tidak dipasang di footer publik dari field ini</td></tr><tr><td>Guide active</td><td>true atau false</td><td>true</td><td>Bisa ditugaskan atau tidak</td></tr></tbody></table>
+<p>Simpan vehicle dan Simpan guide menulis ke Sheet. Edit memuat baris ke formulir. Hapus menghapus baris. Penugasan dilakukan di detail pesanan, bukan di halaman publik.</p>
+
+<h3>4.10 Bahasa dan mata uang</h3>
+<figure><img src="screenshots/a13-languages.png" alt=""><figcaption><strong>Figure 4.11.</strong> Bahasa aktif pada audit: English, Bahasa Indonesia, 中文 (简体), dan Italiano. English dan Indonesia bertanda native.</figcaption></figure>
+<figure><img src="screenshots/a14-currencies.png" alt=""><figcaption><strong>Figure 4.12.</strong> Layar Currencies. Pola yang sama: default, centang yang aktif, panah urutan, lalu simpan.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>Apa yang diisi</th><th>Contoh</th><th>Hasil di website</th></tr></thead><tbody><tr><td>Default untuk pengunjung baru</td><td>Bahasa atau mata uang pertama</td><td>English / IDR</td><td>Pilihan awal di header</td></tr><tr><td>Centang aktif</td><td>Minimal satu harus nyala</td><td>English nyala</td><td>Muncul di dropdown</td></tr><tr><td>Panah atas / bawah</td><td>Urutan di dalam dropdown</td><td>EN di atas ID</td><td>Urutan menu</td></tr></tbody></table>
+<p>English dan Bahasa Indonesia adalah terjemahan yang ditulis di situs. Bahasa lain dari katalog (lebih dari seratus) memakai Google Translate. Simpan bahasa atau Simpan pada mata uang menulis tab settings. Kurs yang mengubah IDR menjadi mata uang lain adalah usd_to_idr_rate di Settings, bukan daftar centang ini.</p>
+
+<h3>4.11 Landing video</h3>
+<figure><img src="screenshots/a15-hero-videos.png" alt=""><figcaption><strong>Figure 4.13.</strong> Dua klip hero. Urutan atas diputar lebih dulu. URL pada gambar adalah berkas video publik yang sedang dipakai.</figcaption></figure>
+<table class="small"><thead><tr><th>Field</th><th>Apa yang diisi</th><th>Contoh</th><th>Hasil di website</th></tr></thead><tbody><tr><td>Label</td><td>Nama internal dan teks aksesibilitas</td><td>Jakarta skyline</td><td>Tidak menjadi judul besar</td></tr><tr><td>URL video MP4 *</td><td>Wajib. Alamat berkas .mp4 yang dapat diputar peramban.</td><td>https://…/film.mp4</td><td>Latar beranda</td></tr><tr><td>URL poster</td><td>Gambar JPG atau PNG, atau path /hero/…</td><td>/hero/jakarta-poster.jpg</td><td>Gambar sebelum video jalan</td></tr><tr><td>ID (unik)</td><td>Kode unik tiap klip</td><td>jakarta-aerial</td><td>Identitas di dalam playlist</td></tr></tbody></table>
+<p>Panah mengubah urutan rotasi. Hapus menyingkirkan satu klip. Minimal satu MP4 harus tersisa. + Tambah video menambah baris kosong. Pulihkan default mengembalikan daftar bawaan di layar; itu belum tersimpan sebelum Simpan playlist. Teks judul “Restore the art of slow exploration.” bukan field di layar ini.</p>
+
+<h3>4.12 Settings</h3>
+<figure><img src="screenshots/a16-settings.png" alt=""><figcaption><strong>Figure 4.14.</strong> Settings menampilkan kunci mentah, termasuk kunci mobil yang lebih nyaman diedit di Prices.</figcaption></figure>
+<p>Tiap baris adalah kunci dan nilai. Simpan semua menulis tab settings. Tambah baris menambah kunci baru; jangan menambah kunci yang tidak Anda mengerti. Nilai di bawah ini adalah contoh, bukan isi produksi.</p>
+<table class="small"><thead><tr><th>Kunci</th><th>Fungsi</th><th>Contoh</th><th>Dampak</th></tr></thead><tbody><tr><td>site_name</td><td>Nama situs</td><td>The Grand Voyage</td><td>Nama di judul halaman</td></tr><tr><td>studio_name</td><td>Nama studio</td><td>Makutharama Puppet Studio</td><td>Baris identitas</td></tr><tr><td>contact_email</td><td>Email publik</td><td>hello@makutharama.com</td><td>Tautan email</td></tr><tr><td>pickup_default</td><td>Teks jemput bawaan</td><td>Hotel lobby, Jakarta</td><td>Isian awal pemesanan</td></tr><tr><td>payment_bank</td><td>Nama bank untuk transfer</td><td>BCA</td><td>Halaman bayar</td></tr><tr><td>payment_account_name</td><td>Nama pemilik rekening</td><td>Makutharama</td><td>Halaman bayar</td></tr><tr><td>payment_number</td><td>Nomor rekening. Jangan disalin ke dokumen luar.</td><td>0000000000</td><td>Halaman bayar</td></tr><tr><td>shared_guests_per_day</td><td>Angka saran kursi shared</td><td>12</td><td>Template kapasitas</td></tr><tr><td>vip_cars_per_day</td><td>Angka saran mobil VIP</td><td>2</td><td>Template kapasitas VIP</td></tr><tr><td>usd_to_idr_rate</td><td>Berapa rupiah untuk satu dolar, dipakai konversi tampilan</td><td>16000</td><td>Harga dalam mata uang selain IDR</td></tr><tr><td>currency / currency_default</td><td>Mata uang bawaan. Lebih aman diubah di menu Currencies.</td><td>IDR</td><td>Pilihan awal header</td></tr><tr><td>currencies_enabled / currencies_order</td><td>Daftar dipisah tanda |. Menu Currencies mengurus ini.</td><td>IDR|USD</td><td>Isi dropdown mata uang</td></tr><tr><td>locale_default / default_locale</td><td>Bahasa bawaan. Lebih aman diubah di menu Languages.</td><td>en</td><td>Bahasa pengunjung baru</td></tr><tr><td>locales_enabled / locales_order</td><td>Daftar bahasa dipisah |. Menu Languages mengurus ini.</td><td>en|id</td><td>Isi dropdown bahasa</td></tr><tr><td>vip_upgrade_enabled</td><td>true atau false. Lebih jelas di Prices.</td><td>true</td><td>Opsi VIP tampil atau tidak</td></tr><tr><td>vip_upgrade_usd</td><td>Biaya VIP dalam USD. Lebih jelas di Prices.</td><td>40</td><td>Tambahan sekali per pesanan</td></tr><tr><td>child_price_percent</td><td>Cadangan persen harga anak</td><td>50</td><td>Hanya bila tier anak kosong</td></tr><tr><td>car_rental_public</td><td>true menampilkan armada di /car-rental. false atau kosong menahan coming soon.</td><td>false</td><td>Halaman sewa mobil</td></tr><tr><td>car_[mobil]_image / _usd / _desc_en / _desc_id</td><td>Enam mobil: alphard, avanza, ertiga, fortuner, hiace, innova. Empat kunci tiap mobil. Sunting di Prices.</td><td>/car-rental/avanza.jpg</td><td>Kartu mobil bila halaman dibuka</td></tr></tbody></table>
+
+<h3>4.13 Peta admin ke halaman publik</h3>
+<table class="small"><thead><tr><th>Menu</th><th>Field</th><th>Tindakan</th><th>Halaman</th><th>Bagian</th></tr></thead><tbody><tr><td>Packages</td><td>Judul</td><td>Ubah</td><td>Beranda dan /journeys</td><td>Judul kartu</td></tr><tr><td>Packages</td><td>Foto</td><td>Ganti</td><td>/journeys/[slug]</td><td>Hero tur</td></tr><tr><td>Packages</td><td>Paket aktif</td><td>Matikan</td><td>/journeys</td><td>Kartu hilang</td></tr><tr><td>Packages</td><td>Guest favorites</td><td>Nyalakan</td><td>Beranda</td><td>Guest favorites</td></tr><tr><td>Prices</td><td>2–4 pax</td><td>Ubah angka</td><td>Halaman tur</td><td>Harga grup</td></tr><tr><td>Prices</td><td>car_rental lewat Settings</td><td>Nyalakan car_rental_public</td><td>/car-rental</td><td>Coming soon menjadi daftar</td></tr><tr><td>Capacity</td><td>Buka hari</td><td>Simpan</td><td>Halaman tur</td><td>Tanggal bisa diklik</td></tr><tr><td>Destinations</td><td>Available</td><td>Nyalakan</td><td>/destination</td><td>Coming soon menjadi halaman</td></tr><tr><td>Wayang</td><td>Nama</td><td>Ubah</td><td>/wayang</td><td>Judul tokoh</td></tr><tr><td>Landing video</td><td>URL video MP4</td><td>Ganti</td><td>Beranda</td><td>Latar hero</td></tr><tr><td>Settings</td><td>payment_number</td><td>Perbarui</td><td>/book/pay/…</td><td>Instruksi transfer</td></tr><tr><td>Settings</td><td>usd_to_idr_rate</td><td>Perbarui</td><td>Semua harga non-IDR</td><td>Angka konversi</td></tr><tr><td>Languages</td><td>Centang</td><td>Simpan</td><td>Semua halaman</td><td>Menu bahasa</td></tr><tr><td>Reviews</td><td>Published on site</td><td>Apply</td><td>Halaman tur</td><td>Kutipan tamu</td></tr><tr><td>Orders</td><td>Status</td><td>Save</td><td>/orders</td><td>Tahap yang dilihat tamu</td></tr></tbody></table>
+
+<h2 class="kicker chapter">Bab 5</h2>
+<h2 id="c5">Tutorial</h2>
+<p>Semua tutorial ini hanya memuat tindakan yang tombolnya ada. Jangan menguji hapus pada data sungguhan. Gambar tamu di manual ini sudah disamarkan.</p>
+<h3>5.1 Memperbarui paket tur</h3>
+<ol>
+<li>Masuk ke /admin/login.</li>
+<li>Buka Packages.</li>
+<li>Pilih nama paket di kolom kiri.</li>
+<li>Ubah field yang perlu. Harga rupiah per orang tidak di sini.</li>
+<li>Klik Simpan ke Sheet.</li>
+<li>Buka /journeys dan halaman paket itu. Muat ulang. Beri waktu beberapa menit bila cache masih menyimpan versi lama.</li>
+</ol>
+<h3>5.2 Menambah paket</h3>
+<ol>
+<li>Packages → + Paket baru.</li>
+<li>Isi judul English, deskripsi, jenis durasi, lokasi, dan foto.</li>
+<li>Biarkan Paket aktif mati sampai Prices dan Capacity siap.</li>
+<li>Simpan ke Sheet.</li>
+<li>Buka Prices, pilih paket itu, isi tier, Simpan tier.</li>
+<li>Buka Capacity, pilih paket dan transport, buka tanggal yang dijual.</li>
+<li>Kembali ke Packages, nyalakan Paket aktif, simpan, lalu cek /journeys.</li>
+</ol>
+<h3>5.3 Mengganti foto</h3>
+<ol>
+<li>Buka Packages, Destinations, atau Wayang.</li>
+<li>Pilih rekaman.</li>
+<li>Upload / replace, atau Replace / upload pada wayang.</li>
+<li>Bila perlu, Sesuaikan crop, lalu simpan.</li>
+<li>Sembunyikan foto atau Exclude image bila gambar harus hilang tanpa menghapus rekaman.</li>
+</ol>
+<h3>5.4 Mengubah harga</h3>
+<ol>
+<li>Prices.</li>
+<li>Pilih paket.</li>
+<li>Ubah tier yang dipakai, dalam rupiah per orang.</li>
+<li>Simpan tier.</li>
+<li>Di Packages, pastikan Harga jual menunjuk tier yang ingin tampil di kartu.</li>
+<li>Buka halaman tur, pilih 2 dewasa, dan cocokkan angka.</li>
+</ol>
+<h3>5.5 Membuka atau menutup tanggal</h3>
+<ol>
+<li>Capacity.</li>
+<li>Pilih paket dan Shared atau VIP.</li>
+<li>Klik tanggal. Isi kursi per jam dan jam jemput. Simpan.</li>
+<li>Untuk menutup, buka tanggal yang sama lalu Tutup hari.</li>
+<li>Di halaman tur, tanggal buka bisa dipilih dan tanggal tutup tidak.</li>
+</ol>
+<h3>5.6 Menandai pembayaran dan menugaskan tim</h3>
+<ol>
+<li>Orders → Open pada pesanan.</li>
+<li>Lihat bukti pembayaran. Jangan mengandalkan nama file saja.</li>
+<li>Jika uang sudah masuk, Tandai pesanan berhasil, atau pilih confirmed lalu Save changes.</li>
+<li>Pilih Vehicle dan Guide, lalu Save changes.</li>
+<li>Untuk batal tanpa menghapus sejarah, status cancelled, lalu simpan.</li>
+</ol>
+<h3>5.7 Pesan, ulasan, destinasi, wayang, video</h3>
+<ol>
+<li>Pesan baru: Inquiries → baca → Mark read.</li>
+<li>Ulasan: Reviews → pilih status → Apply. Published on site baru tampil sebagai ulasan yang disetujui.</li>
+<li>Kota baru: Destinations → + Destinasi baru → isi nama, foto, href, peta → Tampil di situs. Nyalakan Available hanya jika halamannya siap.</li>
+<li>Tokoh baru: Wayang → + Karakter baru → slug, nama, cerita, foto → Active true → Simpan.</li>
+<li>Video beranda: Landing video → URL MP4 → Simpan playlist → muat ulang beranda.</li>
+</ol>
+<h3>5.8 Menghapus</h3>
+<p>Tombol hapus yang ada: Hapus pada paket dan destinasi, Hapus karakter, Hapus pada fleet, dan Delete order permanently. Semua meminta kesungguhan karena datanya hilang dari Sheet. Tidak ada tong sampah di dalam panel.</p>
+
+<h2 class="kicker chapter">Bab 6</h2>
+<h2 id="c6">Arsitektur</h2>
+<p>Alur ini sesuai dengan yang diverifikasi pada 6 Desember 2026, bukan diagram umum.</p>
+<h3>6.1 Membaca dan menulis isi</h3>
+<div class="flow"><div class="box">Administrator</div><div class="arrow">↓</div><div class="box">Admin Panel di /admin</div><div class="arrow">↓</div><div class="box">Aplikasi di Vercel menulis Google Spreadsheet</div><div class="arrow">↓</div><div class="box">Spreadsheet “[Database] Makutharama Travel Website”</div><div class="arrow">↓</div><div class="box">Situs publik membaca sheet yang sama</div><div class="arrow">↓</div><div class="box">Pengunjung di www.makutharamatravel.com</div></div>
+<p>Pemeriksaan kesehatan sheet di /api/health/sheets menjawab ok pada audit. Overview menampilkan pesanan dan pesan yang benar-benar ada, jadi jalur baca dan tulis terpakai, bukan hanya tersambung kosong. Spreadsheet yang disebut dalam operasi sistem:</p>
+<p>https://docs.google.com/spreadsheets/d/1sheUT3_wG13XWlEXeVhMKYl6ZiHMgtG8-aaCZGpof2U/edit</p>
+<p>Jangan menaruh kata sandi admin atau kunci layanan di dalam sheet. Mengedit sel secara langsung mungkin, tetapi Admin Panel adalah cara yang menjaga header kolom. Tab yang disebut layar admin: packages, package_price_tiers, orders, order_lines, inquiries, settings, availability, ditambah data destinasi, characters, vehicles, guides, dan guest_feedback.</p>
+<h3>6.2 Email</h3>
+<div class="flow"><div class="box">Formulir kontak, ulasan, pesanan, atau bukti bayar</div><div class="arrow">↓</div><div class="box">Aplikasi menyusun surat</div><div class="arrow">↓</div><div class="box">Resend (https://resend.com/)</div><div class="arrow">↓</div><div class="box">Email tamu dan salinan studio</div></div>
+<p>Aplikasi memakai Resend bila kunci layanan dan alamat pengirim terpasang di server. Kegagalan surat tidak menggagalkan simpan ke Sheet: pesan kontak tetap muncul di Inquiries meskipun surat tidak terkirim. Audit ini tidak mengirim surat percobaan, jadi terkirimnya email produksi tidak dinyatakan berhasil. Yang terverifikasi adalah formulir tersimpan (dua inquiries belum dibaca) dan jalur kode menuju Resend.</p>
+<p>Surat yang dirancang sistem: salinan formulir kontak, ulasan tamu, pesanan diterima, hasil pembayaran, dan bukti transfer. Alamat Gmail tidak dapat dipakai sebagai pengirim di Resend. Pengirim harus domain yang sudah diverifikasi di Resend, misalnya alamat pada makutharama.com.</p>
+<h3>6.3 Apa yang terjadi saat Simpan</h3>
+<ol>
+<li>Panel mengirim perubahan ke aplikasi.</li>
+<li>Aplikasi menulis baris di spreadsheet.</li>
+<li>Situs publik membaca sheet pada permintaan berikutnya.</li>
+<li>Vercel dapat menyajikan salinan yang masih hangat. Pada audit, beranda yang diambil membawa header cache Vercel. Karena itu perubahan tidak selalu terlihat pada refresh pertama.</li>
+</ol>
+
+<h2 class="kicker chapter">Bab 7</h2>
+<h2 id="c7">Deployment dan pemeliharaan</h2>
+<table class="small"><thead><tr><th>Pemeriksaan</th><th>Hasil pada 6 Desember 2026</th></tr></thead><tbody><tr><td>Situs produksi</td><td>https://www.makutharamatravel.com/ — HTTP 200</td></tr><tr><td>Admin Panel</td><td>Masuk berhasil di /admin</td></tr><tr><td>Basis data</td><td>Health sheet ok, dan Overview menampilkan pesanan sungguhan</td></tr><tr><td>Email</td><td>Jalur Resend ada. Surat percobaan tidak dikirim.</td></tr><tr><td>Server aplikasi</td><td>Header jawaban: Server Vercel. IP domain 216.198.79.1.</td></tr><tr><td>Hostinger hPanel</td><td>Tautan panel tidak dibuka. Tanpa sesi, alamat itu menjawab 403. Tidak ada pengaturan yang diubah.</td></tr></tbody></table>
+<p>Catatan operasi yang menyertai pekerjaan ini menunjuk Hostinger hPanel sebagai konsol domain: https://hpanel.hostinger.com/domain/makutharamatravel.com/domain-overview . Aplikasi yang menjawab pengunjung, menurut header HTTP, berjalan di Vercel. Keduanya dicatat sebagaimana adanya. Panduan ini tidak mengajari klik di dalam hPanel karena panel itu tidak dimasuki.</p>
+<h3>Setelah mengubah isi</h3>
+<ol>
+<li>Simpan di admin dan tunggu pesan sukses.</li>
+<li>Buka halaman publik yang disebut tabel Bab 4.</li>
+<li>Muat ulang. Bila versi lama masih ada, coba jendela pribadi dan tunggu beberapa menit.</li>
+<li>Untuk harga, ulangi pilihan tamu yang sama (jumlah dewasa dan anak) karena tier berubah menurut rombongan.</li>
+<li>Untuk tanggal, pastikan paket dan transport yang sama dengan yang dibuka di Capacity.</li>
+</ol>
+<h3>Cadangan</h3>
+<p>Spreadsheet adalah cadangan yang hidup. Sebelum hapus massal, unduh salinan dari Google Sheets (File → Download) atau pakai Export data pada Orders untuk CSV dan Excel. Panel tidak punya tombol cadangkan semuanya. Hosting tidak diubah dari panduan ini, dan tidak ada langkah unggah berkas ke Hostinger.</p>
+<h3>Daftar periksa setelah rilis</h3>
+<ul>
+<li>Beranda terbuka dan video hero berputar atau menampilkan poster.</li>
+<li>/journeys menampilkan paket aktif.</li>
+<li>Satu halaman tur menghitung harga dan menolak tanggal yang tutup.</li>
+<li>/admin terbuka hanya setelah kata sandi.</li>
+<li>/api/health/sheets menjawab ok.</li>
+<li>/contact masih menulis ke Inquiries.</li>
+<li>/car-rental sesuai dengan car_rental_public: coming soon atau daftar mobil.</li>
+</ul>
+
+<h2 class="kicker chapter">Bab 8</h2>
+<h2 id="c8">Gangguan dan pertanyaan</h2>
+<h3>Mengapa perubahan belum muncul?</h3>
+<p>Pastikan tombol simpan pada menu itu yang ditekan, bukan hanya mengetik. Lalu muat ulang halaman yang benar. Situs produksi berada di belakang cache Vercel, dan sebuah salinan beranda yang diambil saat audit sudah berumur lama. Tunggu beberapa menit atau buka jendela pribadi. Harga kartu juga tergantung tier yang dipilih di Packages, bukan hanya angka di Prices.</p>
+<h3>Mengapa gambar gagal?</h3>
+<p>Pakai JPEG, PNG, atau WebP. Unggah lewat tombol Upload, atau tempel URL https yang benar-benar membuka gambar. Path /journeys/… dan /wayang/… adalah berkas situs, bukan berkas di komputer Anda. none pada wayang sengaja menghilangkan foto. Sembunyikan foto melakukan hal yang sama pada paket dan destinasi.</p>
+<h3>Mengapa tidak bisa masuk?</h3>
+<p>Gunakan https://www.makutharamatravel.com/admin/login. Kata sandi harus sama persis dengan ADMIN_PASSWORD di server, termasuk huruf besar. Panduan ini tidak dapat memberitahu nilainya. Jika layar mengatakan admin belum dikonfigurasi, variabel itu kosong dan hanya pengelola server yang dapat mengisinya.</p>
+<h3>Mengapa email tidak sampai?</h3>
+<p>Cek Inquiries atau Reviews lebih dulu. Jika barisnya ada, data aman dan yang gagal adalah surat. Resend menolak pengirim @gmail.com. Domain pengirim harus terverifikasi di Resend. Surat percobaan tidak dikirim saat panduan ini disusun, jadi kegagalan surat produksi tetap mungkin ada meskipun Sheet sehat.</p>
+<h3>Mengapa tanggal tidak bisa dipesan?</h3>
+<p>Capacity untuk paket dan transport itu belum dibuka, atau kursinya 0. Hari bertuliskan Tutup tidak punya baris. VIP dan Shared adalah kalender yang berbeda. Mengubah tanggal pesanan yang sudah ada juga ditolak bila kursi tidak cukup.</p>
+<h3>Mengapa harga di kartu berbeda dengan yang saya ketik?</h3>
+<p>Kartu menampilkan satu tier yang dipilih di Packages. Checkout menghitung tier dari jumlah dewasa dan anak. Anak memakai harga flat. Mata uang selain IDR melewati usd_to_idr_rate. Angka di Settings untuk vip dan mobil tidak mengganti harga tur.</p>
+<h3>Di mana saya mengubah About atau Inspiration?</h3>
+<p>Pada panel produksi yang diaudit, tidak ada menunya. Halaman publiknya ada. Alamat admin yang dicoba mengembalikan 404. Jangan mengarang langkah di spreadsheet untuk halaman itu dari panduan ini.</p>
+<h3>Bagaimana memastikan simpan berhasil?</h3>
+<p>Layar menulis kalimat seperti tersimpan ke Sheet, atau “Saved to Google Sheets” pada pesanan. Jika muncul gagal, jangan menutup tab; periksa jaringan lalu coba lagi. Setelah sukses, buka halaman publik yang dipetakan di Bab 4.</p>
+
+<h2 class="kicker chapter">Lampiran</h2>
+<h2 id="c9">Acuan</h2>
+<h3>Alamat</h3>
+<table class="small"><thead><tr><th>Nama</th><th>Alamat</th></tr></thead><tbody><tr><td>Beranda</td><td>https://www.makutharamatravel.com/</td></tr><tr><td>Paket</td><td>/journeys</td></tr><tr><td>Detail tur</td><td>/journeys/[slug]</td></tr><tr><td>Destinasi</td><td>/destination dan /destination/[slug]</td></tr><tr><td>Wayang</td><td>/wayang dan /wayang/[slug]</td></tr><tr><td>Inspiration</td><td>/inspiration</td></tr><tr><td>About</td><td>/about</td></tr><tr><td>Contact</td><td>/contact</td></tr><tr><td>Lacak</td><td>/orders</td></tr><tr><td>Ulasan</td><td>/feedback</td></tr><tr><td>Sewa mobil</td><td>/car-rental</td></tr><tr><td>Admin</td><td>/admin/login</td></tr></tbody></table>
+<h3>Istilah</h3>
+<dl class="gloss">
+<dt>Slug</dt><dd>Bagian akhir alamat, misalnya jakarta-half-day. Menggantinya memutus tautan lama.</dd>
+<dt>Tier</dt><dd>Harga per orang menurut ukuran rombongan.</dd>
+<dt>Shared / VIP</dt><dd>Dua jenis transport dengan kapasitas terpisah.</dd>
+<dt>Available</dt><dd>Destinasi yang halamannya boleh dibuka tamu.</dd>
+<dt>Sheet</dt><dd>Google Spreadsheet yang menjadi basis data.</dd>
+<dt>Resend</dt><dd>Layanan yang mengirim email transaksional.</dd>
+<dt>ADMIN_PASSWORD</dt><dd>Nama variabel kata sandi admin. Nilainya tidak dicetak di panduan ini.</dd>
+</dl>
+<h3>Riwayat revisi</h3>
+<table class="small"><thead><tr><th>Edisi</th><th>Tanggal</th><th>Catatan</th></tr></thead><tbody><tr><td>1.0</td><td>6 Desember 2026</td><td>Audit pertama terhadap situs produksi dan Admin Panel yang sedang tayang.</td></tr></tbody></table>
+<p class="muted">Gambar tamu, email, telepon, dan nomor rekening disamarkan. Tangkapan layar lain diambil dari www.makutharamatravel.com pada tanggal edisi ini.</p>
+</body></html>

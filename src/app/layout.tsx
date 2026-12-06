@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BrandAtmosphere } from "@/components/decor/BrandAtmosphere";
 import { VisitorRuntimeBoot } from "@/components/i18n/VisitorRuntimeBoot";
+import { siteOrigin } from "@/lib/site-url";
 import { Cormorant_Garamond, Noto_Naskh_Arabic, Noto_Sans_Javanese, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
 
@@ -31,6 +32,7 @@ const notoJawi = Noto_Naskh_Arabic({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin()),
   title: "The Grand Voyage | Makutharama Jakarta Tours",
   description:
     "Slow, bespoke Jakarta journeys from Makutharama Puppet Studio—heritage, wayang artistry, and unhurried exploration.",
