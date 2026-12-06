@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { isAdminAuthenticated } from "@/lib/admin/session";
+import { deletePackageImageBlobsForSlug } from "@/lib/package-image-blobs";
 import { deleteLocalPackageImages, isSafePackageSlug } from "@/lib/package-images";
 import { deleteRowByKey, upsertRowByKey } from "@/lib/sheets/sheet-crud";
 import {
@@ -49,7 +50,10 @@ export async function DELETE(request: Request) {
   const { searchParams } = new URL(request.url);
   const slug = searchParams.get("slug")?.trim();
   if (!slug) return Response.json({ ok: false, error: "slug required" }, { status: 400 });
-  if (isSafePackageSlug(slug)) deleteLocalPackageImages(slug);
+  if (isSafePackageSlug(slug)) {
+    deleteLocalPackageImages(slug);
+    await deletePackageImageBlobsForSlug(slug);
+  }
   const removed = await deleteRowByKey("packages", "slug", slug);
   if (!removed) return Response.json({ ok: false, error: "Not found" }, { status: 404 });
   return Response.json({ ok: true });

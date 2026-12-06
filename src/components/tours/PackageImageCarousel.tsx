@@ -1,18 +1,31 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Props = {
   images: string[];
 };
 
+const AUTOPLAY_MS = 4000;
+
 export function PackageImageCarousel({ images }: Props) {
   const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
   const count = images.length;
   const safe = count === 0 ? 0 : ((index % count) + count) % count;
   const src = images[safe] ?? "";
   const multiple = count > 1;
+
+  useEffect(() => {
+    if (!multiple || paused) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (motion.matches) return;
+    const timer = window.setTimeout(() => {
+      setIndex((current) => (current + 1) % count);
+    }, AUTOPLAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [multiple, paused, count, safe]);
 
   function go(delta: number) {
     setIndex((current) => (current + delta + count) % count);
@@ -23,6 +36,13 @@ export function PackageImageCarousel({ images }: Props) {
   return (
     <div
       className="absolute inset-0"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={(event) => {
+        const next = event.relatedTarget;
+        if (!(next instanceof Node) || !event.currentTarget.contains(next)) setPaused(false);
+      }}
       onPointerDown={(event) => {
         if (!multiple || event.button !== 0) return;
         if ((event.target as HTMLElement).closest("button")) return;

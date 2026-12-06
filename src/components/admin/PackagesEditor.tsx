@@ -506,6 +506,18 @@ export function PackagesEditor({
     [draft.gallery_image_urls],
   );
 
+  const slideUrls = useMemo(() => {
+    const seen = new Set<string>();
+    const images: string[] = [];
+    for (const url of heroPreview ? [heroPreview, ...galleryUrls] : galleryUrls) {
+      const key = url.split("?")[0] ?? url;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      images.push(url);
+    }
+    return images;
+  }, [galleryUrls, heroPreview]);
+
   function openCropWithFile(file: File, target: "hero" | "gallery" = "hero") {
     setUploadTarget(target);
     setCropSource(file);
@@ -529,19 +541,28 @@ export function PackagesEditor({
       setDraft((p) => ({ ...p, slug }));
     }
     setBusy(true);
-    const form = new FormData();
-    form.set("slug", slug);
-    form.set("file", file);
-    const res = await fetch("/api/admin/packages/image", { method: "POST", body: form });
-    setBusy(false);
-    const data = (await res.json()) as { ok?: boolean; hero_image_url?: string; error?: string };
-    if (!res.ok || !data.ok) {
-      setMessage(data.error ?? "Upload gagal.");
-      return;
+    try {
+      const form = new FormData();
+      form.set("slug", slug);
+      form.set("file", file);
+      const res = await fetch("/api/admin/packages/image", { method: "POST", body: form });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        hero_image_url?: string;
+        error?: string;
+      } | null;
+      if (!res.ok || !data?.ok) {
+        setMessage(data?.error ?? "Upload gagal.");
+        return;
+      }
+      setDraft((p) => ({ ...p, hero_image_url: data.hero_image_url ?? "" }));
+      setMessage("Foto utama di-upload.");
+      router.refresh();
+    } catch {
+      setMessage("Upload gagal.");
+    } finally {
+      setBusy(false);
     }
-    setDraft((p) => ({ ...p, hero_image_url: data.hero_image_url ?? "" }));
-    setMessage("Foto utama di-upload.");
-    router.refresh();
   }
 
   async function uploadGallery(file: File) {
@@ -550,29 +571,74 @@ export function PackagesEditor({
       setMessage("Simpan judul paket dulu, lalu tambah foto.");
       return;
     }
-    if (!heroPreview) {
-      setMessage("Upload foto utama dulu. Carousel baru dipakai kalau ada foto tambahan.");
-      return;
-    }
-    if (1 + galleryUrls.length >= 8) {
+    const used = (heroPreview ? 1 : 0) + galleryUrls.length;
+    if (used >= 8) {
       setMessage("Maksimal 8 foto.");
       return;
     }
     setBusy(true);
-    const form = new FormData();
-    form.set("slug", slug);
-    form.set("role", "gallery");
-    form.set("file", file);
-    const res = await fetch("/api/admin/packages/image", { method: "POST", body: form });
-    setBusy(false);
-    const data = (await res.json()) as { ok?: boolean; gallery_image_urls?: string; error?: string };
-    if (!res.ok || !data.ok) {
-      setMessage(data.error ?? "Upload gagal.");
-      return;
+    try {
+      const form = new FormData();
+      form.set("slug", slug);
+      form.set("role", "gallery");
+      form.set("file", file);
+      const res = await fetch("/api/admin/packages/image", { method: "POST", body: form });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        gallery_image_urls?: string;
+        error?: string;
+      } | null;
+      if (!res.ok || !data?.ok) {
+        setMessage(data?.error ?? "Upload gagal.");
+        return;
+      }
+      setDraft((p) => ({ ...p, gallery_image_urls: data.gallery_image_urls ?? "" }));
+      setMessage("Foto carousel ditambahkan.");
+      router.refresh();
+    } catch {
+      setMessage("Upload gagal.");
+    } finally {
+      setBusy(false);
     }
-    setDraft((p) => ({ ...p, gallery_image_urls: data.gallery_image_urls ?? "" }));
-    setMessage("Foto carousel ditambahkan.");
-    router.refresh();
+  }
+
+  async function moveSlide(index: number, dir: -1 | 1) {
+    const slug = draft.slug?.trim();
+    const nextIndex = index + dir;
+    if (!slug || nextIndex < 0 || nextIndex >= slideUrls.length) return;
+    const order = [...slideUrls];
+    const [item] = order.splice(index, 1);
+    if (!item) return;
+    order.splice(nextIndex, 0, item);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/packages/image", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug, order }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        hero_image_url?: string;
+        gallery_image_urls?: string;
+        error?: string;
+      } | null;
+      if (!res.ok || !data?.ok) {
+        setMessage(data?.error ?? "Gagal mengubah urutan.");
+        return;
+      }
+      setDraft((prev) => ({
+        ...prev,
+        hero_image_url: data.hero_image_url ?? prev.hero_image_url,
+        gallery_image_urls: data.gallery_image_urls ?? "",
+      }));
+      setMessage("Urutan carousel disimpan.");
+      router.refresh();
+    } catch {
+      setMessage("Gagal mengubah urutan.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function removeGallery(url: string) {
@@ -775,26 +841,50 @@ export function PackagesEditor({
           <div className="mt-4 border-t border-stone-200/80 pt-4">
             <p className="text-xs font-medium text-charcoal/70">Foto carousel</p>
             <p className="mt-1 text-[11px] leading-relaxed text-charcoal/50">
-              Opsional. Kosongkan kalau cukup satu foto. Maksimal 8 foto termasuk foto utama.
+              Opsional. Kosongkan kalau cukup satu foto. Kalau foto utama belum ada, foto pertama yang
+              ditambah menjadi foto utama. Geser kiri atau kanan untuk mengatur urutan. Nomor 1 tampil
+              duluan dan dipakai di kartu tamu. Maksimal 8 foto.
             </p>
-            {galleryUrls.length > 0 ? (
+            {slideUrls.length > 1 ? (
               <ul className="mt-3 flex flex-wrap gap-3">
-                {galleryUrls.map((url, index) => (
+                {slideUrls.map((url, index) => (
                   <li key={url} className="w-36">
                     <div className="relative aspect-[16/9] overflow-hidden rounded-md border border-stone-200 bg-stone-200">
                       <Image src={url} alt="" fill className="object-cover" unoptimized />
                       <span className="absolute top-1 left-1 rounded bg-charcoal/80 px-1.5 py-0.5 text-[10px] text-white">
-                        {index + 2}
+                        {index + 1}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      className="mt-1 text-xs text-red-800 disabled:opacity-40"
-                      disabled={busy}
-                      onClick={() => removeGallery(url)}
-                    >
-                      Hapus
-                    </button>
+                    <div className="mt-1 flex gap-2">
+                      <button
+                        type="button"
+                        className="text-[10px] font-semibold text-charcoal/55 disabled:opacity-30"
+                        disabled={busy || index === 0}
+                        onClick={() => moveSlide(index, -1)}
+                      >
+                        Kiri
+                      </button>
+                      <button
+                        type="button"
+                        className="text-[10px] font-semibold text-charcoal/55 disabled:opacity-30"
+                        disabled={busy || index === slideUrls.length - 1}
+                        onClick={() => moveSlide(index, 1)}
+                      >
+                        Kanan
+                      </button>
+                    </div>
+                    {index > 0 ? (
+                      <button
+                        type="button"
+                        className="mt-1 text-xs text-red-800 disabled:opacity-40"
+                        disabled={busy}
+                        onClick={() => removeGallery(url)}
+                      >
+                        Hapus
+                      </button>
+                    ) : (
+                      <p className="mt-1 text-[10px] text-charcoal/45">Foto kartu</p>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -807,7 +897,7 @@ export function PackagesEditor({
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 className="hidden"
-                disabled={busy || galleryUrls.length >= 7}
+                disabled={busy || (heroPreview ? 1 : 0) + galleryUrls.length >= 8}
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   if (f) openCropWithFile(f, "gallery");
@@ -815,6 +905,11 @@ export function PackagesEditor({
                 }}
               />
             </label>
+            {message ? (
+              <p className={`mt-3 text-sm ${/gagal|dulu|maksimal|wajib|invalid|too large/i.test(message) ? "text-red-800" : "text-gold"}`}>
+                {message}
+              </p>
+            ) : null}
           </div>
         </div>
 
@@ -1083,7 +1178,7 @@ export function PackagesEditor({
           const target = uploadTarget;
           setCropOpen(false);
           setCropSource(null);
-          if (target === "gallery") await uploadGallery(file);
+          if (target === "gallery" && heroPreview) await uploadGallery(file);
           else await uploadHero(file);
         }}
       />

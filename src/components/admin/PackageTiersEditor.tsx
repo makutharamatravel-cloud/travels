@@ -39,6 +39,38 @@ function discountLabel(baseRaw: string, priceRaw: string, isBase: boolean): stri
   return formatDiscountPercent(percent);
 }
 
+function parseDiscountInput(raw: string): number | null {
+  const normalized = raw.trim().replace("%", "").replace(/\s/g, "").replace(",", ".");
+  if (!normalized || normalized === ".") return null;
+  const n = Number(normalized);
+  if (!Number.isFinite(n) || n < 0 || n >= 100) return null;
+  return n;
+}
+
+function formatDiscountInput(percent: number): string {
+  const rounded = Math.round(percent * 100) / 100;
+  return rounded.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function discountInputValue(baseRaw: string, priceRaw: string): string {
+  const percent = discountVersusBase(parseIdrAmount(baseRaw), parseIdrAmount(priceRaw));
+  if (percent == null) return "";
+  if (percent <= 0) return "0";
+  return formatDiscountInput(percent);
+}
+
+function priceFromDiscount(baseRaw: string, percent: number): string {
+  const base = parseIdrAmount(baseRaw);
+  return String(Math.max(1, Math.round(base * (1 - percent / 100))));
+}
+
+function sanitizeDiscount(raw: string): string {
+  const cleaned = raw.replace("%", "").replace(/[^\d.,]/g, "");
+  const sep = cleaned.search(/[.,]/);
+  if (sep === -1) return cleaned;
+  return cleaned.slice(0, sep + 1) + cleaned.slice(sep + 1).replace(/[.,]/g, "").slice(0, 2);
+}
+
 function formatIdrDisplay(raw: string): string {
   const n = parseIdrAmount(raw);
   if (n <= 0) return raw;
@@ -91,6 +123,7 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
   const [hiddenAdult, setHiddenAdult] = useState<AdultTierCode[]>([]);
   const [hideChild, setHideChild] = useState(false);
   const [defaultTiers, setDefaultTiers] = useState<TierDraft | null>(null);
+  const [discountEdit, setDiscountEdit] = useState<{ key: string; raw: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -167,6 +200,7 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
     setHiddenAdult(hidden.adult);
     setHideChild(hidden.child);
     setEditing(false);
+    setDiscountEdit(null);
     router.refresh();
   }
 
@@ -177,6 +211,7 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
     setHiddenAdult(hidden.adult);
     setHideChild(hidden.child);
     setEditing(false);
+    setDiscountEdit(null);
     setAddError(null);
     setNewLabel("");
     setNewMin("");
@@ -288,7 +323,8 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
         <div>
           <h2 className="text-sm font-semibold">Harga tier (IDR)</h2>
           <p className="mt-1 text-sm text-charcoal/55">
-            Harga ini yang dipakai di kartu tur dan saat tamu memesan. Diskon dihitung otomatis dari harga 1 pax.
+            Harga ini yang dipakai di kartu tur dan saat tamu memesan. Saat edit, ubah harga per orang
+            atau persen diskonnya. Diskon dihitung dari harga 1 pax, dan mengubah diskon ikut mengubah harga.
           </p>
         </div>
         {!loading && !editing ? (
@@ -298,6 +334,7 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
             disabled={!selected}
             onClick={() => {
               setMessage(null);
+              setDiscountEdit(null);
               setEditing(true);
             }}
           >
@@ -345,12 +382,14 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
                           inputMode="numeric"
                           placeholder="1600000"
                           value={draft.adult[code]}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const price = e.target.value.replace(/[^\d]/g, "");
+                            if (discountEdit?.key === code) setDiscountEdit(null);
                             setDraft((prev) => ({
                               ...prev,
-                              adult: { ...prev.adult, [code]: e.target.value.replace(/[^\d]/g, "") },
-                            }))
-                          }
+                              adult: { ...prev.adult, [code]: price },
+                            }));
+                          }}
                         />
                         {draft.adult[code] ? (
                           <span className="mt-1 block text-xs text-charcoal/45">
@@ -366,9 +405,43 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
                   </td>
                   <td className="py-2">
                     <div className="flex items-center gap-3">
-                      <span className="text-sm font-medium text-charcoal/70">
-                        {discountLabel(draft.adult.solo, draft.adult[code], code === "solo")}
-                      </span>
+                      {editing && code !== "solo" ? (
+                        <input
+                          className="input-admin w-24 font-mono text-sm"
+                          inputMode="decimal"
+                          placeholder={parseIdrAmount(draft.adult.solo) > 0 ? "0" : "Isi 1 pax"}
+                          disabled={parseIdrAmount(draft.adult.solo) <= 0}
+                          aria-label={`Diskon ${ADULT_TIER_LABELS[code]} persen`}
+                          value={
+                            discountEdit?.key === code
+                              ? discountEdit.raw
+                              : discountInputValue(draft.adult.solo, draft.adult[code])
+                          }
+                          onFocus={() =>
+                            setDiscountEdit({
+                              key: code,
+                              raw: discountInputValue(draft.adult.solo, draft.adult[code]),
+                            })
+                          }
+                          onBlur={() => setDiscountEdit(null)}
+                          onChange={(e) => {
+                            const raw = sanitizeDiscount(e.target.value);
+                            setDiscountEdit({ key: code, raw });
+                            const percent = parseDiscountInput(raw);
+                            if (percent == null || parseIdrAmount(draft.adult.solo) <= 0) return;
+                            const price = priceFromDiscount(draft.adult.solo, percent);
+                            setDraft((prev) => ({
+                              ...prev,
+                              adult: { ...prev.adult, [code]: price },
+                            }));
+                          }}
+                        />
+                      ) : (
+                        <span className="text-sm font-medium text-charcoal/70">
+                          {discountLabel(draft.adult.solo, draft.adult[code], code === "solo")}
+                        </span>
+                      )}
+                      {editing && code !== "solo" ? <span className="text-xs text-charcoal/45">%</span> : null}
                       {editing ? (
                         <button type="button" className="text-xs text-red-800 hover:underline" onClick={() => deleteAdult(code)}>
                           Hapus
@@ -393,16 +466,16 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
                           className="input-admin w-full max-w-[200px] font-mono text-sm"
                           inputMode="numeric"
                           value={extra.priceIdr}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const price = e.target.value.replace(/[^\d]/g, "");
+                            if (discountEdit?.key === extra.code) setDiscountEdit(null);
                             setDraft((prev) => ({
                               ...prev,
                               extras: prev.extras.map((row) =>
-                                row.code === extra.code
-                                  ? { ...row, priceIdr: e.target.value.replace(/[^\d]/g, "") }
-                                  : row,
+                                row.code === extra.code ? { ...row, priceIdr: price } : row,
                               ),
-                            }))
-                          }
+                            }));
+                          }}
                         />
                         {extra.priceIdr ? (
                           <span className="mt-1 block text-xs text-charcoal/45">
@@ -418,9 +491,45 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
                   </td>
                   <td className="py-2">
                     <div className="flex items-center gap-3">
-                      <span className="text-sm font-medium text-charcoal/70">
-                        {discountLabel(draft.adult.solo, extra.priceIdr, false)}
-                      </span>
+                      {editing ? (
+                        <input
+                          className="input-admin w-24 font-mono text-sm"
+                          inputMode="decimal"
+                          placeholder={parseIdrAmount(draft.adult.solo) > 0 ? "0" : "Isi 1 pax"}
+                          disabled={parseIdrAmount(draft.adult.solo) <= 0}
+                          aria-label={`Diskon ${extra.label} persen`}
+                          value={
+                            discountEdit?.key === extra.code
+                              ? discountEdit.raw
+                              : discountInputValue(draft.adult.solo, extra.priceIdr)
+                          }
+                          onFocus={() =>
+                            setDiscountEdit({
+                              key: extra.code,
+                              raw: discountInputValue(draft.adult.solo, extra.priceIdr),
+                            })
+                          }
+                          onBlur={() => setDiscountEdit(null)}
+                          onChange={(e) => {
+                            const raw = sanitizeDiscount(e.target.value);
+                            setDiscountEdit({ key: extra.code, raw });
+                            const percent = parseDiscountInput(raw);
+                            if (percent == null || parseIdrAmount(draft.adult.solo) <= 0) return;
+                            const price = priceFromDiscount(draft.adult.solo, percent);
+                            setDraft((prev) => ({
+                              ...prev,
+                              extras: prev.extras.map((row) =>
+                                row.code === extra.code ? { ...row, priceIdr: price } : row,
+                              ),
+                            }));
+                          }}
+                        />
+                      ) : (
+                        <span className="text-sm font-medium text-charcoal/70">
+                          {discountLabel(draft.adult.solo, extra.priceIdr, false)}
+                        </span>
+                      )}
+                      {editing ? <span className="text-xs text-charcoal/45">%</span> : null}
                       {editing ? (
                         <button
                           type="button"

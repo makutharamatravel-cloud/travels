@@ -10,10 +10,15 @@ import {
   MAX_PACKAGE_IMAGES,
   PACKAGE_GALLERY_COLUMN,
   PACKAGE_IMAGE_NONE,
+  resolvePackageGallery,
   resolvePackageHeroImage,
   unlinkPublicJourneyImage,
-  writePackageUpload,
 } from "@/lib/package-images";
+import {
+  deletePackageImageBlob,
+  deletePackageImageBlobsForSlug,
+  storePackageUpload,
+} from "@/lib/package-image-blobs";
 import { splitPipeList } from "@/lib/pipe-list";
 import { upsertRowByKey } from "@/lib/sheets/sheet-crud";
 import { getSheetRows } from "@/lib/sheets/rows";
@@ -31,11 +36,20 @@ async function packageRow(slug: string) {
   return rows.find((row) => row.slug === slug);
 }
 
+function uploadFailure(err: unknown): Response {
+  const text = err instanceof Error ? err.message : "";
+  const error = /quota|rate limit/i.test(text)
+    ? "Google Sheets sedang sibuk. Coba lagi sebentar."
+    : "Upload gagal. Coba lagi.";
+  return Response.json({ ok: false, error }, { status: 500 });
+}
+
 export async function POST(request: Request) {
   if (!(await isAdminAuthenticated())) {
     return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 
+  try {
   const form = await request.formData();
   const slug = String(form.get("slug") ?? "").trim();
   const file = form.get("file");
@@ -62,13 +76,11 @@ export async function POST(request: Request) {
 
   if (role === "gallery") {
     const hasHero = Boolean(row && resolvePackageHeroImage(row));
-    if (!hasHero) {
-      return Response.json({ ok: false, error: "Upload foto utama dulu." }, { status: 400 });
-    }
-    if (1 + gallery.length >= MAX_PACKAGE_IMAGES) {
+    const used = (hasHero ? 1 : 0) + gallery.length;
+    if (used >= MAX_PACKAGE_IMAGES) {
       return Response.json({ ok: false, error: `Maksimal ${MAX_PACKAGE_IMAGES} foto.` }, { status: 400 });
     }
-    const publicPath = writePackageUpload(slug, buffer, ext);
+    const publicPath = await storePackageUpload(slug, buffer, ext);
     const next = [...gallery, publicPath];
     await upsertRowByKey("packages", "slug", slug, {
       slug,
@@ -79,7 +91,7 @@ export async function POST(request: Request) {
   }
 
   const previousHero = (row?.hero_image_url ?? "").trim();
-  const publicPath = writePackageUpload(slug, buffer, ext);
+  const publicPath = await storePackageUpload(slug, buffer, ext);
   if (
     previousHero &&
     previousHero !== publicPath &&
@@ -87,6 +99,7 @@ export async function POST(request: Request) {
     !gallery.includes(previousHero)
   ) {
     unlinkPublicJourneyImage(previousHero);
+    await deletePackageImageBlob(previousHero);
   }
   await upsertRowByKey("packages", "slug", slug, {
     slug,
@@ -95,6 +108,45 @@ export async function POST(request: Request) {
   revalidatePackage(slug);
 
   return Response.json({ ok: true, hero_image_url: publicPath });
+  } catch (err) {
+    return uploadFailure(err);
+  }
+}
+
+function imageKey(url: string): string {
+  return (url.split("?")[0] ?? url).trim();
+}
+
+export async function PATCH(request: Request) {
+  if (!(await isAdminAuthenticated())) {
+    return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
+  const body = (await request.json().catch(() => null)) as { slug?: string; order?: unknown } | null;
+  const slug = body?.slug?.trim() ?? "";
+  if (!slug || !isSafePackageSlug(slug)) {
+    return Response.json({ ok: false, error: "Slug paket tidak valid." }, { status: 400 });
+  }
+  if (!Array.isArray(body?.order) || body.order.some((item) => typeof item !== "string")) {
+    return Response.json({ ok: false, error: "Urutan foto tidak valid." }, { status: 400 });
+  }
+  const order = body.order.map((item) => item.trim()).filter(Boolean);
+  const row = await packageRow(slug);
+  if (!row) return Response.json({ ok: false, error: "Paket tidak ditemukan." }, { status: 404 });
+  const current = resolvePackageGallery(row).map(imageKey).sort();
+  const next = order.map(imageKey).sort();
+  const sameSet = current.length > 0 && current.length === next.length && current.every((item, index) => item === next[index]);
+  if (!sameSet) {
+    return Response.json({ ok: false, error: "Urutan foto tidak sesuai." }, { status: 400 });
+  }
+  const hero = order[0] ?? "";
+  const gallery = order.slice(1).join("|");
+  await upsertRowByKey("packages", "slug", slug, {
+    slug,
+    hero_image_url: hero,
+    [PACKAGE_GALLERY_COLUMN]: gallery,
+  });
+  revalidatePackage(slug);
+  return Response.json({ ok: true, hero_image_url: hero, gallery_image_urls: gallery });
 }
 
 export async function DELETE(request: Request) {
@@ -114,6 +166,7 @@ export async function DELETE(request: Request) {
     const row = await packageRow(slug);
     const next = splitPipeList(row?.[PACKAGE_GALLERY_COLUMN] ?? "").filter((item) => item !== url);
     unlinkPublicJourneyImage(url);
+    await deletePackageImageBlob(url);
     await upsertRowByKey("packages", "slug", slug, {
       slug,
       [PACKAGE_GALLERY_COLUMN]: next.join("|"),
@@ -123,6 +176,7 @@ export async function DELETE(request: Request) {
   }
 
   deleteLocalPackageImages(slug);
+  await deletePackageImageBlobsForSlug(slug);
   await upsertRowByKey("packages", "slug", slug, {
     slug,
     hero_image_url: PACKAGE_IMAGE_NONE,

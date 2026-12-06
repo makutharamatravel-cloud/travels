@@ -22,6 +22,13 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  async rewrites() {
+    return {
+      afterFiles: [
+        { source: "/journeys/uploads/:file", destination: "/api/package-image/:file" },
+      ],
+    };
+  },
   turbopack: {
     rules: {
       "*.css": {

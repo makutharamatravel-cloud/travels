@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import type { OccupancyResult } from "@/lib/booking/occupancy";
 import { parseDepartureTimesInput } from "@/lib/booking/departure-times";
 import { normalizeStartTime, slotsForBucket } from "@/lib/booking/time-slots";
@@ -259,6 +259,8 @@ export function CapacityOutlook({
   const [bulkTimes, setBulkTimes] = useState<Set<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [editingSaved, setEditingSaved] = useState<string | null>(null);
+  const [savedEditTimes, setSavedEditTimes] = useState<Set<string>>(() => new Set());
 
   const overrideMap = useMemo(() => {
     const map = new Map<string, OverrideRow>();
@@ -277,6 +279,10 @@ export function CapacityOutlook({
   useEffect(() => {
     setBulkTimes(new Set(timeOptions));
   }, [timeOptions]);
+
+  useEffect(() => {
+    setEditingSaved(null);
+  }, [packageSlug, transport]);
 
   const yearOptions = useMemo(() => {
     const y = Number.parseInt(jakartaYearMonth().slice(0, 4), 10);
@@ -487,10 +493,73 @@ export function CapacityOutlook({
     () =>
       overrides
         .filter((o) => o.packageSlug === packageSlug && o.transport === transport)
-        .sort((a, b) => b.date.localeCompare(a.date))
-        .slice(0, 12),
+        .sort((a, b) => b.date.localeCompare(a.date)),
     [overrides, packageSlug, transport],
   );
+
+  function savedTimesLabel(raw: string | undefined): string {
+    const times = parseDepartureTimesInput(raw ?? "");
+    return times.length > 0 ? times.join(", ") : "Jam default";
+  }
+
+  function beginEditSaved(row: OverrideRow) {
+    const key = scheduleKey(row.date, row.packageSlug, row.transport);
+    const times = parseDepartureTimesInput(row.departureTimes ?? "");
+    setEditingSaved(key);
+    setSavedEditTimes(new Set(times.length > 0 ? times : timeOptions));
+    setMessage(null);
+  }
+
+  async function saveSaved(row: OverrideRow) {
+    if (savedEditTimes.size === 0) {
+      setMessage("Pilih minimal satu jam jemput.");
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    const times = [...savedEditTimes].sort().join(",");
+    const { ok, data } = await saveSchedule({
+      date: row.date,
+      capacity: 1,
+      departureTimes: times,
+    });
+    setBusy(false);
+    if (!ok) {
+      setMessage(data.error ?? "Gagal menyimpan.");
+      return;
+    }
+    setEditingSaved(null);
+    setMessage(`Jadwal ${row.date} diperbarui · ${times}`);
+    void loadMonth();
+    router.refresh();
+  }
+
+  async function deleteSaved(row: OverrideRow) {
+    if (!confirm(`Hapus jadwal ${row.date}? Customer tidak bisa booking tanggal ini.`)) return;
+    setBusy(true);
+    setMessage(null);
+    const params = new URLSearchParams({
+      date: row.date,
+      package_slug: row.packageSlug,
+      transport: row.transport,
+    });
+    const res = await fetch(`/api/admin/availability?${params}`, {
+      method: "DELETE",
+      credentials: "same-origin",
+    });
+    const data = (await res.json().catch(() => null)) as { error?: string } | null;
+    setBusy(false);
+    if (!res.ok) {
+      setMessage(data?.error ?? "Gagal menghapus jadwal.");
+      return;
+    }
+    const key = scheduleKey(row.date, row.packageSlug, row.transport);
+    if (editingSaved === key) setEditingSaved(null);
+    if (picked?.date === row.date) setPicked(null);
+    setMessage(`Jadwal ${row.date} dihapus.`);
+    void loadMonth();
+    router.refresh();
+  }
 
   return (
     <div className={readOnly ? "space-y-4" : "space-y-4"}>
@@ -872,18 +941,93 @@ export function CapacityOutlook({
       )}
 
       {!readOnly && recentOverrides.length > 0 ? (
-        <details className="rounded-lg border border-stone-200/80 bg-white px-4 py-3 text-sm">
-          <summary className="cursor-pointer font-medium text-charcoal">
-            Jadwal tersimpan untuk paket ini ({recentOverrides.length} terbaru)
-          </summary>
-          <ul className="mt-3 space-y-1 font-mono text-xs text-charcoal/75">
-            {recentOverrides.map((row) => (
-              <li key={scheduleKey(row.date, row.packageSlug, row.transport)}>
-                {row.date} · {row.packageSlug} · {row.transport} · {row.departureTimes || "jam default"}
-              </li>
-            ))}
-          </ul>
-        </details>
+        <section className="rounded-lg border border-stone-200/80 bg-white px-4 py-3 text-sm">
+          <h3 className="font-medium text-charcoal">
+            Jadwal tersimpan untuk paket ini ({recentOverrides.length})
+          </h3>
+          <div className="mt-3 max-h-96 overflow-auto">
+            <table className="min-w-full border-collapse text-left text-sm">
+              <thead className="sticky top-0 bg-white text-xs text-charcoal/55">
+                <tr className="border-b border-stone-200">
+                  <th className="py-2 pr-4 font-medium">Tanggal</th>
+                  <th className="py-2 pr-4 font-medium">Paket</th>
+                  <th className="py-2 pr-4 font-medium">Mobil</th>
+                  <th className="py-2 pr-4 font-medium">Jam</th>
+                  <th className="py-2 font-medium">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentOverrides.map((row) => {
+                  const key = scheduleKey(row.date, row.packageSlug, row.transport);
+                  const editing = editingSaved === key;
+                  return (
+                    <Fragment key={key}>
+                      <tr className="border-b border-stone-100">
+                        <td className="py-2 pr-4 font-mono text-xs tabular-nums">{row.date}</td>
+                        <td className="py-2 pr-4 font-mono text-xs">{row.packageSlug}</td>
+                        <td className="py-2 pr-4 capitalize">{row.transport}</td>
+                        <td className="py-2 pr-4 font-mono text-xs">{savedTimesLabel(row.departureTimes)}</td>
+                        <td className="py-2">
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => beginEditSaved(row)}
+                              className="rounded-md border border-stone-300 px-2.5 py-1 text-xs font-medium text-charcoal hover:border-charcoal/40 disabled:opacity-50"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void deleteSaved(row)}
+                              className="rounded-md border border-red-200 px-2.5 py-1 text-xs font-medium text-red-800 hover:bg-red-50 disabled:opacity-50"
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                      {editing ? (
+                        <tr className="border-b border-stone-100 bg-parchment/70">
+                          <td colSpan={5} className="px-2 py-3">
+                            <p className="text-xs text-charcoal/55">Ubah jam untuk {row.date}</p>
+                            <div className="mt-2">
+                              <ProductPickupTimes
+                                times={timeOptions}
+                                selected={savedEditTimes}
+                                onChange={setSavedEditTimes}
+                                disabled={busy}
+                              />
+                            </div>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void saveSaved(row)}
+                                className="rounded-md bg-charcoal px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+                              >
+                                {busy ? "Menyimpan…" : "Simpan jadwal"}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => setEditingSaved(null)}
+                                className="px-2 py-1.5 text-xs text-charcoal/55 hover:text-charcoal"
+                              >
+                                Batal
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
       ) : null}
     </div>
   );

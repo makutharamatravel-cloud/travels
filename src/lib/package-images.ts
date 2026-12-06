@@ -60,13 +60,55 @@ function newestPackageUpload(slug: string): { absolute: string; publicPath: stri
   return newest ? { absolute: newest.absolute, publicPath: newest.publicPath } : null;
 }
 
-export function writePackageUpload(slug: string, buffer: Buffer, ext: string): string {
-  const dir = packageUploadsDir();
-  fs.mkdirSync(dir, { recursive: true });
+export function allocatePackageUpload(slug: string, ext: string): { filename: string; publicPath: string } {
   const stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const filename = `${slug}--${stamp}${ext}`;
-  fs.writeFileSync(path.join(dir, filename), buffer);
-  return `/journeys/uploads/${filename}`;
+  return { filename, publicPath: `/journeys/uploads/${filename}` };
+}
+
+/** Best-effort local copy. Vercel’s deployment disk is read-only, so this can fail. */
+export function tryWritePackageUploadFile(publicPath: string, buffer: Buffer): boolean {
+  const filename = uploadFilename(publicPath);
+  if (!filename) return false;
+  try {
+    const dir = packageUploadsDir();
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, filename), buffer);
+    return true;
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === "EROFS" || code === "EPERM" || code === "EACCES" || code === "ENOENT") return false;
+    throw err;
+  }
+}
+
+export function writePackageUpload(slug: string, buffer: Buffer, ext: string): string {
+  const { publicPath } = allocatePackageUpload(slug, ext);
+  if (!tryWritePackageUploadFile(publicPath, buffer)) {
+    throw new Error("Folder upload tidak bisa ditulis.");
+  }
+  return publicPath;
+}
+
+export function uploadFilename(publicPath: string): string | null {
+  const parsed = journeyImageUrl(publicPath);
+  if (!parsed) return null;
+  const pathname = (parsed.split("?")[0] ?? parsed).replace(/\\/g, "/");
+  const prefix = "/journeys/uploads/";
+  if (!pathname.startsWith(prefix) || pathname.includes("..")) return null;
+  const filename = pathname.slice(prefix.length);
+  if (!filename || filename.includes("/")) return null;
+  return filename;
+}
+
+export function mimeForExtension(ext: string): string {
+  const map: Record<string, string> = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+  };
+  return map[ext.toLowerCase()] ?? "application/octet-stream";
 }
 
 export function unlinkPublicJourneyImage(publicPath: string): void {
