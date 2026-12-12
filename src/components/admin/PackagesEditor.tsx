@@ -242,7 +242,7 @@ const CUSTOM_HOME_KEYS = new Set(["popular", "popular_rank", "hero_image_url", "
 const CUSTOM_PRICING_KEYS = new Set(["duration_bucket", "duration_label"]);
 
 export function PackagesEditor({
-  rows,
+  rows: sourceRows,
   heroPreviews,
   pageSeeds = {},
 }: {
@@ -251,6 +251,8 @@ export function PackagesEditor({
   pageSeeds?: Record<string, PackagePageSeed>;
 }) {
   const router = useRouter();
+  const [hiddenSlugs, setHiddenSlugs] = useState<string[]>([]);
+  const rows = sourceRows.filter((row) => !hiddenSlugs.includes(row.slug ?? ""));
   const [selected, setSelected] = useState<string | null>(rows[0]?.slug ?? null);
   const [originalSlug, setOriginalSlug] = useState<string | null>(rows[0]?.slug ?? null);
   const [draft, setDraft] = useState<Row>(() =>
@@ -276,9 +278,13 @@ export function PackagesEditor({
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/admin/package-tiers")
-      .then((res) => res.json())
-      .then((data: { tiersBySlug?: typeof tiersBySlug }) => {
+    fetch("/api/admin/package-tiers", { cache: "no-store" })
+      .then(async (res) => {
+        const data = (await res.json()) as { ok?: boolean; tiersBySlug?: typeof tiersBySlug };
+        if (!res.ok || data.ok === false) throw new Error("tiers");
+        return data;
+      })
+      .then((data) => {
         if (!cancelled) setTiersBySlug(data.tiersBySlug ?? {});
       })
       .catch(() => {
@@ -487,18 +493,27 @@ export function PackagesEditor({
   }
 
   async function remove() {
-    if (!draft.slug || !confirm(`Hapus paket "${draft.slug}" dari Sheet?`)) return;
+    const slug = draft.slug?.trim();
+    if (!slug || !confirm(`Hapus paket "${slug}" dari Sheet?`)) return;
     setBusy(true);
-    const res = await fetch(`/api/admin/packages?slug=${encodeURIComponent(draft.slug)}`, {
-      method: "DELETE",
-    });
-    setBusy(false);
-    if (!res.ok) {
+    try {
+      const res = await fetch(`/api/admin/packages?slug=${encodeURIComponent(slug)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as { error?: string } | null;
+        setMessage(data?.error ?? "Gagal menghapus.");
+        return;
+      }
+      setHiddenSlugs((prev) => (prev.includes(slug) ? prev : [...prev, slug]));
+      setMessage("Paket dihapus.");
+      router.refresh();
+      pick(null, emptyRow());
+    } catch {
       setMessage("Gagal menghapus.");
-      return;
+    } finally {
+      setBusy(false);
     }
-    router.refresh();
-    pick(null, emptyRow());
   }
 
   const galleryUrls = useMemo(

@@ -352,7 +352,7 @@ export const en = {
     overviewTitle: "Overview",
     listTab: "List",
     mapTab: "Map",
-    estimatedTotal: "Estimated total",
+    estimatedTotal: "Total price",
     perGuest: "per guest",
     priceFromLargeGroup: "From (best group rate)",
     tierSavings: "Group price ({tier}): {percent}% off vs 1 guest",

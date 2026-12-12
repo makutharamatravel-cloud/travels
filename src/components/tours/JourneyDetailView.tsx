@@ -210,6 +210,21 @@ export function JourneyDetailView({
     return formatMoneyLocalized(guestSubtotal + vipFee, currency);
   }, [guestSubtotal, vipFee, currency]);
 
+  const perGuestLabel =
+    quote?.adultUnitLabel && quote.adultUnit > 0 ? quote.adultUnitLabel : displayPrice;
+  const priceLines = [
+    adults > 0 && perGuestLabel
+      ? fill(labels.adultsPriceLine, { count: adults, price: perGuestLabel })
+      : null,
+    children > 0 && (quote?.childUnitLabel || effectiveChildUnit > 0)
+      ? fill(labels.childrenPriceLine, {
+          count: children,
+          price: quote?.childUnitLabel || formatMoneyLocalized(effectiveChildUnit, currency),
+        })
+      : null,
+    vipFee > 0 && vipUpgradeLabel ? `+ ${vipUpgradeLabel}` : null,
+  ].filter((line): line is string => Boolean(line));
+
   const tierSavingsLine = useMemo(() => {
     if (!quote?.usesTiers || !quote.tierLabel || quote.savingsPercent <= 0) return null;
     return fill(labels.tierSavings, {
@@ -613,14 +628,27 @@ export function JourneyDetailView({
                 <p className="font-sans text-[9px] font-semibold tracking-[0.12em] text-charcoal/45 uppercase">
                   {labels.perGuest}
                 </p>
-                <p className="mt-1 font-display text-xl leading-tight text-charcoal tabular-nums">{displayPrice}</p>
-                {displayCompareAt?.trim() ? (
+                <p className="mt-1 font-display text-xl leading-tight text-charcoal tabular-nums">{perGuestLabel}</p>
+                {displayCompareAt?.trim() && !quote?.usesTiers ? (
                   <p className="mt-0.5 font-sans text-[11px] leading-snug text-charcoal/45 line-through tabular-nums">
                     {displayCompareAt}
                   </p>
                 ) : null}
-                {pkg.priceNote ? <p className="mt-1 font-sans text-[10px] text-charcoal/50">{pkg.priceNote}</p> : null}
+                {quote?.tierLabel ? (
+                  <p className="mt-1 font-sans text-[10px] text-charcoal/50">{quote.tierLabel}</p>
+                ) : pkg.priceNote ? (
+                  <p className="mt-1 font-sans text-[10px] text-charcoal/50">{pkg.priceNote}</p>
+                ) : null}
               </div>
+              {priceLines.length > 0 ? (
+                <ul className="mt-3 space-y-1 border-t border-stone-200/70 pt-3">
+                  {priceLines.map((line) => (
+                    <li key={line} className="font-sans text-[11px] text-charcoal/60 tabular-nums">
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-stone-200/70 pt-3">
                 <p className="min-w-0 font-sans text-[9px] font-semibold tracking-[0.12em] text-charcoal/45 uppercase">
                   {labels.estimatedTotal}
@@ -879,7 +907,7 @@ export function JourneyDetailView({
               <p className="truncate font-sans text-[11px] text-charcoal/50">
                 {transport === "vip" && vipUpgradeLabel
                   ? `${labels.vipSelected} · +${vipUpgradeLabel}`
-                  : `${guestCount} × ${displayPrice}`}
+                  : priceLines[0] ?? `${guestCount} × ${perGuestLabel}`}
               </p>
             </div>
             {availabilityChecked ? (

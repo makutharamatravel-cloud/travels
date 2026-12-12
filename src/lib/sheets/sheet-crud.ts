@@ -2,6 +2,7 @@ import { getGoogleSheetsClient, getSpreadsheetId } from "@/lib/google-sheets";
 import { appendSheetRows, getSheetValues } from "@/lib/sheets/append";
 import { maxColumnCount, sheetClearTailRange, sheetWriteRange } from "@/lib/sheets/range";
 import { sheetBooleanCell } from "@/lib/sheets/sheet-flag";
+import { withSheetRetries } from "@/lib/sheets/sheet-retry";
 import { bustSheetTabCache } from "@/lib/sheets/sheet-store-cache";
 
 export async function writeTabRows(tab: string, rows: string[][]): Promise<void> {
@@ -83,17 +84,46 @@ export async function deleteRowByKey(tab: string, keyColumn: string, keyValue: s
   const keyIdx = headersLower.indexOf(keyColumn.toLowerCase());
   if (keyIdx === -1) return false;
 
-  const kept: string[][] = [all[0]];
-  let removed = false;
+  const wanted = keyValue.trim();
+  const indexes: number[] = [];
   for (let i = 1; i < all.length; i++) {
-    if (all[i][keyIdx] === keyValue) {
-      removed = true;
-      continue;
-    }
-    kept.push(all[i]);
+    if (String(all[i]?.[keyIdx] ?? "").trim() === wanted) indexes.push(i);
   }
-  if (!removed) return false;
-  await writeTabRows(tab, kept);
+  if (indexes.length === 0) return false;
+
+  const sheets = await getGoogleSheetsClient();
+  const spreadsheetId = getSpreadsheetId();
+  const meta = await sheets.spreadsheets.get({
+    spreadsheetId,
+    fields: "sheets.properties(title,sheetId)",
+  });
+  const sheetId = meta.data.sheets?.find((sheet) => sheet.properties?.title === tab)?.properties?.sheetId;
+  if (sheetId == null) return false;
+
+  // Delete the sheet rows themselves. Rewriting the whole tab fails once a package cell is large.
+  const requests = indexes
+    .sort((a, b) => b - a)
+    .map((startIndex) => ({
+      deleteDimension: {
+        range: {
+          sheetId,
+          dimension: "ROWS" as const,
+          startIndex,
+          endIndex: startIndex + 1,
+        },
+      },
+    }));
+
+  for (let i = 0; i < requests.length; i += 100) {
+    const chunk = requests.slice(i, i + 100);
+    await withSheetRetries(`delete ${tab} rows`, () =>
+      sheets.spreadsheets.batchUpdate({
+        spreadsheetId,
+        requestBody: { requests: chunk },
+      }),
+    );
+  }
+  bustSheetTabCache(tab);
   return true;
 }
 

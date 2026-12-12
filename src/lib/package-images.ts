@@ -120,19 +120,31 @@ export function unlinkPublicJourneyImage(publicPath: string): void {
   if (fs.existsSync(absolute)) fs.unlinkSync(absolute);
 }
 
+function unlinkIfPresent(absolute: string): void {
+  try {
+    if (fs.existsSync(absolute)) fs.unlinkSync(absolute);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    // Vercel’s disk is read-only, and Windows keeps a served file locked.
+    if (code === "EROFS" || code === "EPERM" || code === "EACCES" || code === "ENOENT" || code === "EBUSY") {
+      return;
+    }
+    throw err;
+  }
+}
+
 export function deleteLocalPackageImages(slug: string): void {
   if (!isSafePackageSlug(slug)) return;
   const dir = journeysPublicDir();
   for (const ext of EXTENSIONS) {
-    const absolute = path.join(dir, `${slug}${ext}`);
-    if (fs.existsSync(absolute)) fs.unlinkSync(absolute);
+    unlinkIfPresent(path.join(dir, `${slug}${ext}`));
   }
   const uploads = packageUploadsDir();
   if (!fs.existsSync(uploads)) return;
   const prefix = uploadNamePrefix(slug);
   for (const name of fs.readdirSync(uploads)) {
     if (!name.startsWith(prefix)) continue;
-    fs.unlinkSync(path.join(uploads, name));
+    unlinkIfPresent(path.join(uploads, name));
   }
 }
 

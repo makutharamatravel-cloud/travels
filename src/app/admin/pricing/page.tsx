@@ -16,9 +16,15 @@ export default async function AdminPricingPage() {
     .filter((row) => row.slug?.trim())
     .map((row) => ({
       slug: row.slug.trim(),
-      title: (row.title_en || row.title_id || row.slug).trim(),
+      title: (row.title_en || row.title_id || "").trim(),
     }))
-    .sort((a, b) => a.title.localeCompare(b.title));
+    .sort((a, b) => {
+      const aName = a.title || a.slug;
+      const bName = b.title || b.slug;
+      if (!a.title && b.title) return 1;
+      if (a.title && !b.title) return -1;
+      return aName.localeCompare(bName);
+    });
 
   return (
     <AdminShell

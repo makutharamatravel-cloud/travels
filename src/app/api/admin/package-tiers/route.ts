@@ -60,9 +60,11 @@ function parseTierTemplate(raw: string): TierTemplate | null {
   }
 }
 
+const NO_STORE = { "Cache-Control": "no-store" } as const;
+
 export async function GET() {
   if (!(await isAdminAuthenticated())) {
-    return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    return Response.json({ ok: false, error: "Unauthorized" }, { status: 401, headers: NO_STORE });
   }
   const all = await getSheetValues(PACKAGE_PRICE_TIERS_TAB);
   const headers = (all[0] ?? PACKAGE_PRICE_TIER_HEADERS).map((h) => String(h).trim().toLowerCase());
@@ -111,7 +113,7 @@ export async function GET() {
   }
 
   const defaultTiers = parseTierTemplate(await getSetting(DEFAULT_TIER_KEY));
-  return Response.json({ ok: true, tiersBySlug: bySlug, defaultTiers });
+  return Response.json({ ok: true, tiersBySlug: bySlug, defaultTiers }, { headers: NO_STORE });
 }
 
 type SaveExtra = { code?: string; label?: string; minPax?: string; maxPax?: string; priceIdr?: string };
@@ -225,11 +227,14 @@ export async function PATCH(request: Request) {
   revalidatePath("/journeys");
   revalidatePath("/admin/pricing");
 
-  return Response.json({
-    ok: true,
-    adult: Object.fromEntries(
-      Object.entries(adult).map(([k, v]) => [k, formatIdrInput(v)]),
-    ),
-    child_flat_idr: formatIdrInput(childFlatIdr),
-  });
+  return Response.json(
+    {
+      ok: true,
+      adult: Object.fromEntries(
+        Object.entries(adult).map(([k, v]) => [k, formatIdrInput(v)]),
+      ),
+      child_flat_idr: formatIdrInput(childFlatIdr),
+    },
+    { headers: NO_STORE },
+  );
 }

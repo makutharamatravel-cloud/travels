@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { revalidatePath } from "next/cache";
+import { connection } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin/session";
 import {
   deleteLocalPackageImages,
@@ -26,9 +27,22 @@ import { getSheetRows } from "@/lib/sheets/rows";
 const MAX_BYTES = 8 * 1024 * 1024;
 
 function revalidatePackage(slug: string) {
-  revalidatePath("/", "layout");
-  revalidatePath("/journeys");
-  revalidatePath(`/journeys/${slug}`);
+  try {
+    revalidatePath("/", "layout");
+    revalidatePath("/journeys");
+    revalidatePath(`/journeys/${slug}`);
+  } catch (err) {
+    console.error("[package-image] revalidate failed", err);
+  }
+}
+
+function errorDetail(err: unknown): string {
+  if (err && typeof err === "object" && "response" in err) {
+    const message = (err as { response?: { data?: { error?: { message?: string } } } }).response?.data
+      ?.error?.message;
+    if (message) return message;
+  }
+  return err instanceof Error ? err.message : "";
 }
 
 async function packageRow(slug: string) {
@@ -37,14 +51,18 @@ async function packageRow(slug: string) {
 }
 
 function uploadFailure(err: unknown): Response {
-  const text = err instanceof Error ? err.message : "";
+  const text = errorDetail(err);
+  console.error("[package-image] upload failed", text || err);
   const error = /quota|rate limit/i.test(text)
     ? "Google Sheets sedang sibuk. Coba lagi sebentar."
-    : "Upload gagal. Coba lagi.";
+    : /exceeds grid limits/i.test(text)
+      ? "Sheet foto penuh. Muat ulang halaman, lalu coba lagi."
+      : "Upload gagal. Coba lagi.";
   return Response.json({ ok: false, error }, { status: 500 });
 }
 
 export async function POST(request: Request) {
+  await connection();
   if (!(await isAdminAuthenticated())) {
     return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }

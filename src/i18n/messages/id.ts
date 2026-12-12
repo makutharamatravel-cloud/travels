@@ -343,7 +343,7 @@ export const id = {
     overviewTitle: "Ringkasan",
     listTab: "Daftar",
     mapTab: "Peta",
-    estimatedTotal: "Estimasi total",
+    estimatedTotal: "Total harga",
     perGuest: "per tamu",
     priceFromLargeGroup: "Mulai dari (grup terbaik)",
     tierSavings: "Harga grup ({tier}): hemat {percent}% vs 1 tamu",

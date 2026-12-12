@@ -126,10 +126,28 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
   const [discountEdit, setDiscountEdit] = useState<{ key: string; raw: string } | null>(null);
 
   useEffect(() => {
+    const stored = sessionStorage.getItem("admin-tier-package");
+    if (stored && packages.some((pkg) => pkg.slug === stored)) setSelected(stored);
+  }, [packages]);
+
+  useEffect(() => {
+    if (selected) sessionStorage.setItem("admin-tier-package", selected);
+  }, [selected]);
+
+  useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    fetch("/api/admin/package-tiers")
-      .then((r) => r.json())
+    fetch("/api/admin/package-tiers", { cache: "no-store" })
+      .then(async (r) => {
+        const data = (await r.json()) as {
+          ok?: boolean;
+          error?: string;
+          tiersBySlug?: Record<string, { adult: Partial<Record<AdultTierCode, string>>; childFlatIdr: string; extras?: ExtraDraft[] }>;
+          defaultTiers?: TierDraft | null;
+        };
+        if (!r.ok || data.ok === false) throw new Error(data.error || "Gagal memuat tier.");
+        return data;
+      })
       .then((data: {
         tiersBySlug?: Record<string, { adult: Partial<Record<AdultTierCode, string>>; childFlatIdr: string; extras?: ExtraDraft[] }>;
         defaultTiers?: TierDraft | null;
@@ -163,6 +181,10 @@ export function PackageTiersEditor({ packages }: { packages: SlugOption[] }) {
         setHiddenAdult(hidden.adult);
         setHideChild(hidden.child);
         setEditing(false);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setMessage(err instanceof Error ? err.message : "Gagal memuat tier.");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

@@ -9,8 +9,8 @@ import {
   uploadFilename,
 } from "@/lib/package-images";
 import { ensureSpreadsheetTab } from "@/lib/sheets/ensure-tab";
-import { bustSheetTabCache, readSheetTabCached } from "@/lib/sheets/sheet-store-cache";
 import { getSheetValues } from "@/lib/sheets/append";
+import { bustSheetTabCache } from "@/lib/sheets/sheet-store-cache";
 import { withSheetRetries } from "@/lib/sheets/sheet-retry";
 
 const TAB = "package_image_blobs";
@@ -21,36 +21,6 @@ const CHUNK = 40_000;
 function missingTab(err: unknown): boolean {
   const text = err instanceof Error ? err.message : String(err);
   return /unable to parse range|not found|Requested entity was not found/i.test(text);
-}
-
-async function readRows(): Promise<string[][]> {
-  try {
-    return await getSheetValues(TAB);
-  } catch (err) {
-    if (missingTab(err)) return [];
-    throw err;
-  }
-}
-
-async function writeRows(rows: string[][], previousLength: number): Promise<void> {
-  const sheets = await getGoogleSheetsClient();
-  const spreadsheetId = getSpreadsheetId();
-  const endRow = Math.max(rows.length, 1);
-  await withSheetRetries(`write ${TAB}`, () =>
-    sheets.spreadsheets.values.update({
-      spreadsheetId,
-      range: `'${TAB}'!A1:D${endRow}`,
-      valueInputOption: "RAW",
-      requestBody: { values: rows },
-    }),
-  );
-  if (previousLength > rows.length) {
-    await sheets.spreadsheets.values.clear({
-      spreadsheetId,
-      range: `'${TAB}'!A${rows.length + 1}:D${previousLength}`,
-    });
-  }
-  bustSheetTabCache(TAB);
 }
 
 function chunksFor(id: string, mime: string, buffer: Buffer): string[][] {
@@ -65,16 +35,123 @@ function chunksFor(id: string, mime: string, buffer: Buffer): string[][] {
   return rows;
 }
 
-async function replaceIds(match: (id: string) => boolean, additions: string[][]): Promise<void> {
-  await ensureSpreadsheetTab(TAB, HEADERS);
-  const all = await readRows();
-  const header = HEADERS.map((cell) => cell);
-  const kept = all.slice(1).filter((row) => {
-    const id = String(row[0] ?? "").trim();
-    return id && !match(id);
+async function sheetId(): Promise<number> {
+  const sheets = await getGoogleSheetsClient();
+  const meta = await sheets.spreadsheets.get({
+    spreadsheetId: getSpreadsheetId(),
+    fields: "sheets.properties(title,sheetId)",
   });
-  const next = [header, ...kept, ...additions];
-  await writeRows(next, all.length);
+  const id = meta.data.sheets?.find((sheet) => sheet.properties?.title === TAB)?.properties?.sheetId;
+  if (id == null) throw new Error(`Tab ${TAB} tidak ada.`);
+  return id;
+}
+
+async function idRows(): Promise<string[][]> {
+  try {
+    const sheets = await getGoogleSheetsClient();
+    const res = await withSheetRetries(`read ${TAB} ids`, () =>
+      sheets.spreadsheets.values.get({
+        spreadsheetId: getSpreadsheetId(),
+        range: `'${TAB}'!A:C`,
+      }),
+    );
+    return (res.data.values ?? []) as string[][];
+  } catch (err) {
+    if (missingTab(err)) return [];
+    throw err;
+  }
+}
+
+/** Append only the new photo. Rewriting the whole tab fails once the stored photos get large. */
+async function appendChunks(rows: string[][]): Promise<void> {
+  if (rows.length === 0) return;
+  await ensureSpreadsheetTab(TAB, HEADERS);
+  const sheets = await getGoogleSheetsClient();
+  await withSheetRetries(`append ${TAB}`, () =>
+    sheets.spreadsheets.values.append({
+      spreadsheetId: getSpreadsheetId(),
+      range: `'${TAB}'!A:D`,
+      valueInputOption: "RAW",
+      insertDataOption: "INSERT_ROWS",
+      requestBody: { values: rows },
+    }),
+  );
+  bustSheetTabCache(TAB);
+}
+
+async function deleteMatchingRows(match: (id: string) => boolean): Promise<void> {
+  await ensureSpreadsheetTab(TAB, HEADERS);
+  const rows = await idRows();
+  const indexes: number[] = [];
+  for (let i = 1; i < rows.length; i++) {
+    const id = String(rows[i]?.[0] ?? "").trim();
+    if (id && match(id)) indexes.push(i);
+  }
+  if (indexes.length === 0) return;
+
+  const id = await sheetId();
+  const sheets = await getGoogleSheetsClient();
+  const spreadsheetId = getSpreadsheetId();
+  const requests = indexes
+    .sort((a, b) => b - a)
+    .map((startIndex) => ({
+      deleteDimension: {
+        range: {
+          sheetId: id,
+          dimension: "ROWS" as const,
+          startIndex,
+          endIndex: startIndex + 1,
+        },
+      },
+    }));
+
+  for (let i = 0; i < requests.length; i += 100) {
+    const chunk = requests.slice(i, i + 100);
+    await withSheetRetries(`delete ${TAB} rows`, () =>
+      sheets.spreadsheets.batchUpdate({
+        spreadsheetId,
+        requestBody: { requests: chunk },
+      }),
+    );
+  }
+  bustSheetTabCache(TAB);
+}
+
+function uploadNameFromCell(raw: string): string | null {
+  const name = (raw.split("?")[0] ?? "").split("/").pop()?.trim() ?? "";
+  return name.includes("--") ? name : null;
+}
+
+/** Drop blob rows that no package still points at, so new uploads stay small. */
+async function pruneUnreferencedBlobs(): Promise<void> {
+  const rows = await idRows();
+  if (rows.length < 2) return;
+  let packages: string[][] = [];
+  try {
+    packages = await getSheetValues("packages");
+  } catch {
+    return;
+  }
+  const headers = (packages[0] ?? []).map((cell) => String(cell ?? "").trim().toLowerCase());
+  const heroIdx = headers.indexOf("hero_image_url");
+  const galleryIdx = headers.indexOf("gallery_image_urls");
+  const referenced = new Set<string>();
+  for (let i = 1; i < packages.length; i++) {
+    const row = packages[i] ?? [];
+    for (const cell of [heroIdx >= 0 ? row[heroIdx] : "", galleryIdx >= 0 ? row[galleryIdx] : ""]) {
+      for (const part of String(cell ?? "").split("|")) {
+        const name = uploadNameFromCell(part.trim());
+        if (name) referenced.add(name);
+      }
+    }
+  }
+  const stale = new Set<string>();
+  for (let i = 1; i < rows.length; i++) {
+    const id = String(rows[i]?.[0] ?? "").trim();
+    if (id && !referenced.has(id)) stale.add(id);
+  }
+  if (stale.size === 0) return;
+  await deleteMatchingRows((id) => stale.has(id));
 }
 
 /** Persist the bytes where Vercel can still serve them after the request ends. */
@@ -82,7 +159,8 @@ export async function storePackageUpload(slug: string, buffer: Buffer, ext: stri
   const { filename, publicPath } = allocatePackageUpload(slug, ext);
   tryWritePackageUploadFile(publicPath, buffer);
   try {
-    await replaceIds((id) => id === filename, chunksFor(filename, mimeForExtension(ext), buffer));
+    await pruneUnreferencedBlobs();
+    await appendChunks(chunksFor(filename, mimeForExtension(ext), buffer));
   } catch (err) {
     unlinkPublicJourneyImage(publicPath);
     throw err;
@@ -93,32 +171,42 @@ export async function storePackageUpload(slug: string, buffer: Buffer, ext: stri
 export async function readPackageImageBlob(
   filename: string,
 ): Promise<{ mime: string; buffer: Buffer } | null> {
-  let rows: string[][] = [];
-  try {
-    rows = await readSheetTabCached(TAB);
-  } catch (err) {
-    if (missingTab(err)) return null;
-    throw err;
-  }
+  const rows = await idRows();
   const parts = rows
-    .slice(1)
-    .filter((row) => String(row[0] ?? "").trim() === filename)
-    .map((row) => ({
+    .map((row, index) => ({ row, index }))
+    .filter(({ row, index }) => index > 0 && String(row[0] ?? "").trim() === filename)
+    .map(({ row, index }) => ({
+      sheetRow: index + 1,
       seq: Number.parseInt(String(row[1] ?? "0"), 10) || 0,
       mime: String(row[2] ?? "").trim(),
-      data: String(row[3] ?? ""),
     }))
     .sort((a, b) => a.seq - b.seq);
   if (parts.length === 0) return null;
+
+  const sheets = await getGoogleSheetsClient();
+  const spreadsheetId = getSpreadsheetId();
+  const data: string[] = [];
+  for (let i = 0; i < parts.length; i += 40) {
+    const slice = parts.slice(i, i + 40);
+    const res = await withSheetRetries(`read ${TAB} bytes`, () =>
+      sheets.spreadsheets.values.batchGet({
+        spreadsheetId,
+        ranges: slice.map((part) => `'${TAB}'!D${part.sheetRow}`),
+      }),
+    );
+    for (const range of res.data.valueRanges ?? []) {
+      data.push(String(range.values?.[0]?.[0] ?? ""));
+    }
+  }
   const mime = parts.find((part) => part.mime)?.mime || "application/octet-stream";
-  return { mime, buffer: Buffer.from(parts.map((part) => part.data).join(""), "base64") };
+  return { mime, buffer: Buffer.from(data.join(""), "base64") };
 }
 
 export async function deletePackageImageBlob(publicPath: string): Promise<void> {
   const filename = uploadFilename(publicPath);
   if (!filename) return;
   try {
-    await replaceIds((id) => id === filename, []);
+    await deleteMatchingRows((id) => id === filename);
   } catch (err) {
     if (missingTab(err)) return;
     throw err;
@@ -128,7 +216,7 @@ export async function deletePackageImageBlob(publicPath: string): Promise<void> 
 export async function deletePackageImageBlobsForSlug(slug: string): Promise<void> {
   const prefix = `${slug}--`;
   try {
-    await replaceIds((id) => id.startsWith(prefix), []);
+    await deleteMatchingRows((id) => id.startsWith(prefix));
   } catch (err) {
     if (missingTab(err)) return;
     throw err;
